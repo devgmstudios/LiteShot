@@ -29,6 +29,15 @@ internal static class Program
         if (args.Contains("--live-scroll")) { LiveScrollCheck.Run(outDir, Check); return failures == 0 ? 0 : 1; }
         if (args.Contains("--scroll")) { ScrollingCapture.Run(outDir, Check); return failures == 0 ? 0 : 1; }
         if (args.Contains("--ask")) { AskAiChecks.Run(outDir, Check); return failures == 0 ? 0 : 1; }
+        if (args.Contains("--ask-shot"))
+        {
+            // Ask AI for the website: the staged dashboard with one question answered by a local stand-in. Its own run, so
+            // the window gets the screen's real scaling.
+            var v = SystemInformation.VirtualScreen;
+            using var scene = SiteScene.Draw(v.Size, ScreenCapture.ScaleAt(new Point(v.X + v.Width / 2, v.Y + v.Height / 2)), out var layout);
+            AskShot(scene.Clone(layout.Dashboard, PixelFormat.Format32bppArgb));
+            return failures == 0 ? 0 : 1;
+        }
         if (args.Contains("--ask-live")) { AskAiChecks.Live(Check); return failures == 0 ? 0 : 1; }
         if (args.Contains("--find"))
         {
@@ -511,12 +520,18 @@ internal static class Program
 
     static void Type(Control o, char c) => Invoke(o, "OnKeyPress", new KeyPressEventArgs(c));
 
-    static void Snap(CaptureOverlay o, string name, Rectangle crop)
+    /// <param name="box">A text box on the overlay to draw too: OnPaint leaves child controls out.</param>
+    static void Snap(CaptureOverlay o, string name, Rectangle crop, TextBox? box = null)
     {
         var size = o.ClientSize.Width > 0 ? o.Bounds.Size : SystemInformation.VirtualScreen.Size;
         using var full = new Bitmap(size.Width, size.Height, PixelFormat.Format32bppPArgb);
         using (var g = Graphics.FromImage(full))
+        {
             Invoke(o, "OnPaint", new PaintEventArgs(g, new Rectangle(Point.Empty, size)));
+            if (box != null)
+                TextRenderer.DrawText(g, box.Text, box.Font, box.Bounds, box.ForeColor,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.TextBoxControl | TextFormatFlags.NoPadding);
+        }
         crop.Intersect(new Rectangle(Point.Empty, size));
         using var part = full.Clone(crop, PixelFormat.Format32bppArgb);
         part.Save(Path.Combine(outDir, name + ".png"), ImageFormat.Png);
@@ -756,6 +771,53 @@ internal static class Program
             var pinRect = new Rectangle(L.Chat.X + (int)(190 * s), L.Chat.Y + (int)(372 * s), pinned.Width, pinned.Height);
             using (var crop = desk.Clone(Rectangle.Intersect(Inflate(Rectangle.Union(L.Chat, pinRect), (int)(36 * s)), screen), PixelFormat.Format32bppArgb))
                 crop.Save(Path.Combine(outDir, "how-pin.png"), ImageFormat.Png);
+
+            // 7. Find on screen: the chat captured with one click, "Patel" typed, and every place it appears lit up.
+            o = NewOverlay(scene, virt, windows);
+            Move(o, inChat.X, inChat.Y);
+            Click(o, inChat);
+            Key(o, Keys.Control | Keys.F);
+            var findScan = Get<Task<List<List<OcrWord>>>>(o, "findScan");
+            findScan.Wait(TimeSpan.FromSeconds(30));
+            Get<TextBox>(o, "findBox").Text = "Patel";
+            Invoke(o, "UpdateFindHits");
+            Check(Get<List<RectangleF>>(o, "findHits").Count >= 2, $"site: find lights up Patel ({Get<List<RectangleF>>(o, "findHits").Count})");
+            Move(o, virt.Width - 8, 8);
+            Snap(o, "how-find", Inflate(Rectangle.Union(Chrome(o), Rectangle.Round(Get<RectangleF>(o, "findRect"))), (int)(10 * s)), Get<TextBox>(o, "findBox"));
+            o.Dispose();
+
+            // 8. Easy to see: the dashboard's numbers marked up, drawn as glass, with button names, and in Bright mode, on one crop.
+            bool wasBright = settings.BrightMode, hadNames = settings.ButtonLabels;
+            try
+            {
+                o = NewOverlay(scene, virt, windows);
+                Drag(o, new Point(L.Dashboard.X + (int)(12 * s), L.Dashboard.Y + (int)(88 * s)), new Point(L.Dashboard.Right - (int)(12 * s), L.Dashboard.Bottom - (int)(12 * s)));
+                Set(o, "color", Color.FromArgb(255, 149, 0));
+                Key(o, Keys.A); Drag(o, At(L.Chart, 0.20f, 0.10f), At(L.Kpi, 0.125f, 1.02f));
+                Key(o, Keys.R); Drag(o, At(L.Chart, 0.6f, -0.04f), At(L.Chart, 1.0f, 1.04f));
+                Key(o, Keys.A);
+                Move(o, virt.Width - 8, 8);
+                void Look(bool names, bool bright)
+                {
+                    settings.ButtonLabels = names;
+                    settings.BrightMode = bright;
+                    Invoke(o, "UpdateScale", true);
+                }
+                // Bright mode's bars are the biggest; paint once so they're laid out before the crop is measured.
+                Look(true, true);
+                Snap(o, "easy-bright", Chrome(o));
+                var easyCrop = Chrome(o);
+                Look(false, false); Snap(o, "easy-glass", easyCrop);
+                Look(true, false); Snap(o, "easy-names", easyCrop);
+                Look(true, true); Snap(o, "easy-bright", easyCrop);
+                o.Dispose();
+            }
+            finally
+            {
+                settings.BrightMode = wasBright;
+                settings.ButtonLabels = hadNames;
+            }
+
         }
         finally
         {
@@ -763,6 +825,58 @@ internal static class Program
             settings.HidePersonalInfo = autoBlur;
         }
         Console.WriteLine("Wrote \"see it work\" shots");
+    }
+
+    /// <summary>The Ask AI window for the website, answered by a stand-in for SyncNode on localhost.</summary>
+    static void AskShot(Bitmap screenshot)
+    {
+        const string answer = "Q3 is the strongest quarter on this dashboard:\n\n- Revenue $4.2M, up 24%\n- 18,420 customers, up 9%\n- NPS 72, up 6 points\n\n" +
+                              "The last three bars are the tallest, so growth picked up toward the end of the quarter.";
+        int port = 18000 + Random.Shared.Next(1000);
+        using var listener = new System.Net.HttpListener();
+        listener.Prefixes.Add($"http://localhost:{port}/");
+        listener.Start();
+        var serving = Task.Run(async () =>
+        {
+            while (listener.IsListening)
+            {
+                System.Net.HttpListenerContext ctx;
+                try { ctx = await listener.GetContextAsync(); } catch { return; }
+                _ = new StreamReader(ctx.Request.InputStream).ReadToEnd();
+                var reply = System.Text.Json.JsonSerializer.Serialize(new { prediction = new { status = "completed", output = new { choices = new[] { new { message = new { role = "assistant", content = answer } } } } } });
+                ctx.Response.ContentType = "application/json";
+                var bytes = System.Text.Encoding.UTF8.GetBytes(reply);
+                ctx.Response.OutputStream.Write(bytes);
+                ctx.Response.Close();
+            }
+        });
+        string savedBase = SyncNodeClient.Base;
+        SyncNodeClient.Base = $"http://localhost:{port}";
+        var previous = SynchronizationContext.Current;
+        try
+        {
+            SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
+            using var form = new AskAiForm(screenshot, () => "sn_placeholder_for_rendering") { StartPosition = FormStartPosition.Manual, Location = new Point(-6000, -6000) };
+            form.ClientSize = new Size(form.ClientSize.Width * 820 / 760, form.ClientSize.Height * 800 / 780);
+            form.Show();
+            Application.DoEvents();
+            form.Ask("Summarize this dashboard for my team");
+            var until = DateTime.UtcNow.AddSeconds(15);
+            while (form.Busy && DateTime.UtcNow < until) { Application.DoEvents(); Thread.Sleep(20); }
+            Application.DoEvents();
+            Check(form.Messages.Count() == 2, "site: the Ask AI shot has its answer");
+            using var bmp = new Bitmap(form.Width, form.Height);
+            form.DrawToBitmap(bmp, new Rectangle(Point.Empty, form.Size));
+            bmp.Save(Path.Combine(outDir, "how-ask.png"), ImageFormat.Png);
+            form.Close();
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previous);
+            SyncNodeClient.Base = savedBase;
+            listener.Stop();
+            try { serving.Wait(2000); } catch { }
+        }
     }
 
     // ───────────────────────────── reflection ─────────────────────────────

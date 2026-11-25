@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LiteShot — Screenshots, in glass</title>
-  <meta name="description" content="The two-click screenshot tool for Windows, rebuilt with a Liquid Glass interface: annotate, blur names and faces, edit with AI, and share encrypted links that delete themselves.">
+  <title>LiteShot — Screenshots, kept private</title>
+  <meta name="description" content="The free two-click screenshot tool for Windows, now in beta for Mac. Mark it up, blur names and faces automatically, find text, ask AI about it, and share an encrypted link that deletes itself.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#fbf6f1" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f0b16" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="LiteShot — Screenshots, in glass">
-  <meta property="og:description" content="Press PrtScn, drag, done. Free for Windows 10 and 11.">
+  <meta property="og:title" content="LiteShot — Screenshots, kept private">
+  <meta property="og:description" content="Press PrtScn, drag, done. Names and faces blur themselves, and shared links delete themselves. Free for Windows, beta for Mac.">
   <meta property="og:image" content="https://liteshot.app/img/og.png">
   <meta property="og:url" content="https://liteshot.app/">
   <link rel="canonical" href="https://liteshot.app/">
@@ -22,78 +22,45 @@
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <svg class="sprite" width="0" height="0" aria-hidden="true">
-    <defs>
-      <symbol id="i-pen" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 19.8l1.2-4.6 10-10a2.3 2.3 0 0 1 3.2 3.2l-10 10z"/><path d="M13.6 7.2l3.2 3.2"/></g></symbol>
-      <symbol id="i-line" viewBox="0 0 24 24"><path d="M5 19L19 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
-      <symbol id="i-arrow" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 18.5L17.5 6.5"/><path d="M9 6h9v9"/></g></symbol>
-      <symbol id="i-rect" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
-      <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
-      <symbol id="i-marker" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 4.2l4.6 4.6-7.6 7.6-4.6-4.6z"/><path d="M7.6 11.8l-2.6 5 2.2 2.2 5-2.6"/></g><rect x="12.5" y="19.4" width="8.5" height="2.2" rx="1.1" fill="currentColor"/></symbol>
-      <symbol id="i-text" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.8 19.5L8.2 5l5.4 14.5"/><path d="M4.8 14.4h6.8"/><path d="M20.8 19.5v-5.2a2.8 2.8 0 0 0-5.3-1.2"/><path d="M20.8 16.4c-3.6-.6-5.6.2-5.6 1.7 0 1.2 1 1.7 2.2 1.7 2 0 3.4-1.4 3.4-3.4"/></g></symbol>
-      <symbol id="i-counter" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 9.2l2.6-1.8v9.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-      <symbol id="i-pixelate" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 3.5h4.25v4.25H3.5zM12 3.5h4.25v4.25H12zM7.75 7.75H12V12H7.75zM16.25 7.75h4.25V12h-4.25zM3.5 12h4.25v4.25H3.5zM12 12h4.25v4.25H12zM7.75 16.25H12v4.25H7.75zM16.25 16.25h4.25v4.25h-4.25z" fill="currentColor"/></symbol>
-      <symbol id="i-face" viewBox="0 0 24 24"><circle cx="12" cy="9.2" r="5.4" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="9.3" y="6.5" width="2.5" height="2.5" rx=".5" fill="currentColor"/><rect x="12.2" y="9.4" width="2.5" height="2.5" rx=".5" fill="currentColor"/><rect x="12.2" y="6.5" width="2.5" height="2.5" rx=".5" fill="currentColor" opacity=".5"/><rect x="9.3" y="9.4" width="2.5" height="2.5" rx=".5" fill="currentColor" opacity=".5"/><path d="M4.6 21c.6-3.6 3.6-5.9 7.4-5.9s6.8 2.3 7.4 5.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
-      <symbol id="i-bank" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5L12 4l8.5 5.5z"/><path d="M5.5 10v7.5M9.8 10v7.5M14.2 10v7.5M18.5 10v7.5M3.5 20h17"/></g></symbol>
-      <symbol id="i-code" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5M13.5 4.5l-3 15"/></g></symbol>
-      <symbol id="i-people" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.4"/><path d="M2.8 19.5c.5-3.3 3-5.4 6.2-5.4s5.7 2.1 6.2 5.4"/><path d="M15.6 5.4a3.2 3.2 0 0 1 0 6.2M17.6 14.4c2 .7 3.3 2.5 3.6 5.1"/></g></symbol>
-      <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M10 5.5c.7 4.4 2.3 6.4 6.5 8-4.2 1.6-5.8 3.6-6.5 8-.7-4.4-2.3-6.4-6.5-8 4.2-1.6 5.8-3.6 6.5-8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M18.6 1.8c.3 1.8.9 2.6 2.6 3.6-1.7 1-2.3 1.8-2.6 3.6-.3-1.8-.9-2.6-2.6-3.6 1.7-1 2.3-1.8 2.6-3.6zM19 15.8c.2 1.3.6 1.8 1.6 2.6-1 .8-1.4 1.3-1.6 2.6-.2-1.3-.6-1.8-1.6-2.6 1-.8 1.4-1.3 1.6-2.6z" fill="currentColor"/></symbol>
-      <symbol id="i-video" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2.5" y="6" width="13.5" height="12" rx="3"/><path d="M16 10.6l4.4-2.7 1.1.7v6.8l-1.1.7-4.4-2.7z"/></g></symbol>
-      <symbol id="i-cloud" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.2 18.6h10.4a3.9 3.9 0 0 0 .5-7.8 5.6 5.6 0 0 0-10.8-.6 4.2 4.2 0 0 0-.1 8.4z"/><path d="M12.2 16.2v-5.8M9.6 12.8l2.6-2.6 2.6 2.6"/></g></symbol>
-      <symbol id="i-pin" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="rotate(40 12 12)"><path d="M8.2 3.6h7.6M9.6 3.6v5.8L7 12.2v2h10v-2l-2.6-2.8V3.6M12 14.2v7"/></g></symbol>
-      <symbol id="i-ocr" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.8 9V6.3a2.5 2.5 0 0 1 2.5-2.5H9M15 3.8h2.7a2.5 2.5 0 0 1 2.5 2.5V9M20.2 15v2.7a2.5 2.5 0 0 1-2.5 2.5H15M9 20.2H6.3a2.5 2.5 0 0 1-2.5-2.5V15"/><path d="M8.2 9h7.6M8.2 12h7.6M8.2 15h4.4"/></g></symbol>
-      <symbol id="i-capture" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.8 9V6.3a2.5 2.5 0 0 1 2.5-2.5H9M15 3.8h2.7a2.5 2.5 0 0 1 2.5 2.5V9M20.2 15v2.7a2.5 2.5 0 0 1-2.5 2.5H15M9 20.2H6.3a2.5 2.5 0 0 1-2.5-2.5V15"/><path d="M12 8.5v7M8.5 12h7"/></g></symbol>
-      <symbol id="i-monitor" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="19" height="13.5" rx="2.8"/><path d="M12 17v3.5M8 20.5h8"/></g></symbol>
-      <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.8"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></g></symbol>
-      <symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.2 2"/></g></symbol>
-      <symbol id="i-shield" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 2.8v5.4c0 4.4-3 8-7 9.8-4-1.8-7-5.4-7-9.8V5.8z"/><path d="M8.8 12.2l2.2 2.2 4.2-4.4"/></g></symbol>
-      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-      <symbol id="i-download" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11M7.8 10.4l4.2 4.2 4.2-4.2"/><path d="M4.5 15v2.5A2.5 2.5 0 0 0 7 20h10a2.5 2.5 0 0 0 2.5-2.5V15"/></g></symbol>
-      <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="8.5" width="12" height="12" rx="2.8"/><path d="M15.5 8.4V6.3a2.8 2.8 0 0 0-2.8-2.8H6.3a2.8 2.8 0 0 0-2.8 2.8v6.4a2.8 2.8 0 0 0 2.8 2.8h2.1"/></g></symbol>
-    </defs>
-  </svg>
-
   <div class="backdrop" aria-hidden="true"><div class="blob"></div><div class="blob"></div><div class="blob"></div></div>
 
   <header class="nav glass">
-    <a class="brand" href="#top"><img src="/img/icon-256.png" alt="" width="30" height="30">LiteShot</a>
-    <nav class="nav-links" aria-label="Sections">
-      <a href="#how">How it works</a>
+    <a class="brand" href="/"><img src="/img/icon-256.png" alt="" width="30" height="30">LiteShot</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="/#how">How it works</a>
+      <a href="/#privacy">Privacy</a>
       <a href="/features">Features</a>
-      <a href="#blur">Blur</a>
-      <a href="#privacy">Privacy</a>
-      <a href="#shortcuts">Shortcuts</a>
-      <a href="#faq">FAQ</a>
+      <a href="/changelog">What's new</a>
     </nav>
     <a class="btn btn-primary" href="/download">Download</a>
   </header>
 
   <main id="top">
+    <!-- 1. What it is, and the download. -->
     <section class="hero wrap">
       <div class="spot" aria-hidden="true"></div>
       <div class="hero-grid">
         <div class="hero-copy">
-          <span class="eyebrow glass rise d1"><b>NEW</b> Free and open source</span>
-          <h1 class="headline" aria-label="Screenshots, in glass.">
+          <a class="eyebrow glass rise d1" href="#new"><b>NEW</b> Ask AI about any screenshot</a>
+          <h1 class="headline" aria-label="Screenshots, kept private.">
             <span class="line" data-split aria-hidden="true">Screenshots,</span>
-            <span class="line rise d2" aria-hidden="true"><span class="shine">in glass.</span></span>
+            <span class="line rise d2" aria-hidden="true"><span class="shine">kept private.</span></span>
           </h1>
-          <p class="lede rise d3">The two-click screenshot tool for Windows. Mark it up, hide what's personal, and share a link that deletes itself.</p>
-          <div class="cta rise d4">
-            <a class="btn btn-primary magnetic" href="/download/installer" data-download="msi"><svg class="icon"><use href="#i-download"/></svg>Download for Windows</a>
-            <a class="btn btn-glass glass magnetic" href="/download/portable" data-download="portable">Portable .exe</a>
+          <p class="lede rise d3">Press PrtScn and drag. LiteShot blurs names and faces before anyone sees them, marks it up in a few keys, and shares a link that deletes itself.</p>
+          <div class="cta rise d4" data-platform-cta>
+            <a class="btn btn-primary magnetic" href="/download/installer" data-download="msi" data-for="win"><svg class="icon"><use href="/icons.svg#i-download"/></svg>Download for Windows</a>
+            <a class="btn btn-glass glass magnetic" href="/download#mac" data-for="mac"><svg class="icon"><use href="/icons.svg#i-laptop"/></svg>Mac beta</a>
           </div>
-          <p class="more-dl rise d5"><a href="/download">All downloads, checksums and VirusTotal reports →</a> · <a href="/download#mac">Mac beta</a></p>
+          <p class="more-dl rise d5"><a href="/download/portable" data-download="portable">Portable .exe</a> · <a href="/download">Checksums and VirusTotal reports</a></p>
           <ul class="chips rise d5" aria-label="About LiteShot">
             <li class="glass"><span class="live" aria-hidden="true"></span><span data-version>Free download</span></li>
-            <li class="glass">Windows 10 &amp; 11</li>
-            <li class="glass">Open source</li>
-            <li class="glass">No account</li>
+            <li class="glass">Windows 10 &amp; 11 · macOS 14+</li>
+            <li class="glass">Free, open source, no account</li>
           </ul>
         </div>
 
         <div class="hero-demo glass rise d6">
-          <button type="button" class="m-play glass" data-mock-toggle aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-video"/></svg><span>Play</span></button>
+          <button type="button" class="m-play glass" data-mock-toggle aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-video"/></svg><span>Play</span></button>
           <div class="mock" role="img" aria-label="LiteShot at work: PrtScn freezes and dims the screen, a selection is drawn over a dashboard, glass toolbars slide in, an arrow and a label are added, the names and the faces, in the account team and a video call over the dashboard, are blurred, and the screenshot is copied.">
             <svg class="mock-art" viewBox="0 0 800 500" aria-hidden="true">
               <defs>
@@ -150,300 +117,224 @@
             <span class="m-key">PrtScn</span>
             <span class="m-size m-glass">528 × 330</span>
             <div class="m-tools m-glass" aria-hidden="true">
-              <span><svg><use href="#i-pen"/></svg></span>
-              <span class="m-btn-arrow"><svg><use href="#i-arrow"/></svg></span>
-              <span><svg><use href="#i-rect"/></svg></span>
-              <span><svg><use href="#i-text"/></svg></span>
-              <span class="m-btn-face"><svg><use href="#i-face"/></svg></span>
+              <span><svg><use href="/icons.svg#i-pen"/></svg></span>
+              <span class="m-btn-arrow"><svg><use href="/icons.svg#i-arrow"/></svg></span>
+              <span><svg><use href="/icons.svg#i-rect"/></svg></span>
+              <span><svg><use href="/icons.svg#i-text"/></svg></span>
+              <span class="m-btn-face"><svg><use href="/icons.svg#i-face"/></svg></span>
             </div>
             <div class="m-actions m-glass" aria-hidden="true">
-              <span><svg><use href="#i-cloud"/></svg></span>
-              <span class="m-btn-copy"><svg><use href="#i-copy"/></svg></span>
-              <span><svg><use href="#i-download"/></svg></span>
+              <span><svg><use href="/icons.svg#i-cloud"/></svg></span>
+              <span class="m-btn-copy"><svg><use href="/icons.svg#i-copy"/></svg></span>
+              <span><svg><use href="/icons.svg#i-download"/></svg></span>
               <span><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></span>
             </div>
-            <span class="m-toast m-glass"><svg><use href="#i-check"/></svg>Copied to clipboard</span>
-            <span class="in-app"><i class="mark" aria-hidden="true"></i><b>LiteShot</b><span class="ctx">in action</span></span>
+            <span class="m-toast m-glass"><svg><use href="/icons.svg#i-check"/></svg>Copied to clipboard</span>
             <svg class="m-cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8.5-6.2 1.3L9.6 19z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>
           </div>
         </div>
       </div>
-
-      <div class="stats glass reveal">
-        <div class="stat"><strong><b>2</b><small>clicks</small></strong><span>from PrtScn to the clipboard</span></div>
-        <div class="stat"><strong><b>1</b><small>key</small></strong><span>F blurs every face, right on your PC</span></div>
-        <div class="stat"><strong><b>24</b><small>h</small></strong><span>until a shared link deletes itself</span></div>
-        <div class="stat"><strong><b>0</b><small>accounts</small></strong><span>nothing to sign up for</span></div>
-      </div>
     </section>
 
+    <!-- 2. How it works: the whole app in three steps. -->
     <section id="how" class="wrap">
-      <p class="kicker">See it work</p>
-      <h2>From PrtScn to a private link<br>in four steps.</h2>
-      <p class="section-lede">Every picture here is the real LiteShot, rendered by the app's own code on a staged desktop, and the last one is the real fortefile.com viewer opening a real encrypted link.</p>
-      <div class="steps glass" data-steps>
-        <div class="step-tabs" role="tablist" aria-label="How LiteShot works">
-          <button type="button" role="tab" id="tab-1" aria-controls="step-1" aria-selected="true"><b>1</b><span><strong>Press PrtScn</strong>The screen freezes and dims. Hover a window to outline it; the loupe shows the exact pixel and its color.</span><i class="bar"></i></button>
-          <button type="button" role="tab" id="tab-2" aria-controls="step-2" aria-selected="false" tabindex="-1"><b>2</b><span><strong>Click or drag</strong>One click captures that window, or drag over any area. The tools appear right beside it.</span><i class="bar"></i></button>
-          <button type="button" role="tab" id="tab-3" aria-controls="step-3" aria-selected="false" tabindex="-1"><b>3</b><span><strong>Mark it up</strong>Arrows, labels, numbered steps and boxes. Pixelate the account numbers before anyone sees them.</span><i class="bar"></i></button>
-          <button type="button" role="tab" id="tab-4" aria-controls="step-4" aria-selected="false" tabindex="-1"><b>4</b><span><strong>Share a private link</strong>Ctrl+D encrypts it on your PC, uploads it to fortefile.com and copies the link. It deletes itself in 24 hours.</span><i class="bar"></i></button>
-        </div>
-        <div class="step-stage">
-          <figure role="tabpanel" id="step-1" aria-labelledby="tab-1" class="captioned"><img src="/img/how-1-capture.webp" alt="The LiteShot capture screen: the desktop is frozen and dimmed except a chat window under the cursor, which is outlined, with a round pixel loupe showing coordinates and the color #FFFFFF." width="1600" height="1000" loading="lazy"><span class="in-app"><i class="mark" aria-hidden="true"></i><b>LiteShot</b><span class="ctx">capture screen</span></span></figure>
-          <figure role="tabpanel" id="step-2" aria-labelledby="tab-2" hidden class="captioned"><img src="/img/how-2-select.webp" alt="The chat window selected with one click, with the vertical tools toolbar to its right and the actions toolbar below it." width="1600" height="1000" loading="lazy"><span class="in-app"><i class="mark" aria-hidden="true"></i><b>LiteShot</b><span class="ctx">tools appear</span></span></figure>
-          <figure role="tabpanel" id="step-3" aria-labelledby="tab-3" hidden class="captioned"><img src="/img/how-3-markup.webp" alt="A Q3 dashboard marked up in LiteShot: an orange arrow and a Best quarter yet! label pointing at revenue up 24%, a box around the last three bars with step 1, and pixelated account numbers with step 2." width="1237" height="1009" loading="lazy"><span class="in-app"><i class="mark" aria-hidden="true"></i><b>LiteShot</b><span class="ctx">editor</span></span></figure>
-          <figure role="tabpanel" id="step-4" aria-labelledby="tab-4" hidden class="captioned"><img src="/img/how-4-share.webp" alt="The fortefile.com viewer showing the marked-up dashboard after decrypting it in the browser, with Deletes in 23 h 59 min, Download and Copy image controls." width="1600" height="1000" loading="lazy"><span class="in-app other"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><b>fortefile.com</b><span class="ctx">in your browser</span></span></figure>
-        </div>
-      </div>
+      <p class="kicker">How it works</p>
+      <h2>Three steps. A few seconds.</h2>
+      <p class="section-lede">The same muscle memory as the classic two-click tools: press PrtScn, drag, copy. Every picture here is the real LiteShot.</p>
+      <ol class="how-steps">
+        <li class="how-step glass reveal">
+          <figure class="frame"><img src="/img/step-capture.webp" alt="LiteShot's capture screen: the desktop is frozen and dimmed, a chat window under the pointer is outlined in blue with its size, 1200 by 930, and a round loupe shows the exact pixel and its color." width="1300" height="975" loading="lazy"></figure>
+          <div class="how-text">
+            <span class="num">1</span>
+            <h3>Capture</h3>
+            <p>Press <kbd>PrtScn</kbd>. The screen freezes; click a window to take exactly that window, or drag over anything.</p>
+          </div>
+        </li>
+        <li class="how-step glass reveal">
+          <figure class="frame"><img src="/img/step-markup.webp" alt="A Q3 dashboard being marked up in LiteShot: an arrow and a Best quarter yet! label pointing at revenue, a box with step 1 around the last three bars, and pixelated account numbers with step 2. The tools run down the right side and the actions along the bottom." width="1237" height="1059" loading="lazy"></figure>
+          <div class="how-text">
+            <span class="num">2</span>
+            <h3>Mark it up</h3>
+            <p>Arrows, boxes, numbered steps, text and pixelate, each on one key. Click any drawing later to move or recolor it.</p>
+          </div>
+        </li>
+        <li class="how-step glass reveal">
+          <figure class="frame"><img src="/img/step-share.webp" alt="The same marked-up dashboard opened from a shared link on fortefile.com, decrypted in the browser, with Deletes in 23 h 59 min, Download and Copy image underneath." width="1100" height="940" loading="lazy"></figure>
+          <div class="how-text">
+            <span class="num">3</span>
+            <h3>Copy or share</h3>
+            <p><kbd>Ctrl</kbd> <kbd>C</kbd> copies it. <kbd>Ctrl</kbd> <kbd>D</kbd> uploads it encrypted and copies a link that opens like this, then deletes itself.</p>
+          </div>
+        </li>
+      </ol>
     </section>
 
-    <section class="wrap">
-      <div class="split">
-        <div class="reveal">
-          <p class="kicker">Privacy</p>
-          <h2>Personal info hides itself.</h2>
-          <p class="section-lede">Press <b>H</b> for Hide personal info and LiteShot reads the screen the moment you capture: names, emails, phone and card numbers and your own keywords are blurred, and faces too. It stays on until you switch it off. Drag the slider to compare.</p>
-          <ul>
-            <li><svg class="icon"><use href="#i-check"/></svg><span><b>Runs on your PC</b>Windows' own text recognition, so nothing is uploaded to find them.</span></li>
-            <li><svg class="icon"><use href="#i-check"/></svg><span><b>Your keywords</b>Client names, fund names, project codes: add them once and they're hidden on every capture.</span></li>
-            <li><svg class="icon"><use href="#i-check"/></svg><span><b>Your call</b>Press H again to show everything, or click one blur and press Delete to unblur just that one.</span></li>
-            <li><svg class="icon"><use href="#i-check"/></svg><span><b>Faces too, by FacePrivacy.ai</b>Press F and every face in the selection gets an oval blur, or press U and paint with FacePrivacy's blur brush.</span></li>
-          </ul>
-        </div>
-        <div class="compare glass reveal" data-compare>
-          <img src="/img/how-names-before.webp" alt="A chat thread with the names Sarah Johnson, Dr. Patel, Priya Patel, Marcus Lee, Wang Wei and Emma Davis readable." width="810" height="471" loading="lazy">
-          <div class="after"><img src="/img/how-names-after.webp" alt="The same chat thread captured by LiteShot with every name blurred and the messages still readable." width="810" height="471" loading="lazy"></div>
-          <span class="handle" aria-hidden="true"></span>
-          <span class="tag tag-l">Your screen</span><span class="in-app tag-r"><i class="mark" aria-hidden="true"></i><b>LiteShot</b><span class="ctx">after H</span></span>
-          <input type="range" min="0" max="100" value="50" aria-label="Compare before and after: drag to reveal the blurred names">
-        </div>
-      </div>
-    </section>
+    <!-- 3. Privacy: what gets hidden, and how sharing stays private. -->
+    <section id="privacy" class="wrap">
+      <p class="kicker">Private by default</p>
+      <h2>Personal info hides itself.</h2>
+      <p class="section-lede">LiteShot reads the screen the moment you capture and blurs what's personal. It all happens on your PC; nothing is uploaded to find it.</p>
 
-    <section id="blur" class="wrap">
-      <div class="split flip">
-        <div class="blur-demo glass reveal" data-blur-demo="/img/call-before.webp" data-after="/img/call-after.webp"
-             data-faces="1154 106 74 102, 1431 110 69 99, 379 204 294 359, 1428 315 75 106, 1153 317 75 101, 1069 551 24 29, 1071 596 22 32, 1071 646 22 29, 1071 692 22 29, 1070 739 23 29, 1070 784 23 31">
-          <div class="demo-canvas">
-            <canvas width="1620" height="942" role="img" aria-label="A video call with six people. Blur faces covers every face with Shield blur; drag across the picture to paint the blur on anything else."></canvas>
-            <span class="brush-ring" aria-hidden="true"></span>
-            <span class="demo-hint" aria-hidden="true" data-hint>Watch…</span>
-            <span class="in-app"><i class="mark" aria-hidden="true"></i><b>LiteShot</b><span class="ctx">editor · try it</span></span>
+      <div class="pair">
+        <article class="pcard glass reveal">
+          <div class="pcard-head">
+            <h3>Names, emails and numbers <kbd>H</kbd></h3>
+            <p>Turn on Hide personal info and names, emails, phone and card numbers are blurred on every capture, plus your own keywords, like client or project names. Drag to compare.</p>
           </div>
-          <div class="demo-bar">
-            <label>Brush <input type="range" min="16" max="96" value="44" data-brush aria-label="Brush size"></label>
-            <span class="demo-actions">
-              <button type="button" class="btn btn-primary" data-faces-button>Blur faces <kbd>F</kbd></button>
-              <button type="button" class="btn btn-glass glass" data-reset>Reset</button>
-            </span>
-          </div>
-        </div>
-        <div class="reveal">
-          <p class="kicker">Shield blur by FacePrivacy.ai</p>
-          <h2>Paint privacy on.</h2>
-          <p class="section-lede">Face blurring by <a href="https://faceprivacy.ai/blur/">FacePrivacy.ai</a>: press F to blur every face, or paint over anything with the brush.</p>
-          <a class="btn btn-glass glass magnetic" href="https://faceprivacy.ai/blur/">Try FacePrivacy's free blur tool</a>
-        </div>
-      </div>
-    </section>
-
-    <section id="features" class="wrap">
-      <p class="kicker">Features</p>
-      <h2>Everything Lightshot did.<br>Then a lot more.</h2>
-      <p class="section-lede">The same muscle memory: press PrtScn, drag, copy. Everything else is new. <a class="see-all" href="/features">See every feature →</a></p>
-
-      <div class="bento">
-        <article class="card glass span-4 reveal">
-          <h3>Mark it up in seconds</h3>
-          <p>Pen, line, arrow, box, circle, highlighter, numbered steps and text with ten built-in fonts — or your own. Click any drawing to move it, recolor it or resize it.</p>
-          <div class="tools glass" aria-hidden="true">
-            <span><svg class="icon"><use href="#i-pen"/></svg></span><span><svg class="icon"><use href="#i-line"/></svg></span><span class="on"><svg class="icon"><use href="#i-arrow"/></svg></span><span><svg class="icon"><use href="#i-rect"/></svg></span><span><svg class="icon"><use href="#i-circle"/></svg></span><span><svg class="icon"><use href="#i-marker"/></svg></span><span><svg class="icon"><use href="#i-text"/></svg></span><span><svg class="icon"><use href="#i-counter"/></svg></span>
-          </div>
-          <div class="art flush"><div class="captioned"><img src="/img/text.webp" alt="The text style bar: font picker set to Pacifico, size 34, bold and italic, alignment, label style and color, above an orange label reading Ship it on Friday." width="990" height="263" loading="lazy"><span class="in-app at-end"><i class="mark" aria-hidden="true"></i><b>LiteShot</b><span class="ctx">text tool</span></span></div></div>
-        </article>
-
-        <article class="card glass span-2 reveal">
-          <h3>Snaps to windows</h3>
-          <p>Hover a window and click once to capture exactly that window. Ctrl+PrtScn reopens the area you used last.</p>
-        </article>
-
-        <article class="card glass span-3 reveal" id="privacy">
-          <h3>Private by default</h3>
-          <p>Switch on <b>Hide personal info</b> (H) and names, faces, emails, phone and card numbers — plus your own keywords — are blurred the moment you capture. Face blurring by <a href="https://faceprivacy.ai/blur/">FacePrivacy.ai</a>. It all runs on your PC.</p>
-          <div class="art flush"><div class="captioned"><img src="/img/privacy.webp" alt="A chat captured in LiteShot with the people's names blurred automatically, and the Blur faces button showing its tooltip." width="1327" height="949" loading="lazy"><span class="in-app"><i class="mark" aria-hidden="true"></i><b>LiteShot</b><span class="ctx">Hide personal info</span></span></div></div>
-        </article>
-
-        <article class="card glass span-3 reveal">
-          <h3>Ask AI, edit with AI, or make it move</h3>
-          <p>Ask anything about the screenshot and keep chatting, describe a change — "remove the background" — or turn the screenshot into a short video. Powered by FLUX, Nano Banana, Seedance and Kling through your SyncNode key.</p>
-          <div class="art flush"><div class="captioned"><img src="/img/ai.webp" alt="The Edit with AI prompt with suggestion chips and a Generate button, floating above the actions toolbar." width="882" height="515" loading="lazy"><span class="in-app"><i class="mark" aria-hidden="true"></i><b>LiteShot</b><span class="ctx">Edit with AI</span></span></div></div>
-        </article>
-
-        <article class="card glass span-4 reveal">
-          <h3>Links that delete themselves</h3>
-          <p>Uploads are encrypted on your PC before they leave it and hosted on fortefile.com. The key lives only in your link, so nobody else — us included — can open the file, and it's gone after 24 hours. Delete it sooner from the tray menu.</p>
-          <div class="link-demo">
-            <div class="link-pill glass"><svg class="icon"><use href="#i-lock"/></svg><span>fortefile.com/f/k9Q2vX7mLw0aB3Tr<em>#key-stays-in-the-link</em></span></div>
-            <div class="countdown">Deletes in <strong data-countdown>24:00:00</strong></div>
+          <div class="compare" data-compare>
+            <img src="/img/how-names-before.webp" alt="A chat thread with the names Sarah Johnson, Dr. Patel, Priya Patel, Marcus Lee, Wang Wei and Emma Davis readable." width="810" height="471" loading="lazy">
+            <div class="after"><img src="/img/how-names-after.webp" alt="The same chat thread captured by LiteShot, every name blurred and the messages still readable." width="810" height="471" loading="lazy"></div>
+            <span class="handle" aria-hidden="true"></span>
+            <span class="tag tag-l">Your screen</span><span class="tag tag-r">In LiteShot</span>
+            <input type="range" min="0" max="100" value="50" aria-label="Compare before and after: drag to reveal the blurred names">
           </div>
         </article>
 
-        <article class="card glass span-2 reveal">
-          <h3>Signed updates</h3>
-          <p>Turn on automatic updates and LiteShot installs new versions while it's idle — only ones signed by Devgm.</p>
-        </article>
-
-        <article class="card glass span-3 reveal">
-          <h3>Copy the text</h3>
-          <p>Pull text out of any screenshot with the recognition built into Windows. Works offline. This is what it read from the chat above:</p>
-          <pre class="ocr glass"><span class="ocr-chip"><svg class="icon"><use href="#i-check"/></svg>Copied</span>Sarah Johnson
-10:42 AM
-The new glass toolbar looks great. Can you send the
-Q3 numbers to Dr. Patel before Friday?
-Priya Patel
-10:44 AM
-On it. Marcus Lee already shared the draft.</pre>
-        </article>
-
-        <article class="card glass span-3 reveal">
-          <h3>Pin to screen</h3>
-          <p>Float a screenshot above every window while you work. Scroll to zoom, Ctrl+scroll to fade, drag it anywhere.</p>
-          <div class="art flush"><div class="captioned"><img src="/img/how-pin.webp" alt="The Q3 KPI cards pinned as a floating screenshot above a chat window." width="1400" height="983" loading="lazy"><span class="in-app"><i class="mark" aria-hidden="true"></i><b>LiteShot</b><span class="ctx">pinned screenshot</span></span></div></div>
-        </article>
-
-        <article class="card glass span-2 reveal">
-          <h3>Every monitor, pixel-exact</h3>
-          <p>Mixed DPI, multiple screens, a pixel loupe with the hex color under your cursor.</p>
-        </article>
-
-        <article class="card glass span-2 reveal">
-          <h3>Free and open source</h3>
-          <p>No ads, no account, no trial. LiteShot is MIT-licensed: read the code, build it yourself, make it better.</p>
-        </article>
-
-        <article class="card glass span-2 reveal">
-          <h3>Keyboard first</h3>
-          <p>Every tool and action has a key, and the global shortcuts are yours to change. <a href="#shortcuts">See them all</a>.</p>
+        <article class="pcard glass reveal">
+          <div class="pcard-head">
+            <h3>Faces <kbd>F</kbd></h3>
+            <p>Every face gets an oval Shield blur by <a href="https://faceprivacy.ai/blur/">FacePrivacy.ai</a>. For anything else, paint blur on with the brush (<kbd>U</kbd>). Try both here.</p>
+          </div>
+          <div class="blur-demo" data-blur-demo="/img/call-before.webp" data-after="/img/call-after.webp"
+               data-faces="1154 106 74 102, 1431 110 69 99, 379 204 294 359, 1428 315 75 106, 1153 317 75 101, 1069 551 24 29, 1071 596 22 32, 1071 646 22 29, 1071 692 22 29, 1070 739 23 29, 1070 784 23 31">
+            <div class="demo-canvas">
+              <canvas width="1620" height="942" role="img" aria-label="A video call with six people. Blur faces covers every face with Shield blur; drag across the picture to paint the blur on anything else."></canvas>
+              <span class="brush-ring" aria-hidden="true"></span>
+              <span class="demo-hint" aria-hidden="true" data-hint>Watch…</span>
+            </div>
+            <div class="demo-bar">
+              <label>Brush <input type="range" min="16" max="96" value="44" data-brush aria-label="Brush size"></label>
+              <span class="demo-actions">
+                <button type="button" class="btn btn-primary" data-faces-button>Blur faces <kbd>F</kbd></button>
+                <button type="button" class="btn btn-glass glass" data-reset>Reset</button>
+              </span>
+            </div>
+          </div>
         </article>
       </div>
-    </section>
 
-    <section class="wrap">
-      <div class="split">
-        <div class="reveal">
-          <p class="kicker">Design</p>
-          <h2>Glass where you touch.<br>Crisp where you look.</h2>
-          <p class="section-lede">Toolbars float over your screenshot like lenses and adapt to what's behind them. Your capture is never tinted or blurred.</p>
-          <ul>
-            <li><svg class="icon"><use href="#i-check"/></svg><span><b>Light or dark, per panel</b>Over a bright page the glass turns light; over a dark one, smoky.</span></li>
-            <li><svg class="icon"><use href="#i-check"/></svg><span><b>Your accent color</b>Selected tools and switches follow your Windows accent.</span></li>
-            <li><svg class="icon"><use href="#i-check"/></svg><span><b>Accessible</b>Reduced transparency, high contrast and reduced motion are all respected.</span></li>
-            <li><svg class="icon"><use href="#i-check"/></svg><span><b>At home on Windows 11</b>Mica, rounded corners and native-feeling settings.</span></li>
-          </ul>
-        </div>
-        <div class="window glass reveal captioned"><img src="/img/settings.webp" alt="LiteShot settings on the Capture page, with switches for the magnifier, window detection, the mouse pointer and blurring names automatically." width="1342" height="956" loading="lazy"><span class="in-app"><i class="mark" aria-hidden="true"></i><b>LiteShot</b><span class="ctx">Settings</span></span></div>
-      </div>
-    </section>
-
-    <section id="who" class="wrap">
-      <p class="kicker">Who it's for</p>
-      <h2>Anyone who shares screens<br>they shouldn't overshare.</h2>
-      <p class="section-lede">LiteShot hides the personal parts automatically, so a quick screenshot never leaks what it shouldn't.</p>
-      <div class="who">
-        <article class="card glass reveal">
-          <h3>Finance</h3>
-          <p>Send a statement, a dashboard or a ticket without client names, account numbers or emails. Add your own keywords — client codes, fund names — and they're hidden on every capture.</p>
-        </article>
-        <article class="card glass reveal">
-          <h3>Web developers</h3>
-          <p>Bug reports from staging without real user data. Copy the error text with OCR, pin the design next to your code, and share a link that's gone tomorrow.</p>
-        </article>
-        <article class="card glass reveal">
-          <h3>Teams</h3>
-          <p>Support, sales and HR share screens all day. Names and faces blur on their own, and every link is encrypted and deletes itself — nothing piles up in chat history.</p>
-        </article>
-      </div>
-    </section>
-
-    <section id="open-source" class="wrap">
-      <div class="oss glass reveal">
+      <article class="link-band glass reveal">
         <div>
-          <p class="kicker">Open source</p>
-          <h2>Free, and open source.</h2>
-          <p class="section-lede">LiteShot, its update server and fortefile.com are MIT-licensed. Read every line, build it yourself, or help make it better. No ads, no accounts, no catch.</p>
-          <div class="cta oss-cta">
-            <a class="btn btn-primary magnetic" href="https://github.com/devgmstudios/LiteShot"><svg class="icon"><use href="#i-code"/></svg>Source on GitHub</a>
-            <a class="btn btn-glass glass magnetic" href="/license">MIT license</a>
-          </div>
+          <h3>Links that delete themselves</h3>
+          <p>Uploads are encrypted on your PC before they leave it and hosted on fortefile.com. The key lives only in the link, so nobody else, us included, can open the file. It's gone after 24 hours, or sooner from the tray menu.</p>
         </div>
+        <div class="link-live">
+          <div class="link-pill glass"><svg class="icon"><use href="/icons.svg#i-lock"/></svg><span>fortefile.com/f/k9Q2vX7mLw0aB3Tr<em>#key-stays-in-the-link</em></span></div>
+          <div class="countdown">Deletes in <strong data-countdown>24:00:00</strong></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- 4. The newest tools: find it, ask about it. -->
+    <section id="new" class="wrap">
+      <p class="kicker">New</p>
+      <h2>Find it. Ask about it.</h2>
+      <p class="section-lede">Two tools for screens full of text: one finds a word for you, the other answers questions about the whole screenshot.</p>
+      <div class="duo">
+        <article class="dcard glass reveal">
+          <figure class="frame frame-tall"><img src="/img/find.webp" alt="A chat window captured in LiteShot with the find bar open: Patel is typed, 1 of 3, and the three places Patel appears are outlined in yellow." width="1400" height="1149" loading="lazy"></figure>
+          <div class="dcard-text">
+            <h3><svg class="icon"><use href="/icons.svg#i-search"/></svg>Find on screen <span class="keys"><kbd>Ctrl</kbd> <kbd>F</kbd></span></h3>
+            <p>Type a word and every place it appears lights up; <kbd>Enter</kbd> steps through them and Highlight marks them all. If the word isn't there, related ones light up instead:</p>
+            <p class="related" aria-label="Example: fish finds salmon, trout and tuna"><span class="q">fish</span><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-arrow-right"/></svg><span>salmon</span><span>trout</span><span>tuna</span></p>
+          </div>
+        </article>
+        <article class="dcard glass reveal">
+          <figure class="frame frame-tall frame-light"><img src="/img/ask-ai.webp" alt="LiteShot's Ask AI window: the Q3 dashboard screenshot at the top, the question Summarize this dashboard for my team, and an answer listing revenue up 24%, customers up 9% and NPS up 6, with Copy, Edit and Retry links under the messages." width="1100" height="1104" loading="lazy"></figure>
+          <div class="dcard-text">
+            <h3><svg class="icon"><use href="/icons.svg#i-chat"/></svg>Ask AI <span class="keys"><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>A</kbd></span></h3>
+            <p>Ask about what's on screen and keep the conversation going: summarize it, explain an error, translate it, draft a reply. Click the picture to zoom; copy, edit or retry any message.</p>
+            <p class="fine-print">Uses your own SyncNode key with Claude, GPT, Gemini or Grok, so you pay only for what you ask.</p>
+          </div>
+        </article>
       </div>
     </section>
 
-    <section id="shortcuts" class="wrap">
-      <p class="kicker">Shortcuts</p>
-      <h2>Hands on the keyboard.</h2>
-      <p class="section-lede">Every tool and action has a key. The global ones can be changed in Settings.</p>
-      <div class="keys">
-        <div class="key-row glass"><span>Capture an area</span><kbd><i>PrtScn</i></kbd></div>
-        <div class="key-row glass"><span>Full screen, saved</span><kbd><i>Shift</i><i>PrtScn</i></kbd></div>
-        <div class="key-row glass"><span>Last area again</span><kbd><i>Ctrl</i><i>PrtScn</i></kbd></div>
-        <div class="key-row glass"><span>Copy and close</span><kbd><i>Ctrl</i><i>C</i></kbd></div>
-        <div class="key-row glass"><span>Save</span><kbd><i>Ctrl</i><i>S</i></kbd></div>
-        <div class="key-row glass"><span>Upload, copy link</span><kbd><i>Ctrl</i><i>D</i></kbd></div>
-        <div class="key-row glass"><span>Hide personal info</span><kbd><i>H</i></kbd></div>
-        <div class="key-row glass"><span>Blur faces</span><kbd><i>F</i></kbd></div>
-        <div class="key-row glass"><span>Blur brush</span><kbd><i>U</i></kbd></div>
-        <div class="key-row glass"><span>Copy text (OCR)</span><kbd><i>Ctrl</i><i>Shift</i><i>C</i></kbd></div>
-        <div class="key-row glass"><span>Find on screen</span><kbd><i>Ctrl</i><i>F</i></kbd></div>
-        <div class="key-row glass"><span>Ask AI about it</span><kbd><i>Ctrl</i><i>Shift</i><i>A</i></kbd></div>
-        <div class="key-row glass"><span>Pin to screen</span><kbd><i>Ctrl</i><i>T</i></kbd></div>
-        <div class="key-row glass"><span>Arrow, box, text…</span><kbd><i>A</i><i>R</i><i>T</i></kbd></div>
-        <div class="key-row glass"><span>Undo, redo</span><kbd><i>Ctrl</i><i>Z</i><i>Y</i></kbd></div>
-        <div class="key-row glass"><span>Cancel</span><kbd><i>Esc</i></kbd></div>
+    <!-- 5. Easy to see: Bright mode, with a switch to try it. -->
+    <section id="easy" class="wrap">
+      <div class="easy glass reveal">
+        <div class="easy-copy">
+          <p class="kicker">Easy to see</p>
+          <h2>Bright mode.</h2>
+          <p class="section-lede">Hard to read the glass toolbars? Bright mode has solid black toolbars, bigger white icons, bright yellow for whatever is on, and a name on every button, so there's no need to hover. Try the switch.</p>
+          <div class="seg glass" role="radiogroup" aria-label="Toolbar look">
+            <label><input type="radio" name="look" value="glass"><span>Glass</span></label>
+            <label><input type="radio" name="look" value="names"><span>Button names</span></label>
+            <label><input type="radio" name="look" value="bright" checked><span>Bright mode</span></label>
+          </div>
+          <ul class="easy-list">
+            <li><svg class="icon"><use href="/icons.svg#i-check"/></svg><span><b>Two switches</b>Settings › Capture › Easy to see. Bright mode turns on the names too.</span></li>
+            <li><svg class="icon"><use href="/icons.svg#i-check"/></svg><span><b>Follows Windows</b>High contrast, reduced transparency and reduced motion are respected.</span></li>
+          </ul>
+        </div>
+        <figure class="easy-stage">
+          <img class="look-glass" src="/img/look-glass.webp" alt="LiteShot's editor with its usual glass toolbars: icons only, the Arrow tool highlighted in blue." width="1379" height="1088" loading="lazy">
+          <img class="look-names" src="/img/look-names.webp" alt="The same editor with button names: Pen, Line, Arrow, Rectangle and the rest written beside the icons." width="1379" height="1088" loading="lazy">
+          <img class="look-bright" src="/img/look-bright.webp" alt="The same editor in Bright mode: solid black toolbars with white icons and names, and the Arrow tool filled bright yellow." width="1379" height="1088" loading="lazy">
+        </figure>
       </div>
     </section>
 
+    <!-- 6. Everything else, in one glance; the details live on the features page. -->
+    <section id="more" class="wrap">
+      <p class="kicker">And the rest</p>
+      <h2>Small tools you'll use every day.</h2>
+      <div class="more-grid">
+        <a class="mini glass reveal" href="/features#capture"><svg class="icon"><use href="/icons.svg#i-scroll"/></svg><b>Scrolling capture</b><span>A long page, scrolled and stitched into one image.</span></a>
+        <a class="mini glass reveal" href="/features#pins"><svg class="icon"><use href="/icons.svg#i-pin"/></svg><b>Pin to screen</b><span>Keep a screenshot on top while you work.</span></a>
+        <a class="mini glass reveal" href="/features#find"><svg class="icon"><use href="/icons.svg#i-ocr"/></svg><b>Copy text</b><span>Pull the text out of any capture, offline.</span></a>
+        <a class="mini glass reveal" href="/features#ai"><svg class="icon"><use href="/icons.svg#i-sparkles"/></svg><b>Edit with AI</b><span>Describe a change, or turn it into a short video.</span></a>
+        <a class="mini glass reveal" href="/features#share"><svg class="icon"><use href="/icons.svg#i-search"/></svg><b>Search similar</b><span>Find where an image appears on the web.</span></a>
+        <a class="mini glass reveal" href="/features#capture"><svg class="icon"><use href="/icons.svg#i-monitor"/></svg><b>Every monitor</b><span>Mixed scaling, pixel-exact, with a color picker.</span></a>
+        <a class="mini glass reveal" href="/features#trust"><svg class="icon"><use href="/icons.svg#i-refresh"/></svg><b>Signed updates</b><span>Installs only versions signed by Devgm.</span></a>
+        <a class="mini glass reveal" href="/features#shortcuts"><svg class="icon"><use href="/icons.svg#i-keyboard"/></svg><b>Keyboard first</b><span>Every tool has a key. See them all.</span></a>
+      </div>
+      <p class="more-link"><a class="btn btn-glass glass magnetic" href="/features">See every feature<svg class="icon"><use href="/icons.svg#i-arrow-right"/></svg></a></p>
+    </section>
+
+    <!-- 7. Questions. -->
+    <section id="faq" class="wrap">
+      <h2 class="center">Questions</h2>
+      <div class="faq">
+        <details class="glass"><summary>Is it free?</summary><p>Yes, and open source under the MIT license: no account, no trial, no ads. The AI features use your own SyncNode key, so you pay SyncNode and the model's provider only for what you use.</p></details>
+        <details class="glass"><summary>Is there a Mac version?</summary><p>Yes, in beta: a native app for macOS 14 and later, on Apple silicon and Intel. It has nearly everything the Windows app has and keeps itself up to date. Get it from the <a href="/download#mac">download page</a>.</p></details>
+        <details class="glass"><summary>Does LiteShot upload my screenshots?</summary><p>Only when you press Upload, Share or one of the AI tools. Name and face blurring, text recognition and Find run on your PC, and uploads are encrypted before they leave it. The one exception is Search similar images: Google has to see the picture, so that upload isn't encrypted and is deleted after an hour.</p></details>
+        <details class="glass"><summary>Who can open my links?</summary><p>Anyone you send the link to, until it expires. The decryption key is the part after the # in the link; browsers never send it to the server, so fortefile.com only ever stores scrambled data.</p></details>
+        <details class="glass"><summary>How do updates work?</summary><p>Check for updates in Settings › General, or turn on automatic updates. Every release is signed by Devgm, LLC, and LiteShot refuses anything that isn't.</p></details>
+        <details class="glass"><summary>Is this Lightshot?</summary><p>No. LiteShot is an independent app by Devgm, LLC, inspired by the classic two-click workflow. It isn't affiliated with Lightshot or Skillbrains.</p></details>
+      </div>
+    </section>
+
+    <!-- 8. Get it. -->
     <section id="download" class="wrap">
       <div class="download glass reveal">
         <img src="/img/icon-256.png" alt="" width="150" height="150">
         <div>
-          <p class="kicker">Download</p>
           <h2>Get LiteShot.</h2>
-          <p class="section-lede tight">Free for Windows 10 and 11. The installer adds LiteShot to Start and runs it with Windows; the portable exe runs from anywhere.</p>
+          <p class="section-lede tight">Free for Windows 10 and 11, and in beta for Mac. Open source, no account, nothing to sign up for.</p>
           <div class="cta">
-            <a class="btn btn-primary" href="/download/installer" data-download="msi"><svg class="icon"><use href="#i-download"/></svg><span data-label="msi">Installer (.msi)</span></a>
-            <a class="btn btn-glass glass" href="/download/portable" data-download="portable"><span data-label="portable">Portable (.exe)</span></a>
+            <a class="btn btn-primary" href="/download/installer" data-download="msi"><svg class="icon"><use href="/icons.svg#i-download"/></svg><span data-label="msi">Windows installer</span></a>
+            <a class="btn btn-glass glass" href="/download/portable" data-download="portable"><span data-label="portable">Portable .exe</span></a>
+            <a class="btn btn-glass glass" href="/download#mac"><svg class="icon"><use href="/icons.svg#i-laptop"/></svg>Mac beta</a>
           </div>
-          <p class="fine"><a href="/download">Checksums, VirusTotal reports and requirements →</a> · <a href="/changelog">Changelog</a></p>
-          <p class="fine" data-hash>Windows may warn that the publisher is unknown until our code-signing certificate arrives — choose More info › Run anyway.</p>
+          <p class="fine"><a href="/download">Checksums, VirusTotal reports and requirements</a> · <a href="https://github.com/devgmstudios/LiteShot">Source on GitHub</a> · <a href="/changelog">What's new</a></p>
+          <p class="fine">Windows may say the publisher is unknown until our code-signing certificate arrives: choose More info › Run anyway.</p>
         </div>
-      </div>
-    </section>
-
-    <section id="faq" class="wrap">
-      <h2 class="center">Questions</h2>
-      <div class="faq">
-        <details class="glass"><summary>Is it free?</summary><p>Yes, and open source under the MIT license. No account, no trial, no ads. AI features use your own SyncNode key, so you pay SyncNode and Replicate for what you use.</p></details>
-        <details class="glass"><summary>Does LiteShot upload my screenshots?</summary><p>Only when you press Upload or Share. Name and face blurring, text recognition and everything else run on your PC, and uploads are encrypted before they leave it. The one exception is Search similar images: Google has to see the picture, so that upload isn't encrypted and is deleted after an hour.</p></details>
-        <details class="glass"><summary>Who can open my links?</summary><p>Anyone you send the link to, until it expires. The decryption key is the part after the # in the link; browsers never send it to the server, so fortefile.com only ever stores scrambled data.</p></details>
-        <details class="glass"><summary>Do I need to install .NET?</summary><p>No. Both the installer and the portable exe include everything LiteShot needs.</p></details>
-        <details class="glass"><summary>How do updates work?</summary><p>Check for updates in Settings › General, or turn on automatic updates. Every release is signed by Devgm, LLC, and LiteShot refuses anything that isn't.</p></details>
-        <details class="glass"><summary>Is this Lightshot?</summary><p>No. LiteShot is an independent app by Devgm, LLC, inspired by the classic two-click workflow. It isn't affiliated with Lightshot or Skillbrains.</p></details>
       </div>
     </section>
   </main>
 
   <footer class="wrap">
     <div class="foot">
-      <span>© 2026 Devgm, LLC</span>
+      <span>© 2026 Devgm, LLC · MIT licensed</span>
       <nav aria-label="Footer">
         <a href="/features">Features</a>
         <a href="/download">Download</a>
-        <a href="/changelog">Changelog</a>
-        <a href="/license">Open source (MIT)</a>
-        <a href="/privacy">Privacy</a>
+        <a href="/changelog">What's new</a>
+        <a href="https://github.com/devgmstudios/LiteShot">GitHub</a>
+        <a href="/license">License</a>
+        <a href="/privacy">Privacy policy</a>
         <a href="https://fortefile.com">fortefile.com</a>
-        <a href="#faq">FAQ</a>
       </nav>
     </div>
   </footer>

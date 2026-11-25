@@ -1,4 +1,4 @@
-// LiteShot site: release details from the signed manifest, the hero tilt, reveals, and the link countdown.
+// LiteShot site: release details from the signed manifest, the hero, reveals, the demos and the link countdown.
 
 (async function release() {
   try {
@@ -12,7 +12,7 @@
     for (const kind of ['msi', 'portable']) {
       const f = file(kind);
       const label = document.querySelector(`[data-label="${kind}"]`);
-      if (f && label) label.textContent = `${kind === 'msi' ? 'Installer' : 'Portable'} · ${mb(f.size)}`;
+      if (f && label) label.textContent = `${kind === 'msi' ? 'Windows installer' : 'Portable .exe'} · ${mb(f.size)}`;
     }
     const msi = file('msi');
     const hash = document.querySelector('[data-hash]');
@@ -32,7 +32,24 @@
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Hero entrance: "Screenshots," rises letter by letter out of a blur, then the rest follows on a spring.
+// On a Mac, the Mac download leads. iPads also say "Mac", so touch screens are left alone.
+{
+  const platform = navigator.userAgentData?.platform ?? navigator.platform ?? '';
+  if (/mac/i.test(platform) && navigator.maxTouchPoints < 2) {
+    for (const cta of document.querySelectorAll('[data-platform-cta]')) {
+      const mac = cta.querySelector('[data-for="mac"]'), win = cta.querySelector('[data-for="win"]');
+      if (!mac || !win) continue;
+      mac.className = win.className;
+      win.className = 'btn btn-glass glass magnetic';
+      mac.href = '/download/mac';
+      mac.lastChild.textContent = 'Download for Mac (beta)';
+      win.lastChild.textContent = 'Windows';
+      cta.prepend(mac);
+    }
+  }
+}
+
+// Hero entrance: the first headline line rises letter by letter out of a blur, then the rest follows on a spring.
 for (const el of document.querySelectorAll('[data-split]')) {
   const text = el.textContent;
   el.textContent = '';
@@ -43,7 +60,7 @@ for (const el of document.querySelectorAll('[data-split]')) {
     ch.style.setProperty('--i', i);
     el.append(ch);
   });
-  el.classList.add('split');
+  el.classList.add('is-split');
 }
 {
   // Start once the fonts are in, so letters don't shift mid-flight; never wait more than a second.
@@ -100,20 +117,6 @@ if (!still && matchMedia('(pointer: fine)').matches) {
   }
 }
 
-// The hero shot starts tilted back and settles flat as you scroll toward it.
-const shot = document.getElementById('shot');
-if (shot && !still) {
-  let queued = false;
-  const update = () => {
-    queued = false;
-    const top = shot.getBoundingClientRect().top;
-    const t = Math.min(1, Math.max(0, (top - innerHeight * 0.25) / (innerHeight * 0.55)));
-    shot.style.setProperty('--tilt', t.toFixed(3));
-  };
-  addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
-  update();
-}
-
 // Cards rise in as they come into view.
 const io = new IntersectionObserver((entries) => {
   for (const e of entries) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
@@ -137,36 +140,6 @@ if (mock && mockToggle) {
     sync();
   }, { threshold: 0.25 }).observe(mock);
   sync();
-}
-
-// "See it work": tabs that advance on their own until someone takes over.
-const steps = document.querySelector('[data-steps]');
-if (steps) {
-  const tabs = [...steps.querySelectorAll('[role="tab"]')];
-  let current = 0, timer = 0, manual = still;
-  const show = (i, focus) => {
-    current = (i + tabs.length) % tabs.length;
-    tabs.forEach((t, n) => {
-      const on = n === current;
-      t.setAttribute('aria-selected', on);
-      t.tabIndex = on ? 0 : -1;
-      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
-    });
-    if (focus) tabs[current].focus();
-    steps.classList.toggle('manual', manual);
-    clearTimeout(timer);
-    if (!manual) timer = setTimeout(() => show(current + 1), 6000);
-  };
-  const takeOver = () => { manual = true; };
-  tabs.forEach((t, n) => t.addEventListener('click', () => { takeOver(); show(n); }));
-  steps.addEventListener('keydown', (e) => {
-    const move = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-    if (move) { e.preventDefault(); takeOver(); show(current + move, true); }
-  });
-  // Start the tour only once it's on screen.
-  new IntersectionObserver((entries, obs) => {
-    if (entries.some((e) => e.isIntersecting)) { obs.disconnect(); show(0); }
-  }, { threshold: 0.35 }).observe(steps);
 }
 
 // Before / after: the range input sets where the "after" picture starts.
