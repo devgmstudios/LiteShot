@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy — Secure Screenshot</title>
   <meta name="description" content="What the Secure Screenshot app sends, and when: everything else stays on your PC.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; style-src 'self'; script-src 'self' https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; base-uri 'none'; form-action 'none'">
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T867KJTX"></script>
+  <script src="/analytics.js"></script>
   <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="website">
@@ -62,9 +64,12 @@
         <h2>AI</h2>
         <p>Edit with AI and video send the screenshot and your prompt to SyncNode with your own SyncNode key. SyncNode's terms cover what happens there. Nothing is sent unless you use these features.</p>
 
+        <h2>This website</h2>
+        <p>securescreenshot.com uses Google Analytics, through Google Tag Manager, to count visits and see which pages people read. Google sets cookies and receives your IP address and the pages you open; <a href="https://policies.google.com/privacy">Google's privacy policy</a> covers that. The app doesn't use Google Analytics, and it isn't on file.securescreenshot.com, where shared screenshots open.</p>
+
         <h2>Contact</h2>
         <p>Questions about privacy: <a href="mailto:privacy@fortefile.com">privacy@fortefile.com</a>. Devgm, LLC, United States.</p>
-        <p class="updated">Last changed October 31, 2026.</p>
+        <p class="updated">Last changed December 11, 2026.</p>
       </div>
     </section>
   </main>
