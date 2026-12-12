@@ -49,11 +49,12 @@ final class FindBar: NSObject, NSTextFieldDelegate {
             index = 0
             if field.superview == nil { view.addSubview(field) }
             field.isHidden = false
+            let look = ToolbarLook.current
             field.placeholderAttributedString = NSAttributedString(string: "Find on screen", attributes: [
-                .foregroundColor: NSColor(white: 1, alpha: 0.45), .font: font,
+                .foregroundColor: look.simple ? look.secondary : NSColor(white: 1, alpha: 0.45), .font: font,
             ])
             field.font = font
-            field.textColor = .white
+            field.textColor = look.glyph
             if !scanArea.contains(sel) { scan() }
             layout()
         }
@@ -257,10 +258,10 @@ final class FindBar: NSObject, NSTextFieldDelegate {
 
     func draw(look: ToolbarLook) {
         guard isOpen else { return }
-        let r = frame.height / 2
+        let r = look.simple ? ToolbarLook.simpleRadius : frame.height / 2
         let shadow = NSShadow()
-        shadow.shadowColor = NSColor(white: 0, alpha: 0.35)
-        shadow.shadowBlurRadius = 14
+        shadow.shadowColor = NSColor(white: 0, alpha: look.simple ? 0.28 : 0.35)
+        shadow.shadowBlurRadius = look.simple ? 18 : 14
         shadow.shadowOffset = CGSize(width: 0, height: -4)
         NSGraphicsContext.saveGraphicsState()
         shadow.set()
@@ -275,13 +276,14 @@ final class FindBar: NSObject, NSTextFieldDelegate {
         if let icon = Toolbar.symbol(["text.magnifyingglass", "magnifyingglass"], size: look.iconSize, weight: look.bright ? .semibold : .regular, color: look.glyph) {
             icon.draw(in: CGRect(x: frame.minX + 17 - icon.size.width / 2, y: frame.midY - icon.size.height / 2, width: icon.size.width, height: icon.size.height))
         }
-        let fr = fieldFrame.height / 2
-        NSColor(white: 1, alpha: look.bright ? 0.14 : 0.1).setFill()
+        // The Simple look's corners sit concentric inside its panel's; the others are capsules.
+        let fr: CGFloat = look.simple ? 7 : fieldFrame.height / 2
+        look.well.setFill()
         let fieldPath = NSBezierPath(roundedRect: fieldFrame, xRadius: fr, yRadius: fr)
         fieldPath.fill()
         if isEditing {
             fieldPath.lineWidth = 2
-            (look.bright ? look.on : NSColor.controlAccentColor).setStroke()
+            (look.fillsOn ? look.on : NSColor.controlAccentColor).setStroke()
             fieldPath.stroke()
         }
         let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: look.bright ? 13 : 12, weight: .medium)]
@@ -289,9 +291,11 @@ final class FindBar: NSObject, NSTextFieldDelegate {
         if !text.isEmpty {
             let bad = text == "No matches" || text == "Couldn't read"
             var a = attrs
-            a[.foregroundColor] = bad ? NSColor(srgbRed: 1, green: 0.47, blue: 0.43, alpha: 1)
-                : related ? NSColor(srgbRed: 0.4, green: 0.71, blue: 1, alpha: 1)
-                : NSColor(white: 1, alpha: look.bright ? 0.85 : 0.6)
+            // On the Simple look's light panel the red and blue are darker, so they still read.
+            let onLight = look.simple && look.light
+            a[.foregroundColor] = bad ? (onLight ? NSColor(srgbRed: 0.84, green: 0, blue: 0.08, alpha: 1) : NSColor(srgbRed: 1, green: 0.47, blue: 0.43, alpha: 1))
+                : related ? (onLight ? look.on : NSColor(srgbRed: 0.4, green: 0.71, blue: 1, alpha: 1))
+                : look.secondary
             let s = (text as NSString).size(withAttributes: a)
             (text as NSString).draw(at: CGPoint(x: fieldFrame.maxX - 14 - s.width, y: fieldFrame.midY - s.height / 2), withAttributes: a)
         }
@@ -299,9 +303,10 @@ final class FindBar: NSObject, NSTextFieldDelegate {
         let any = !hits.isEmpty
         let ink = any ? look.glyph : look.disabled
         for (i, b) in buttons.enumerated() {
+            let br: CGFloat = look.simple ? 7 : b.height / 2
             if any, hoverButton == i {
                 look.hover.setFill()
-                NSBezierPath(roundedRect: b, xRadius: b.height / 2, yRadius: b.height / 2).fill()
+                NSBezierPath(roundedRect: b, xRadius: br, yRadius: br).fill()
             }
             if i < 2 {
                 if let chevron = Toolbar.symbol([i == 0 ? "chevron.up" : "chevron.down"], size: look.iconSize - 1, weight: .semibold, color: ink) {
@@ -309,7 +314,7 @@ final class FindBar: NSObject, NSTextFieldDelegate {
                 }
                 continue
             }
-            let pill = NSBezierPath(roundedRect: b.insetBy(dx: 0.5, dy: 0.5), xRadius: b.height / 2, yRadius: b.height / 2)
+            let pill = NSBezierPath(roundedRect: b.insetBy(dx: 0.5, dy: 0.5), xRadius: br, yRadius: br)
             pill.lineWidth = look.bright ? 2 : 1
             ink.withAlphaComponent(look.bright ? 1 : 0.4).setStroke()
             pill.stroke()

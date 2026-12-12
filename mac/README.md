@@ -9,6 +9,7 @@ app's design but none of its code.
 - Pen, line, arrow, box, circle, marker, text, numbered steps and pixelate, with colors and sizes. Shift keeps lines at 45° and boxes square.
 - **Hide personal info (H):** emails, phone, card and social security numbers, your keywords and faces are pixelated, found with Apple's on-device Vision.
 - **Blur faces (F)**, **Copy text (⇧⌘C)**, **Copy (⌘C)**, **Save (⌘S)**, **Pin to screen (⌘T)**, undo and redo.
+- **Simple look** in the menu bar menu or Settings: solid toolbars like the Mac's own, light or dark with your Mac, a name on every button, and blue for what's turned on.
 - **Bright mode** and **Button names** in the menu bar menu: solid black toolbars, bigger icons, yellow for what's turned on, and a name on every button.
 
 Not yet: uploads to fortefile.com, Edit with AI, scrolling capture, automatic updates.

@@ -30,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         capture.keyEquivalentModifierMask = [.command, .shift]
         menu.addItem(capture)
         menu.addItem(.separator())
+        menu.addItem(toggle("Simple Look", Settings.simpleLook, #selector(toggleSimple)))
         menu.addItem(toggle("Bright Mode", Settings.brightMode, #selector(toggleBright)))
         menu.addItem(toggle("Button Names", Settings.buttonNames, #selector(toggleNames)))
         menu.addItem(toggle("Hide Personal Info", Settings.hidePersonalInfo, #selector(toggleHide)))
@@ -65,10 +66,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in self?.capture() }
     }
 
+    @objc private func toggleSimple() {
+        Settings.simpleLook.toggle()
+        // Simple and Bright are two different looks, so turning one on turns the other off.
+        if Settings.simpleLook { Settings.brightMode = false }
+    }
+
     @objc private func toggleBright() {
         Settings.brightMode.toggle()
         // Bright mode comes with the names; they can still be switched off on their own.
-        if Settings.brightMode { Settings.buttonNames = true }
+        if Settings.brightMode { Settings.buttonNames = true; Settings.simpleLook = false }
     }
 
     @objc private func toggleNames() { Settings.buttonNames.toggle() }

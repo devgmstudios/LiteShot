@@ -5,6 +5,7 @@ import SwiftUI
 /// LiteShot's settings: easy to see, privacy, the SyncNode key and the AI models. Opens from the menu bar (⌘,).
 struct SettingsView: View {
     @AppStorage("BrightMode") private var bright = false
+    @AppStorage("SimpleLook") private var simple = false
     @AppStorage("ButtonNames") private var names = false
     @AppStorage("HidePersonalInfo") private var hide = false
     @AppStorage("ShowMagnifier") private var magnifier = false
@@ -27,9 +28,15 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section("Easy to see") {
-                Toggle("Bright mode", isOn: Binding(get: { bright }, set: { bright = $0; if $0 { names = true } }))
+                // Simple and Bright are two different looks, so turning one on turns the other off.
+                Toggle("Simple look", isOn: Binding(get: { simple }, set: { simple = $0; if $0 { bright = false } }))
+                Text("Solid toolbars like the Mac's own, light or dark with your Mac, a name on every button, and the tool that's on in blue.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Toggle("Bright mode", isOn: Binding(get: { bright }, set: { bright = $0; if $0 { names = true; simple = false } }))
                 Text("Solid black toolbars with bigger white icons, and yellow for whatever is turned on.").font(.caption).foregroundStyle(.secondary)
-                Toggle("Button names", isOn: $names)
+                // The Simple look always shows names, so the switch shows on and stays put.
+                Toggle("Button names", isOn: Binding(get: { names || simple }, set: { names = $0 }))
+                    .disabled(simple)
             }
             Section("While selecting") {
                 Toggle("Magnifier", isOn: $magnifier)

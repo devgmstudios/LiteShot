@@ -8,8 +8,11 @@ enum SelfTest {
     static func renderShots(to folder: URL) -> Bool {
         _ = NSApplication.shared
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let saved = (LiteShot.Settings.brightMode, LiteShot.Settings.buttonNames)
-        defer { LiteShot.Settings.brightMode = saved.0; LiteShot.Settings.buttonNames = saved.1 }
+        let saved = (LiteShot.Settings.brightMode, LiteShot.Settings.buttonNames, LiteShot.Settings.simpleLook)
+        defer {
+            LiteShot.Settings.brightMode = saved.0; LiteShot.Settings.buttonNames = saved.1; LiteShot.Settings.simpleLook = saved.2
+            NSApplication.shared.appearance = nil
+        }
 
         let size = CGSize(width: 1440, height: 900), scale: CGFloat = 2
         let window = CGRect(x: 180, y: 120, width: 820, height: 560)
@@ -25,10 +28,16 @@ enum SelfTest {
         hovering.hoverWindow = window
         save(hovering, folder.appendingPathComponent("mac-1-hover.png"))
 
-        let looks: [(name: String, bright: Bool, names: Bool)] = [("glass", false, false), ("names", false, true), ("bright", true, true)]
+        // The Simple look follows the Mac's appearance, so it's drawn once in Light and once in Dark.
+        let looks: [(name: String, bright: Bool, names: Bool, simple: NSAppearance.Name?)] = [
+            ("glass", false, false, nil), ("names", false, true, nil), ("bright", true, true, nil),
+            ("simple", false, false, .aqua), ("simple-dark", false, false, .darkAqua),
+        ]
         for look in looks {
             LiteShot.Settings.brightMode = look.bright
             LiteShot.Settings.buttonNames = look.names
+            LiteShot.Settings.simpleLook = look.simple != nil
+            NSApplication.shared.appearance = look.simple.flatMap { NSAppearance(named: $0) }
             let view = OverlayView(frame: CGRect(origin: .zero, size: size), image: screen, windows: [window])
             let sel = CGRect(x: window.minX + 30, y: window.minY + 50, width: 640, height: 420)
             view.select(sel)
@@ -44,6 +53,18 @@ enum SelfTest {
             view.layoutBars()
             if !look.names { view.hoverButton(view.tools, group: 0, index: 2) }
             save(view, folder.appendingPathComponent("mac-2-\(look.name).png"))
+            if let appearance = look.simple {
+                let tone = ToolbarLook.current
+                check(tone.simple && tone.light == (appearance == .aqua), "\(look.name): follows the Mac's \(appearance == .aqua ? "Light" : "Dark") appearance")
+                check(view.tools.labelFont != nil && view.actions.labelFont != nil, "\(look.name): every button has its name, with Button names off")
+                // The find bar on the same panel: the light one must not have white text on it.
+                let findShot = OverlayView(frame: CGRect(origin: .zero, size: size), image: screen, windows: [window])
+                findShot.select(CGRect(x: window.minX + 20, y: window.minY + 50, width: 760, height: 420))
+                findShot.layoutBars()
+                findShot.findBar.scanNow("year")
+                check(findShot.findBar.hits.count == 2, "\(look.name): find works in this look (\(findShot.findBar.hits.count))")
+                save(findShot, folder.appendingPathComponent("mac-4-find-\(look.name).png"))
+            }
 
             let bounds = CGRect(origin: .zero, size: size)
             check(bounds.contains(view.tools.frame) && bounds.contains(view.actions.frame), "\(look.name): toolbars on screen")
@@ -67,6 +88,8 @@ enum SelfTest {
         // Find on screen, for real: Vision reads the report, "year" lights up twice, Highlight marks both.
         LiteShot.Settings.brightMode = false
         LiteShot.Settings.buttonNames = false
+        LiteShot.Settings.simpleLook = false
+        NSApplication.shared.appearance = nil
         let finding = OverlayView(frame: CGRect(origin: .zero, size: size), image: screen, windows: [window])
         let area = CGRect(x: window.minX + 20, y: window.minY + 50, width: 760, height: 420)
         finding.select(area)

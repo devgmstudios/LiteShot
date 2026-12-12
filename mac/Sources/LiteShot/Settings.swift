@@ -11,6 +11,12 @@ enum Settings {
         set { defaults.set(newValue, forKey: "BrightMode") }
     }
 
+    /// Solid toolbars like the Mac's own (light or dark with the Mac), a name on every button, and blue for what's on.
+    static var simpleLook: Bool {
+        get { defaults.bool(forKey: "SimpleLook") }
+        set { defaults.set(newValue, forKey: "SimpleLook") }
+    }
+
     /// A short name on every toolbar button.
     static var buttonNames: Bool {
         get { defaults.bool(forKey: "ButtonNames") }

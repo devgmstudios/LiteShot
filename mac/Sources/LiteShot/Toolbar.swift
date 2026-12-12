@@ -15,20 +15,61 @@ struct ToolButton {
 }
 
 /// The colors of one toolbar look. Glass is a dark smoky panel; Bright mode is solid black with white
-/// glyphs and yellow for whatever is turned on, for anyone who finds the glass hard to read.
+/// glyphs and yellow for whatever is turned on, for anyone who finds the glass hard to read. The Simple look is
+/// solid like the Mac's own toolbars, light or dark with the Mac, with blue for what's on (the same colors as on Windows).
 struct ToolbarLook {
     let bright: Bool
-    var panel: NSColor { bright ? NSColor(srgbRed: 0.055, green: 0.055, blue: 0.063, alpha: 1) : NSColor(white: 0.12, alpha: 0.86) }
-    var border: NSColor { bright ? .white : NSColor(white: 1, alpha: 0.16) }
+    var simple = false
+    /// Simple only: the Mac is in Light mode.
+    var light = false
+
+    private static func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> NSColor {
+        NSColor(srgbRed: r / 255, green: g / 255, blue: b / 255, alpha: a)
+    }
+
+    var panel: NSColor {
+        bright ? NSColor(srgbRed: 0.055, green: 0.055, blue: 0.063, alpha: 1)
+            : simple ? (light ? Self.rgb(246, 246, 248) : Self.rgb(44, 44, 46))
+            : NSColor(white: 0.12, alpha: 0.86)
+    }
+    var border: NSColor { bright ? .white : simple && light ? NSColor(white: 0, alpha: 0.12) : NSColor(white: 1, alpha: 0.16) }
     var borderWidth: CGFloat { bright ? 2 : 1 }
-    var glyph: NSColor { .white }
-    var disabled: NSColor { bright ? NSColor(white: 0.5, alpha: 1) : NSColor(white: 1, alpha: 0.32) }
-    var hover: NSColor { NSColor(white: 1, alpha: bright ? 0.3 : 0.14) }
-    var on: NSColor { bright ? NSColor(srgbRed: 1, green: 0.84, blue: 0.04, alpha: 1) : .controlAccentColor }
+    var glyph: NSColor { simple ? (light ? Self.rgb(29, 29, 31) : Self.rgb(242, 242, 247)) : .white }
+    /// Quieter text on the panel: a match count, a placeholder.
+    var secondary: NSColor {
+        simple ? (light ? Self.rgb(99, 99, 102) : Self.rgb(174, 174, 178)) : NSColor(white: 1, alpha: bright ? 0.85 : 0.6)
+    }
+    var disabled: NSColor {
+        bright ? NSColor(white: 0.5, alpha: 1)
+            : simple ? (light ? Self.rgb(188, 188, 192) : Self.rgb(99, 99, 102))
+            : NSColor(white: 1, alpha: 0.32)
+    }
+    var hover: NSColor { simple && light ? NSColor(white: 0, alpha: 0.08) : NSColor(white: 1, alpha: bright ? 0.3 : simple ? 0.12 : 0.14) }
+    /// The find field's well.
+    var well: NSColor { simple && light ? NSColor(white: 0, alpha: 0.06) : NSColor(white: 1, alpha: bright ? 0.14 : 0.1) }
+    var on: NSColor {
+        bright ? NSColor(srgbRed: 1, green: 0.84, blue: 0.04, alpha: 1)
+            : simple ? (light ? Self.rgb(0, 122, 255) : Self.rgb(10, 132, 255))
+            : .controlAccentColor
+    }
     var onGlyph: NSColor { bright ? .black : .white }
     var iconSize: CGFloat { bright ? 17 : 15 }
+    /// What's picked in a popover is filled with `on`, not just ringed in white.
+    var fillsOn: Bool { bright || simple }
+    /// The ring around a color swatch, so white still shows on a light panel.
+    var swatchRing: NSColor { simple && light ? NSColor(white: 0, alpha: 0.2) : .white }
+    /// The Simple look's corners: rounded rectangles like the Mac's, not capsules.
+    static let simpleRadius: CGFloat = 12
 
-    static var current: ToolbarLook { ToolbarLook(bright: Settings.brightMode) }
+    static var current: ToolbarLook {
+        if Settings.brightMode { return ToolbarLook(bright: true) }
+        if Settings.simpleLook { return ToolbarLook(bright: false, simple: true, light: !darkAppearance) }
+        return ToolbarLook(bright: false)
+    }
+
+    static var darkAppearance: Bool {
+        NSApplication.shared.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+    }
 }
 
 /// A row or column of capsule-shaped groups of buttons, laid out beside the selection.
@@ -113,15 +154,20 @@ final class Toolbar {
     }
 
     /// Corners concentric with the button pills; a named column is a rounded rectangle, not a long capsule.
-    private static func corner(_ r: CGRect) -> CGFloat { min(min(r.width, r.height), button) / 2 }
+    /// The Simple look's buttons sit concentric inside its 12-point panel corners.
+    private static func corner(_ r: CGRect, _ look: ToolbarLook) -> CGFloat {
+        let pill = min(min(r.width, r.height), button) / 2
+        return look.simple ? min(pill, ToolbarLook.simpleRadius - padding) : pill
+    }
 
     func draw(look: ToolbarLook, hover: (group: Int, index: Int)?, pressed: (group: Int, index: Int)?) {
         for (g, group) in groups.enumerated() {
             let gf = groupFrames[g]
-            let radius = min(min(gf.width, gf.height) / 2, Toolbar.button / 2 + Toolbar.padding)
+            var radius = min(min(gf.width, gf.height) / 2, Toolbar.button / 2 + Toolbar.padding)
+            if look.simple { radius = min(radius, ToolbarLook.simpleRadius) }
             let shadow = NSShadow()
-            shadow.shadowColor = NSColor(white: 0, alpha: 0.35)
-            shadow.shadowBlurRadius = 14
+            shadow.shadowColor = NSColor(white: 0, alpha: look.simple ? 0.28 : 0.35)
+            shadow.shadowBlurRadius = look.simple ? 18 : 14
             shadow.shadowOffset = CGSize(width: 0, height: -4)
             NSGraphicsContext.saveGraphicsState()
             shadow.set()
@@ -146,7 +192,8 @@ final class Toolbar {
         if active || (enabled && (hover || pressed)) {
             let pill = r.insetBy(dx: pressed ? 1.5 : 0, dy: pressed ? 1.5 : 0)
             (active ? look.on : look.hover).setFill()
-            NSBezierPath(roundedRect: pill, xRadius: Toolbar.corner(pill), yRadius: Toolbar.corner(pill)).fill()
+            let corner = Toolbar.corner(pill, look)
+            NSBezierPath(roundedRect: pill, xRadius: corner, yRadius: corner).fill()
         }
         let color = !enabled ? look.disabled : active ? look.onGlyph : look.glyph
         let side = Toolbar.button

@@ -140,8 +140,10 @@ final class OverlayView: NSView {
     /// Lightshot's layout: tools to the right of the selection (bottom-aligned), actions below it (right-aligned).
     func layoutBars() {
         guard let sel = selection else { return }
-        let names = Settings.buttonNames
-        let font = NSFont.systemFont(ofSize: Settings.brightMode ? 12 : 11, weight: .semibold)
+        let look = ToolbarLook.current
+        // The Simple look always names its buttons, in regular weight like the Mac's own toolbar labels.
+        let names = Settings.buttonNames || look.simple
+        let font = NSFont.systemFont(ofSize: look.bright ? 12 : 11, weight: look.simple ? .regular : .semibold)
         tools.labelFont = names ? font : nil
         actions.labelFont = names ? font : nil
         let gap: CGFloat = 10, area = bounds.insetBy(dx: 4, dy: 4)
@@ -262,7 +264,7 @@ final class OverlayView: NSView {
     }
 
     private func pillAttributes(_ look: ToolbarLook) -> [NSAttributedString.Key: Any] {
-        [.font: NSFont.systemFont(ofSize: look.bright ? 14 : 12, weight: .semibold), .foregroundColor: NSColor.white]
+        [.font: NSFont.systemFont(ofSize: look.bright ? 14 : 12, weight: look.simple ? .medium : .semibold), .foregroundColor: look.glyph]
     }
 
     @discardableResult
@@ -329,7 +331,7 @@ final class OverlayView: NSView {
     private func paintColorButton(_ r: CGRect) {
         color.setFill()
         NSBezierPath(ovalIn: r).fill()
-        NSColor.white.setStroke()
+        ToolbarLook.current.swatchRing.setStroke()
         let ring = NSBezierPath(ovalIn: r.insetBy(dx: 1, dy: 1))
         ring.lineWidth = 2
         ring.stroke()
@@ -363,30 +365,35 @@ final class OverlayView: NSView {
     }
 
     private func drawPalette(_ look: ToolbarLook) {
-        let r = paletteRect
+        let r = paletteRect, radius: CGFloat = look.simple ? ToolbarLook.simpleRadius : 18
         look.panel.setFill()
-        NSBezierPath(roundedRect: r, xRadius: 18, yRadius: 18).fill()
+        NSBezierPath(roundedRect: r, xRadius: radius, yRadius: radius).fill()
         look.border.setStroke()
-        let edge = NSBezierPath(roundedRect: r.insetBy(dx: 0.5, dy: 0.5), xRadius: 18, yRadius: 18)
+        let edge = NSBezierPath(roundedRect: r.insetBy(dx: 0.5, dy: 0.5), xRadius: radius, yRadius: radius)
         edge.lineWidth = look.borderWidth
         edge.stroke()
         for cell in paletteCells() {
             if let c = cell.color {
                 c.setFill()
                 NSBezierPath(ovalIn: cell.rect.insetBy(dx: 3, dy: 3)).fill()
+                if look.simple && look.light {
+                    // A hairline, so white still shows on the light panel.
+                    look.border.setStroke()
+                    NSBezierPath(ovalIn: cell.rect.insetBy(dx: 3.5, dy: 3.5)).stroke()
+                }
                 if c == color {
-                    (look.bright ? look.on : NSColor.white).setStroke()
+                    (look.fillsOn ? look.on : NSColor.white).setStroke()
                     let ring = NSBezierPath(ovalIn: cell.rect.insetBy(dx: 0.5, dy: 0.5))
                     ring.lineWidth = 2
                     ring.stroke()
                 }
             } else if let w = cell.width {
                 if w == lineWidth {
-                    (look.bright ? look.on : look.hover).setFill()
+                    (look.fillsOn ? look.on : look.hover).setFill()
                     NSBezierPath(ovalIn: cell.rect).fill()
                 }
                 let d = 4 + w * 1.6
-                (w == lineWidth && look.bright ? NSColor.black : NSColor.white).setFill()
+                (w == lineWidth && look.fillsOn ? look.onGlyph : look.glyph).setFill()
                 NSBezierPath(ovalIn: CGRect(x: cell.rect.midX - d / 2, y: cell.rect.midY - d / 2, width: d, height: d)).fill()
             }
         }
@@ -507,11 +514,11 @@ final class OverlayView: NSView {
     }
 
     private func drawFontList(_ look: ToolbarLook) {
-        let r = fontListRect
+        let r = fontListRect, radius: CGFloat = look.simple ? ToolbarLook.simpleRadius : 14
         look.panel.setFill()
-        NSBezierPath(roundedRect: r, xRadius: 14, yRadius: 14).fill()
+        NSBezierPath(roundedRect: r, xRadius: radius, yRadius: radius).fill()
         look.border.setStroke()
-        let edge = NSBezierPath(roundedRect: r.insetBy(dx: 0.5, dy: 0.5), xRadius: 14, yRadius: 14)
+        let edge = NSBezierPath(roundedRect: r.insetBy(dx: 0.5, dy: 0.5), xRadius: radius, yRadius: radius)
         edge.lineWidth = look.borderWidth
         edge.stroke()
         let current = targetStyle.font
@@ -520,7 +527,8 @@ final class OverlayView: NSView {
             let on = f.postScript == current
             if on {
                 look.on.setFill()
-                NSBezierPath(roundedRect: row.insetBy(dx: 0, dy: 2), xRadius: 9, yRadius: 9).fill()
+                let corner: CGFloat = look.simple ? 6 : 9
+                NSBezierPath(roundedRect: row.insetBy(dx: 0, dy: 2), xRadius: corner, yRadius: corner).fill()
             }
             let font = f.postScript.flatMap { NSFont(name: $0, size: 17) } ?? .systemFont(ofSize: 15, weight: .semibold)
             let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: on ? look.onGlyph : look.glyph]
@@ -1094,7 +1102,7 @@ final class OverlayView: NSView {
         let color = pixelColor(at: mouse) ?? .black
         let text = "\(Int(mouse.x * scale)), \(Int(mouse.y * scale))   \(Self.hex(color))"
         let look = ToolbarLook.current
-        let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.monospacedDigitSystemFont(ofSize: look.bright ? 13 : 12, weight: .medium), .foregroundColor: NSColor.white]
+        let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.monospacedDigitSystemFont(ofSize: look.bright ? 13 : 12, weight: .medium), .foregroundColor: look.glyph]
         let size = (text as NSString).size(withAttributes: attrs)
         let pill = CGRect(x: lens.midX - (size.width + 44) / 2, y: lens.maxY + 8, width: size.width + 44, height: infoH)
         look.panel.setFill()
@@ -1102,7 +1110,7 @@ final class OverlayView: NSView {
         let swatch = CGRect(x: pill.minX + 10, y: pill.midY - 7, width: 14, height: 14)
         color.setFill()
         NSBezierPath(ovalIn: swatch).fill()
-        NSColor(white: 1, alpha: 0.6).setStroke()
+        (look.simple && look.light ? look.border : NSColor(white: 1, alpha: 0.6)).setStroke()
         NSBezierPath(ovalIn: swatch).stroke()
         (text as NSString).draw(at: CGPoint(x: swatch.maxX + 8, y: pill.midY - size.height / 2), withAttributes: attrs)
     }
