@@ -9,7 +9,8 @@ namespace LiteShot.Harness;
 /// </summary>
 internal static class SiteScene
 {
-    public sealed record Layout(Rectangle Chat, Rectangle ChatMessages, Rectangle Dashboard, Rectangle Kpi, Rectangle Accounts, Rectangle Chart);
+    /// <summary>Where things are, in pixels. <c>Space</c> is the empty strip under the KPI cards, kept for a label.</summary>
+    public sealed record Layout(Rectangle Chat, Rectangle ChatMessages, Rectangle Dashboard, Rectangle Kpi, Rectangle Space);
 
     static readonly (string Name, string Initials, Color Color)[] People =
     {
@@ -20,7 +21,9 @@ internal static class SiteScene
         ("Emma Davis", "ED", Color.FromArgb(255, 45, 85)),
     };
 
-    public static Bitmap Draw(Size size, float s, out Layout layout)
+    /// <param name="dashboard">False leaves the dashboard out, for shots of the chat alone: on a small screen the two
+    /// windows sit close, and a crop of one with its toolbars would catch the other's edge.</param>
+    public static Bitmap Draw(Size size, float s, out Layout layout, bool dashboard = true)
     {
         var bmp = new Bitmap(size.Width, size.Height);
         using var g = Graphics.FromImage(bmp);
@@ -34,34 +37,23 @@ internal static class SiteScene
 
         var chat = new RectangleF(56, 64, 800, Math.Min(620, H - 150));
         var messages = ChatWindow(g, chat);
-        var dash = new RectangleF(Math.Min(W - 800, 900), 104, 760, Math.Min(660, H - 170));
-        var (kpi, accounts, chart) = Dashboard(g, dash);
+        var dash = new RectangleF(Math.Min(W - 800, 900), 104, 760, 380);
+        // Left out, it is still laid out the same, on a throwaway bitmap.
+        using var nowhere = new Bitmap(1, 1);
+        using var ng = Graphics.FromImage(nowhere);
+        var (kpi, space) = Dashboard(dashboard ? g : ng, dash);
         Taskbar(g, W, H);
 
-        layout = new Layout(Px(chat), Px(messages), Px(dash), Px(kpi), Px(accounts), Px(chart));
+        layout = new Layout(Px(chat), Px(messages), Px(dash), Px(kpi), Px(space));
         return bmp;
     }
 
+    /// <summary>A plain, light desktop: the pictures are about LiteShot, not the wallpaper.</summary>
     static void Wallpaper(Graphics g, Size size)
     {
         var all = new Rectangle(Point.Empty, size);
-        using (var bg = new LinearGradientBrush(all, Color.FromArgb(18, 32, 92), Color.FromArgb(236, 120, 80), 60f))
-        {
-            bg.InterpolationColors = new ColorBlend
-            {
-                Colors = new[] { Color.FromArgb(14, 26, 78), Color.FromArgb(88, 52, 150), Color.FromArgb(214, 96, 120), Color.FromArgb(246, 158, 92) },
-                Positions = new[] { 0f, 0.42f, 0.74f, 1f },
-            };
-            g.FillRectangle(bg, all);
-        }
-        foreach (var (x, y, r, c) in new[] { (0.18f, 0.8f, 0.5f, Color.FromArgb(120, 255, 170, 90)), (0.85f, 0.15f, 0.45f, Color.FromArgb(110, 120, 140, 255)), (0.55f, 0.55f, 0.35f, Color.FromArgb(70, 255, 120, 170)) })
-        {
-            float rad = r * size.Width;
-            using var path = new GraphicsPath();
-            path.AddEllipse(x * size.Width - rad, y * size.Height - rad, rad * 2, rad * 2);
-            using var glow = new PathGradientBrush(path) { CenterColor = c, SurroundColors = new[] { Color.FromArgb(0, c) } };
-            g.FillPath(glow, path);
-        }
+        using var bg = new LinearGradientBrush(all, Color.FromArgb(238, 240, 244), Color.FromArgb(225, 229, 235), LinearGradientMode.Vertical);
+        g.FillRectangle(bg, all);
     }
 
     static void Window(Graphics g, RectangleF r, string title, Color bar)
@@ -147,11 +139,11 @@ internal static class SiteScene
         return new RectangleF(main.X + 12, main.Y + 72, main.Width - 24, ty - main.Y - 72);
     }
 
-    static (RectangleF Kpi, RectangleF Accounts, RectangleF Chart) Dashboard(Graphics g, RectangleF r)
+    /// <summary>A quiet report: a heading and three numbers, with room underneath for a label.</summary>
+    static (RectangleF Kpi, RectangleF Space) Dashboard(Graphics g, RectangleF r)
     {
         Window(g, r, "Q3 Dashboard", Color.FromArgb(236, 238, 243));
         using var small = new Font("Segoe UI", 12f, GraphicsUnit.Pixel);
-        using var text = new Font("Segoe UI", 14f, GraphicsUnit.Pixel);
         using var semi = new Font("Segoe UI Semibold", 14f, GraphicsUnit.Pixel);
         using var big = new Font("Segoe UI Semibold", 26f, GraphicsUnit.Pixel);
         using var head = new Font("Segoe UI Semibold", 24f, GraphicsUnit.Pixel);
@@ -182,39 +174,8 @@ internal static class SiteScene
             g.DrawString(kpis[i].Item3, semi, green, card.X + 16, card.Y + 66);
         }
         var kpiArea = new RectangleF(x, cy, r.Width - 56, 92);
-
-        // Chart
-        var chart = new RectangleF(x, cy + 116, r.Width - 56, 170);
-        int[] values = { 52, 61, 58, 70, 66, 78, 84, 96 };
-        float bw = (chart.Width - 20) / values.Length;
-        using (var axis = new Pen(Color.FromArgb(230, 230, 236))) g.DrawLine(axis, chart.X, chart.Bottom, chart.Right, chart.Bottom);
-        for (int i = 0; i < values.Length; i++)
-        {
-            float h = values[i] / 100f * (chart.Height - 20);
-            var bar = new RectangleF(chart.X + 10 + i * bw + bw * 0.18f, chart.Bottom - h, bw * 0.64f, h);
-            using var bp = Round(bar, 5);
-            using var bf = new LinearGradientBrush(bar, Color.FromArgb(90, 170, 255), Color.FromArgb(10, 114, 232), LinearGradientMode.Vertical);
-            g.FillPath(bf, bp);
-        }
-
-        // Accounts table
-        float ty = chart.Bottom + 26;
-        g.DrawString("Top accounts", semi, ink, x, ty);
-        ty += 30;
-        var rows = new[] { ("4417-1234-5678", "Sarah Johnson", "Active"), ("9921-7765-1102", "Marcus Lee", "Renewing"), ("3108-4420-9915", "Priya Patel", "Active") };
-        float c1 = x, c2 = x + 200, c3 = x + 420;
-        g.DrawString("Account", small, gray, c1, ty); g.DrawString("Owner", small, gray, c2, ty); g.DrawString("Status", small, gray, c3, ty);
-        var accounts = RectangleF.Empty;
-        foreach (var (acct, owner, status) in rows)
-        {
-            ty += 30;
-            g.DrawString(acct, text, ink, c1, ty);
-            g.DrawString(owner, text, ink, c2, ty);
-            g.DrawString(status, text, gray, c3, ty);
-            var cell = new RectangleF(c1 - 4, ty - 4, 150, 26);
-            accounts = accounts.IsEmpty ? cell : RectangleF.Union(accounts, cell);
-        }
-        return (kpiArea, accounts, chart);
+        var space = new RectangleF(x, kpiArea.Bottom, kpiArea.Width, r.Bottom - 16 - kpiArea.Bottom);
+        return (kpiArea, space);
     }
 
     static void Taskbar(Graphics g, float W, float H)

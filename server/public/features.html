@@ -6,12 +6,12 @@
   <title>Features — LiteShot</title>
   <meta name="description" content="Everything LiteShot does: capture, mark up, hide personal info and faces, share links that delete themselves, find text on screen, ask AI, pin, copy text, Bright mode and every shortcut.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
-  <meta name="theme-color" content="#fbf6f1" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0f0b16" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="website">
   <meta property="og:title" content="LiteShot features">
   <meta property="og:description" content="Capture, mark up, hide what's personal, find text, ask AI and share a link that deletes itself. Free for Windows, beta for Mac.">
-  <meta property="og:image" content="https://liteshot.app/img/og.png">
+  <meta property="og:image" content="https://liteshot.app/img/og-card.png">
   <meta property="og:url" content="https://liteshot.app/features">
   <link rel="canonical" href="https://liteshot.app/features">
   <meta name="twitter:card" content="summary_large_image">
@@ -22,13 +22,12 @@
   <script src="/app.js" defer></script>
 </head>
 <body class="sub">
-  <div class="backdrop" aria-hidden="true"><div class="blob"></div><div class="blob"></div><div class="blob"></div></div>
-
   <header class="nav glass">
     <a class="brand" href="/"><img src="/img/icon-256.png" alt="" width="30" height="30">LiteShot</a>
     <nav class="nav-links" aria-label="Site">
-      <a href="/#how">How it works</a>
       <a href="/#privacy">Privacy</a>
+      <a href="/#how">How it works</a>
+      <a href="/compliance">For compliance</a>
       <a href="/features" aria-current="page">Features</a>
       <a href="/changelog">What's new</a>
     </nav>
@@ -64,7 +63,7 @@
         </div>
       </div>
       <div class="feat-split">
-        <figure class="frame glass-frame reveal"><img src="/img/step-capture.webp" alt="LiteShot's capture screen: the desktop frozen and dimmed, a chat window under the pointer outlined with its size, and a round loupe showing the exact pixel and its color." width="1300" height="975" loading="lazy"></figure>
+        <figure class="frame glass-frame reveal"><img src="/img/shots/capture.webp" alt="LiteShot's capture screen: the desktop frozen and dimmed, and the chat window under the pointer outlined with its size." width="1332" height="1062" loading="lazy"></figure>
         <div class="tiles reveal">
           <article class="tile glass"><h3>Snaps to windows</h3><p>Hover a window and click once to capture exactly that window.</p></article>
           <article class="tile glass"><h3>Scrolling capture <kbd>S</kbd></h3><p>LiteShot scrolls a long page by itself and stitches it into one tall image, even web apps with a side menu.</p></article>
@@ -94,7 +93,7 @@
           <article class="tile glass"><h3>Change your mind</h3><p>Move, recolor or resize any drawing. Undo and redo with <kbd>Ctrl</kbd> <kbd>Z</kbd> and <kbd>Y</kbd>.</p></article>
           <article class="tile glass"><h3>Never tinted</h3><p>Toolbars float beside your capture; the screenshot itself is never dimmed or blurred.</p></article>
         </div>
-        <figure class="frame glass-frame reveal"><img src="/img/step-markup.webp" alt="A Q3 dashboard marked up in LiteShot: an arrow and a Best quarter yet! label, a box with step 1 around the last three bars, and pixelated account numbers with step 2." width="1237" height="1059" loading="lazy"></figure>
+        <figure class="frame glass-frame reveal"><img src="/img/shots/markup.webp" alt="A Q3 dashboard marked up in LiteShot: an arrow and a Best quarter yet! label pointing at revenue." width="1237" height="951" loading="lazy"></figure>
       </div>
     </section>
 
@@ -108,7 +107,7 @@
         </div>
       </div>
       <div class="feat-split">
-        <figure class="frame glass-frame reveal"><img src="/img/call-after.webp" alt="A video call with six people captured in LiteShot, every face covered by an oval blur." width="1620" height="942" loading="lazy"></figure>
+        <figure class="frame glass-frame reveal"><img src="/img/shots/call-after.webp" alt="A video call captured in LiteShot, every face covered by an oval blur, from the big speaker view to the small avatars in the list." width="1620" height="942" loading="lazy"></figure>
         <div class="tiles reveal">
           <article class="tile glass"><h3>Hide personal info <kbd>H</kbd></h3><p>Names, emails, phone and card numbers are blurred on every capture until you switch it off.</p></article>
           <article class="tile glass"><h3>Your keywords</h3><p>Client names, fund names, project codes: add them once and they're hidden every time.</p></article>
@@ -147,7 +146,7 @@
             <li><svg class="icon"><use href="/icons.svg#i-check"/></svg>The key lives only in your link</li>
             <li><svg class="icon"><use href="/icons.svg#i-check"/></svg>Gone after 24 hours, or sooner</li>
           </ul>
-          <figure class="frame link-shot"><img src="/img/step-share.webp" alt="What the link opens: the screenshot on fortefile.com, decrypted in the browser, with Deletes in 23 h 59 min, Download and Copy image." width="1100" height="940" loading="lazy"></figure>
+          <figure class="frame link-shot"><img src="/img/shots/share.webp" alt="What the link opens: the screenshot on fortefile.com, decrypted in the browser, with Deletes in 23 h 59 min, Download and Copy image." width="1200" height="875" loading="lazy"></figure>
         </div>
       </div>
     </section>
@@ -162,7 +161,7 @@
         </div>
       </div>
       <div class="feat-split">
-        <figure class="frame glass-frame reveal"><img src="/img/find.webp" alt="A chat window captured in LiteShot with the find bar open: Patel is typed, 1 of 3, and the three places Patel appears are outlined in yellow." width="1400" height="1149" loading="lazy"></figure>
+        <figure class="frame glass-frame reveal"><img src="/img/shots/find.webp" alt="A chat window captured in LiteShot with the find bar open: Patel is typed, 1 of 3, and the three places Patel appears are outlined in yellow." width="1400" height="1149" loading="lazy"></figure>
         <div class="tiles reveal">
           <article class="tile glass wide"><h3><svg class="icon"><use href="/icons.svg#i-search"/></svg>Find on screen <kbd>Ctrl</kbd> <kbd>F</kbd></h3><p>Type a word and every place it appears in the selection lights up while the rest steps back. With nothing selected, it searches the whole screen.</p></article>
           <article class="tile glass"><h3>Step through</h3><p><kbd>Enter</kbd> goes to the next match, <kbd>Shift</kbd> <kbd>Enter</kbd> back.</p></article>
@@ -191,7 +190,7 @@
           <article class="tile glass"><h3><svg class="icon"><use href="/icons.svg#i-sparkles"/></svg>Edit with AI</h3><p>Describe a change, like "remove the background", and FLUX or Nano Banana redraws it.</p></article>
           <article class="tile glass"><h3><svg class="icon"><use href="/icons.svg#i-video"/></svg>Make a video</h3><p>Seedance and Kling turn the screenshot into a few seconds of video.</p></article>
         </div>
-        <figure class="frame frame-light glass-frame reveal"><img src="/img/ask-ai.webp" alt="LiteShot's Ask AI window: the Q3 dashboard at the top, the question Summarize this dashboard for my team, and an answer listing revenue up 24%, customers up 9% and NPS up 6, with Copy, Edit and Retry links." width="1100" height="1104" loading="lazy"></figure>
+        <figure class="frame frame-light glass-frame reveal"><img src="/img/shots/ask-ai.webp" alt="LiteShot's Ask AI window: the Q3 dashboard at the top, the question Summarize this dashboard for my team, and an answer listing revenue up 24%, customers up 9% and NPS up 6, with Copy, Edit and Retry links." width="1100" height="1104" loading="lazy"></figure>
       </div>
     </section>
 
@@ -205,7 +204,7 @@
         </div>
       </div>
       <div class="feat-split">
-        <figure class="frame glass-frame reveal"><img src="/img/pin.webp" alt="The Q3 KPI cards pinned as a floating screenshot above a chat window." width="1400" height="983" loading="lazy"></figure>
+        <figure class="frame glass-frame reveal"><img src="/img/shots/pin.webp" alt="The Q3 KPI cards pinned as a floating screenshot above a chat window." width="1400" height="983" loading="lazy"></figure>
         <div class="tiles reveal">
           <article class="tile glass"><h3>Pin to screen <kbd>Ctrl</kbd> <kbd>T</kbd></h3><p>It stays on top of everything. Drag it anywhere.</p></article>
           <article class="tile glass"><h3>Resize and zoom</h3><p>Drag an edge or corner, or scroll to zoom. It keeps its shape.</p></article>
@@ -231,7 +230,7 @@
           <article class="tile glass"><h3>Follows Windows</h3><p>High contrast themes, reduced transparency and reduced motion are respected.</p></article>
           <article class="tile glass"><h3>Where to find it</h3><p>Settings › Capture › Easy to see on Windows; the menu bar on Mac.</p></article>
         </div>
-        <figure class="frame glass-frame reveal"><img src="/img/look-bright.webp" alt="LiteShot's editor in Bright mode: solid black toolbars with white icons and names, and the Arrow tool filled bright yellow." width="1379" height="1088" loading="lazy"></figure>
+        <figure class="frame glass-frame reveal"><img src="/img/shots/look-bright.webp" alt="LiteShot's editor in Bright mode: solid black toolbars with white icons and names, and the Arrow tool filled bright yellow." width="1400" height="1042" loading="lazy"></figure>
       </div>
     </section>
 
@@ -328,6 +327,7 @@
       <span>© 2026 Devgm, LLC · MIT licensed</span>
       <nav aria-label="Footer">
         <a href="/features">Features</a>
+        <a href="/compliance">For compliance teams</a>
         <a href="/download">Download</a>
         <a href="/changelog">What's new</a>
         <a href="https://github.com/devgmstudios/LiteShot">GitHub</a>

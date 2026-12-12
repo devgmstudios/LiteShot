@@ -22,3 +22,8 @@ government works, or photographs published before 1930), taken as 600 px thumbna
   profile-7.jpg  https://commons.wikimedia.org/wiki/File:Alexander_Francis_Chamberlain,_portrait_photograph,_profile,_facing_left.jpg
   profile-8.jpg  https://commons.wikimedia.org/wiki/File:Ellen_Key,_portrait_photograph,_profile_view,_facing_right.jpg
   profile-9.jpg  https://commons.wikimedia.org/wiki/File:Virginia_Pearson,_portrait_photograph,_profile._Strauss-Peyton.jpg
+
+The website's video-call demo (SiteCall, --site-call), in site/. Made-up people, generated on 2026-12-11 with
+FLUX 1.1 Pro (black-forest-labs/flux-1.1-pro) through SyncNode (--site-faces); no real person is pictured.
+
+  site/hannah.jpg  site/daniel.jpg  site/maya.jpg  site/priya.jpg  site/tom.jpg

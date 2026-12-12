@@ -40,7 +40,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const mac = cta.querySelector('[data-for="mac"]'), win = cta.querySelector('[data-for="win"]');
       if (!mac || !win) continue;
       mac.className = win.className;
-      win.className = 'btn btn-glass glass magnetic';
+      win.className = 'btn btn-glass glass';
       mac.href = '/download/mac';
       mac.lastChild.textContent = 'Download for Mac (beta)';
       win.lastChild.textContent = 'Windows';
@@ -49,19 +49,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 }
 
-// Hero entrance: the first headline line rises letter by letter out of a blur, then the rest follows on a spring.
-for (const el of document.querySelectorAll('[data-split]')) {
-  const text = el.textContent;
-  el.textContent = '';
-  [...text].forEach((c, i) => {
-    const ch = document.createElement('span');
-    ch.className = 'ch';
-    ch.textContent = c;
-    ch.style.setProperty('--i', i);
-    el.append(ch);
-  });
-  el.classList.add('is-split');
-}
+// Hero entrance: the hero fades in once the fonts are in.
 {
   // Start once the fonts are in, so letters don't shift mid-flight; never wait more than a second.
   let started = false;
@@ -70,51 +58,12 @@ for (const el of document.querySelectorAll('[data-split]')) {
   setTimeout(go, 1000);
 }
 
-// The nav frosts over once the page scrolls under it.
+// The nav gets a soft shadow once the page scrolls under it.
 const nav = document.querySelector('.nav');
 if (nav) {
   const frost = () => nav.classList.toggle('scrolled', scrollY > 12);
   addEventListener('scroll', frost, { passive: true });
   frost();
-}
-
-if (!still && matchMedia('(pointer: fine)').matches) {
-  // Buttons lean toward the pointer and spring back when it leaves.
-  for (const b of document.querySelectorAll('.magnetic')) {
-    b.addEventListener('pointermove', (e) => {
-      const r = b.getBoundingClientRect();
-      b.classList.add('pulling');
-      b.style.setProperty('--tx', `${(((e.clientX - r.left) / r.width - 0.5) * 12).toFixed(1)}px`);
-      b.style.setProperty('--ty', `${(((e.clientY - r.top) / r.height - 0.5) * 8).toFixed(1)}px`);
-    });
-    b.addEventListener('pointerleave', () => {
-      b.classList.remove('pulling');
-      b.style.setProperty('--tx', '0px');
-      b.style.setProperty('--ty', '0px');
-    });
-  }
-
-  // A soft light follows the pointer across the hero, eased so it trails a little.
-  const hero = document.querySelector('.hero');
-  const spot = hero?.querySelector('.spot');
-  if (hero && spot) {
-    let tx = 0, ty = 0, x = 0, y = 0, raf = 0;
-    const step = () => {
-      x += (tx - x) * 0.14;
-      y += (ty - y) * 0.14;
-      spot.style.setProperty('--mx', `${x.toFixed(1)}px`);
-      spot.style.setProperty('--my', `${y.toFixed(1)}px`);
-      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.5 ? requestAnimationFrame(step) : 0;
-    };
-    hero.addEventListener('pointermove', (e) => {
-      const r = spot.getBoundingClientRect();
-      tx = e.clientX - r.left;
-      ty = e.clientY - r.top;
-      if (!hero.classList.contains('lit')) { x = tx; y = ty; hero.classList.add('lit'); }
-      if (!raf) raf = requestAnimationFrame(step);
-    });
-    hero.addEventListener('pointerleave', () => hero.classList.remove('lit'));
-  }
 }
 
 // Cards rise in as they come into view.

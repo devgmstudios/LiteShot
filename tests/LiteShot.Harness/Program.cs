@@ -39,6 +39,8 @@ internal static class Program
             return failures == 0 ? 0 : 1;
         }
         if (args.Contains("--ask-live")) { AskAiChecks.Live(Check); return failures == 0 ? 0 : 1; }
+        if (args.Contains("--site-faces")) return SiteCall.Generate(outDir);
+        if (args.Contains("--site-call")) { SiteCall.Render(outDir, Check); return failures == 0 ? 0 : 1; }
         if (args.Contains("--find"))
         {
             using var d = SyntheticDesktop(SystemInformation.VirtualScreen.Size);
@@ -674,26 +676,29 @@ internal static class Program
         var settings = AppSettings.Current;
         float s = ScreenCapture.ScaleAt(new Point(virt.X + virt.Width / 2, virt.Y + virt.Height / 2));
         using var scene = SiteScene.Draw(virt.Size, s, out var L);
+        // Shots of the chat alone use a desktop without the dashboard, so no crop catches the edge of it.
+        using var quiet = SiteScene.Draw(virt.Size, s, out _, dashboard: false);
         var screen = new Rectangle(Point.Empty, virt.Size);
-        var windows = new List<Rectangle> { L.Chat, L.Dashboard }.Select(r => new Rectangle(r.X + virt.X, r.Y + virt.Y, r.Width, r.Height)).ToList();
-        windows.Add(virt);
+        List<Rectangle> OnScreen(params Rectangle[] rs) => rs.Select(r => new Rectangle(r.X + virt.X, r.Y + virt.Y, r.Width, r.Height)).Append(virt).ToList();
+        var windows = OnScreen(L.Chat, L.Dashboard);
+        var chatOnly = OnScreen(L.Chat);
         Point At(Rectangle r, float fx, float fy) => new((int)(r.X + r.Width * fx), (int)(r.Y + r.Height * fy));
         Rectangle Chrome(CaptureOverlay o) => Inflate(Rectangle.Union(Rectangle.Union(Get<Rectangle>(o, "sel"),
             Rectangle.Round(Get<Toolbar>(o, "tools").Bounds)), Rectangle.Round(Get<Toolbar>(o, "actions").Bounds)), (int)(30 * s));
         bool magnifier = settings.ShowMagnifier, autoBlur = settings.HidePersonalInfo;
         try
         {
-            // 1. PrtScn: the screen freezes and dims, the window under the cursor is outlined, and the loupe follows.
-            settings.ShowMagnifier = true;
-            settings.HidePersonalInfo = false;
-            var o = NewOverlay(scene, virt, windows);
-            Move(o, At(L.Chat, 0.66f, 0.30f).X, At(L.Chat, 0.66f, 0.30f).Y);
-            Snap(o, "how-1-capture", screen);
-            o.Dispose();
+            // 1. PrtScn: the screen freezes and dims and the window under the cursor is outlined with its size. No loupe,
+            //    so the picture shows one idea.
             settings.ShowMagnifier = false;
+            settings.HidePersonalInfo = false;
+            var o = NewOverlay(quiet, virt, chatOnly);
+            Move(o, At(L.Chat, 0.66f, 0.30f).X, At(L.Chat, 0.66f, 0.30f).Y);
+            Snap(o, "how-1-capture", Rectangle.Intersect(Inflate(L.Chat, (int)(44 * s)), screen));
+            o.Dispose();
 
             // 2. One click captures exactly that window; the tools appear beside it.
-            o = NewOverlay(scene, virt, windows);
+            o = NewOverlay(quiet, virt, chatOnly);
             var inChat = At(L.Chat, 0.66f, 0.30f);
             Move(o, inChat.X, inChat.Y);
             Click(o, inChat);
@@ -701,23 +706,19 @@ internal static class Program
             Snap(o, "how-2-select", screen);
             o.Dispose();
 
-            // 3. Mark it up: the dashboard with an arrow, a label, numbered steps, a box and pixelated account numbers.
+            // 3. Mark it up: the dashboard's three numbers with one arrow and one label, nothing else.
             o = NewOverlay(scene, virt, windows);
             Drag(o, new Point(L.Dashboard.X + (int)(12 * s), L.Dashboard.Y + (int)(88 * s)), new Point(L.Dashboard.Right - (int)(12 * s), L.Dashboard.Bottom - (int)(12 * s)));
             var K = L.Kpi;
             Set(o, "color", Color.FromArgb(255, 149, 0));
-            Key(o, Keys.A); Drag(o, At(L.Chart, 0.20f, 0.10f), At(K, 0.125f, 1.02f));
-            Key(o, Keys.T); Click(o, At(L.Chart, 0.03f, 0.26f));
+            Key(o, Keys.A); Drag(o, At(L.Space, 0.37f, 0.60f), At(K, 0.15f, 1.05f));
+            Key(o, Keys.T); Click(o, At(L.Space, 0.39f, 0.42f));
             foreach (char c in "Best quarter yet!") Type(o, c);
             var label = Get<TextShape>(o, "editing");
             label.Look = TextLook.Label;
             label.FamilyName = "Poppins SemiBold";
             Key(o, Keys.Escape);
             Key(o, Keys.T);
-            Key(o, Keys.R); Drag(o, At(L.Chart, 0.6f, -0.04f), At(L.Chart, 1.0f, 1.04f));
-            Key(o, Keys.N); Click(o, At(L.Chart, 0.6f, -0.04f)); Click(o, new Point(L.Accounts.Right + (int)(20 * s), L.Accounts.Y + L.Accounts.Height / 2));
-            Key(o, Keys.B); Drag(o, At(L.Accounts, 0f, 0f), At(L.Accounts, 1f, 1f));
-            Key(o, Keys.B);
             Move(o, virt.Width - 8, 8);
             Snap(o, "how-3-markup", Chrome(o));
             using (var result = (Bitmap)Invoke(o, "RenderResult")!) result.Save(Path.Combine(outDir, "how-3-result.png"), ImageFormat.Png);
@@ -727,7 +728,7 @@ internal static class Program
             Bitmap Thread(bool blur)
             {
                 settings.HidePersonalInfo = blur;
-                var ov = NewOverlay(scene, virt, windows);
+                var ov = NewOverlay(quiet, virt, chatOnly);
                 Set(ov, "sel", L.ChatMessages);
                 Set(ov, "hasSel", true);
                 if (blur) Invoke(ov, "StartPrivacyScan");
@@ -756,7 +757,7 @@ internal static class Program
             using var pinned = new Bitmap(pin.Width, pin.Height);
             pin.DrawToBitmap(pinned, new Rectangle(Point.Empty, pin.Size));
             pin.Close();
-            using var desk = (Bitmap)scene.Clone();
+            using var desk = (Bitmap)quiet.Clone();
             using (var g = Graphics.FromImage(desk))
             {
                 var at = new Point(L.Chat.X + (int)(190 * s), L.Chat.Y + (int)(372 * s));
@@ -773,7 +774,7 @@ internal static class Program
                 crop.Save(Path.Combine(outDir, "how-pin.png"), ImageFormat.Png);
 
             // 7. Find on screen: the chat captured with one click, "Patel" typed, and every place it appears lit up.
-            o = NewOverlay(scene, virt, windows);
+            o = NewOverlay(quiet, virt, chatOnly);
             Move(o, inChat.X, inChat.Y);
             Click(o, inChat);
             Key(o, Keys.Control | Keys.F);
@@ -786,16 +787,16 @@ internal static class Program
             Snap(o, "how-find", Inflate(Rectangle.Union(Chrome(o), Rectangle.Round(Get<RectangleF>(o, "findRect"))), (int)(10 * s)), Get<TextBox>(o, "findBox"));
             o.Dispose();
 
-            // 8. Easy to see: the dashboard's numbers marked up, drawn as glass, with button names, and in Bright mode, on one crop.
+            // 8. Easy to see: the chat captured with one click and one arrow drawn, as glass, with button names and in
+            //    Bright mode, on one crop. The Arrow tool stays on, so each look shows how an active tool reads.
             bool wasBright = settings.BrightMode, hadNames = settings.ButtonLabels;
             try
             {
-                o = NewOverlay(scene, virt, windows);
-                Drag(o, new Point(L.Dashboard.X + (int)(12 * s), L.Dashboard.Y + (int)(88 * s)), new Point(L.Dashboard.Right - (int)(12 * s), L.Dashboard.Bottom - (int)(12 * s)));
+                o = NewOverlay(quiet, virt, chatOnly);
+                Move(o, inChat.X, inChat.Y);
+                Click(o, inChat);
                 Set(o, "color", Color.FromArgb(255, 149, 0));
-                Key(o, Keys.A); Drag(o, At(L.Chart, 0.20f, 0.10f), At(L.Kpi, 0.125f, 1.02f));
-                Key(o, Keys.R); Drag(o, At(L.Chart, 0.6f, -0.04f), At(L.Chart, 1.0f, 1.04f));
-                Key(o, Keys.A);
+                Key(o, Keys.A); Drag(o, At(L.ChatMessages, 0.74f, 1.10f), At(L.ChatMessages, 0.49f, 0.90f));
                 Move(o, virt.Width - 8, 8);
                 void Look(bool names, bool bright)
                 {
@@ -831,7 +832,7 @@ internal static class Program
     static void AskShot(Bitmap screenshot)
     {
         const string answer = "Q3 is the strongest quarter on this dashboard:\n\n- Revenue $4.2M, up 24%\n- 18,420 customers, up 9%\n- NPS 72, up 6 points\n\n" +
-                              "The last three bars are the tallest, so growth picked up toward the end of the quarter.";
+                              "Revenue grew fastest, so it's the number to lead with.";
         int port = 18000 + Random.Shared.Next(1000);
         using var listener = new System.Net.HttpListener();
         listener.Prefixes.Add($"http://localhost:{port}/");
