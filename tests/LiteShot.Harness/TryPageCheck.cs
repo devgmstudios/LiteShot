@@ -82,14 +82,14 @@ internal static class TryPageCheck
 
             string recorded = Path.Combine(outDir, "60-try-recording.mp4");
             File.Delete(recorded);
-            var rowsBefore = Rows(cdp, dpr);
+            var rowsBefore = Rows(cdp, dpr, area.Size);
             var recorder = new ScreenRecorder(new ScreenFrameSource(area), recorded, new RecordingOptions { Keywords = Keywords, Fps = Fps });
             recorder.Start();
             Thread.Sleep(7000);
             long scrolledAt = recorder.Elapsed.Ticks;
             cdp.Eval("window.scrollBy(0, 360); 'ok'");
             Thread.Sleep(300);
-            var rowsAfter = Rows(cdp, dpr);
+            var rowsAfter = Rows(cdp, dpr, area.Size);
             Thread.Sleep(6700);
             var result = recorder.StopAsync().GetAwaiter().GetResult();
             Console.WriteLine($"    recorded {result.Frames} frames ({result.FrameSize.Width}×{result.FrameSize.Height}) in {result.Duration.TotalSeconds:F1} s; " +
@@ -208,9 +208,33 @@ internal static class TryPageCheck
 
     [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
 
-    /// <summary>The customer record's Address and Account rows, in frame pixels.</summary>
-    static Rectangle Rows(Cdp cdp, double dpr)
+    /// <summary>--check-video &lt;mp4&gt;: what OCR can read of the practice page's details in a saved recording, every 5th frame.</summary>
+    public static void CheckVideo(string path, Action<bool, string> check)
     {
+        var leaks = new Dictionary<string, List<int>>();
+        int sampled = 0;
+        ForFrames(path, 5, (f, i) =>
+        {
+            sampled++;
+            string text = Ocr(f);
+            foreach (var (tell, what) in Secrets)
+                if (text.Contains(tell))
+                {
+                    if (!leaks.TryGetValue($"{tell} ({what})", out var at)) leaks[$"{tell} ({what})"] = at = new List<int>();
+                    at.Add(i);
+                }
+        });
+        check(leaks.Count == 0, leaks.Count == 0 ? $"video: nothing readable in {sampled} sampled frames"
+            : $"video: readable: {string.Join("; ", leaks.Select(l => $"{l.Key} in {l.Value.Count} of {sampled} frames (from frame {l.Value[0]})"))}");
+    }
+
+    /// <summary>
+    /// The customer record's Address and Account rows, in frame pixels. Edge's app window draws its own title bar inside
+    /// the window, so the page starts that far down: whatever the window has beyond the page's height is above it.
+    /// </summary>
+    static Rectangle Rows(Cdp cdp, double dpr, Size client)
+    {
+        int top = Math.Max(0, client.Height - (int)Math.Round(cdp.Eval("window.innerHeight").GetDouble() * dpr));
         var json = cdp.Eval(@"(() => {
             const terms = [...document.querySelectorAll('[data-try] dl.record dt')].filter(dt => /^(Address|Account)$/.test(dt.textContent.trim()));
             let l = 1e9, t = 1e9, r = -1e9, b = -1e9;
@@ -224,7 +248,7 @@ internal static class TryPageCheck
         var v = JsonSerializer.Deserialize<double[]>(json)!;
         if (v.Length < 4) return Rectangle.Empty;
         // A little wider than the rows, so the edges of the letters are covered too.
-        return Rectangle.Inflate(Rectangle.FromLTRB((int)(v[0] * dpr), (int)(v[1] * dpr), (int)(v[2] * dpr), (int)(v[3] * dpr)), 6, 4);
+        return Rectangle.Inflate(Rectangle.FromLTRB((int)(v[0] * dpr), top + (int)(v[1] * dpr), (int)(v[2] * dpr), top + (int)(v[3] * dpr)), 6, 4);
     }
 
     static void ForFrames(string path, int step, Action<Bitmap, int> each)
