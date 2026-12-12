@@ -388,6 +388,11 @@ const SECURE_HOME = 'https://securescreenshot.com';
 
 function secureBrand(res: Response): Response {
   return new HTMLRewriter()
+    // site.css switches to Secure Screenshot's light, orange look under this flag (fortefile itself is black and gold).
+    .on('html', { element: (e) => { e.setAttribute('data-brand', 'secure-screenshot'); } })
+    .on('meta[name="theme-color"]', {
+      element: (e) => { e.setAttribute('content', e.getAttribute('media')?.includes('dark') ? '#111113' : '#fafafa'); },
+    })
     .on('title', { element: (e) => { e.setInnerContent('Shared screenshot · Secure Screenshot'); } })
     .on('a.brand', {
       element: (e) => {

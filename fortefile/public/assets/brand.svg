@@ -1,0 +1,13 @@
+<!-- fortefile's mark: a black tile with a gold rim, an ivory file and a gold lock. Pages use it as /assets/brand.svg#logo. -->
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="logo" viewBox="0 0 64 64">
+    <rect x="1" y="1" width="62" height="62" rx="15" fill="#0e0e10"/>
+    <rect x="1.75" y="1.75" width="60.5" height="60.5" rx="14.25" fill="none" stroke="#d4af5a" stroke-opacity="0.55" stroke-width="1.5"/>
+    <path d="M24 12h12.5L46 21.5V46a6 6 0 0 1-6 6H24a6 6 0 0 1-6-6V18a6 6 0 0 1 6-6z" fill="#f4f1ea"/>
+    <path d="M36.5 12L46 21.5h-6.5a3 3 0 0 1-3-3z" fill="#c9c2b2"/>
+    <path d="M28 31.5v-3.2a4 4 0 0 1 8 0v3.2" fill="none" stroke="#d4af5a" stroke-width="2.8" stroke-linecap="round"/>
+    <rect x="25" y="31" width="14" height="12" rx="3.2" fill="#d4af5a"/>
+    <circle cx="32" cy="36" r="1.7" fill="#0e0e10"/>
+    <rect x="31.1" y="36.4" width="1.8" height="3.6" rx="0.9" fill="#0e0e10"/>
+  </symbol>
+</svg>

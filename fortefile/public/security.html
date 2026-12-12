@@ -4,45 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Security pledge · fortefile</title>
-  <meta name="description" content="fortefile's pledge to security and safety: end-to-end AES-256-GCM encryption, keys that never reach us, files gone within 24 hours, no tracking, and responsible disclosure.">
+  <meta name="description" content="fortefile's pledge to security and safety: end-to-end AES-256-GCM encryption, keys that never reach us, post-quantum protection, files gone within 24 hours, no tracking, and responsible disclosure.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <meta name="theme-color" content="#f3f7fd" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#070b14" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
   <link rel="canonical" href="https://fortefile.com/security">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/site.js" defer></script>
-  <script src="/assets/fx.js" defer></script>
 </head>
 <body>
-  <svg class="sprite" width="0" height="0" aria-hidden="true">
-    <defs>
-      <linearGradient id="logo-tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a404a"/><stop offset="1" stop-color="#121418"/></linearGradient>
-      <radialGradient id="logo-sheen" cx="0.28" cy="0" r="0.8"><stop offset="0" stop-color="#fff" stop-opacity="0.16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-      <radialGradient id="logo-glow" cx="0.5" cy="0.62" r="0.48"><stop offset="0" stop-color="#2f8cff" stop-opacity="0.55"/><stop offset="1" stop-color="#2f8cff" stop-opacity="0"/></radialGradient>
-      <linearGradient id="logo-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.75"/><stop offset="0.35" stop-color="#fff" stop-opacity="0.12"/><stop offset="0.8" stop-color="#fff" stop-opacity="0.04"/><stop offset="1" stop-color="#fff" stop-opacity="0.25"/></linearGradient>
-      <linearGradient id="logo-file" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d4dbe5"/></linearGradient>
-      <linearGradient id="logo-lock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d9bff"/><stop offset="1" stop-color="#0a5fe0"/></linearGradient>
-      <symbol id="logo" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="16" fill="url(#logo-tile)"/><rect x="2" y="2" width="60" height="60" rx="16" fill="url(#logo-glow)"/><rect x="2" y="2" width="60" height="60" rx="16" fill="url(#logo-sheen)"/><path d="M24 13.5h12.5L46 23v24.5a6 6 0 0 1-6 6H24a6 6 0 0 1-6-6V19.5a6 6 0 0 1 6-6z" fill="#000" opacity="0.35"/><path d="M24 12h12.5L46 21.5V46a6 6 0 0 1-6 6H24a6 6 0 0 1-6-6V18a6 6 0 0 1 6-6z" fill="url(#logo-file)"/><path d="M36.5 12L46 21.5h-6.5a3 3 0 0 1-3-3z" fill="#9aa5b4"/><path d="M28 31.5v-3.2a4 4 0 0 1 8 0v3.2" fill="none" stroke="url(#logo-lock)" stroke-width="2.8" stroke-linecap="round"/><rect x="25" y="31" width="14" height="12" rx="3.2" fill="url(#logo-lock)"/><circle cx="32" cy="36" r="1.7" fill="#fff"/><rect x="31.1" y="36.4" width="1.8" height="3.6" rx="0.9" fill="#fff"/><rect x="2.6" y="2.6" width="58.8" height="58.8" rx="15.4" fill="none" stroke="url(#logo-rim)" stroke-width="1.2"/></symbol>
-    </defs>
-  </svg>
-
-  <div class="backdrop" aria-hidden="true"><div class="blob"></div><div class="blob"></div><div class="blob"></div></div>
 
   <header class="nav glass">
-    <a class="brand" href="/"><svg class="logo" aria-hidden="true"><use href="#logo"/></svg>fortefile</a>
+    <a class="brand" href="/"><svg class="logo" aria-hidden="true"><use href="/assets/brand.svg#logo"/></svg>fortefile</a>
     <nav class="nav-links" aria-label="Sections">
       <a href="/#how">How it works</a>
       <a href="/security" aria-current="page">Security</a>
       <a href="/privacy">Privacy</a>
       <a href="/terms">Terms</a>
     </nav>
-    <a class="btn btn-primary" href="https://securescreenshot.com/">Get Secure Screenshot</a>
   </header>
 
   <main id="top">
     <header class="doc-hero center wrap">
-      <span class="metal xl" data-lottie="shield"><svg class="icon" aria-hidden="true"><use href="/assets/badges.svg#shield"/></svg></span>
+      <span class="metal xl"><svg class="icon" aria-hidden="true"><use href="/assets/badges.svg#shield"/></svg></span>
       <p class="kicker">Security</p>
       <h1>Our pledge to<br><span class="shine">security and safety.</span></h1>
       <p class="lede">fortefile is built so that we can't read what you share, and so that it doesn't stick around. These are our commitments. Each one describes how the service actually works, so you can check it.</p>
@@ -53,38 +38,38 @@
     </header>
 
     <div class="wrap pledge-grid" id="pledge">
-      <article class="card glass pledge-card" id="encrypted" data-lottie-host>
-        <span class="metal lg" data-lottie="lock"><svg class="icon" aria-hidden="true"><use href="/assets/badges.svg#lock"/></svg></span>
+      <article class="card glass pledge-card" id="encrypted">
+        <span class="metal lg"><svg class="icon" aria-hidden="true"><use href="/assets/badges.svg#lock"/></svg></span>
         <h3>Encrypted before it leaves your device</h3>
-        <p>Secure Screenshot encrypts every upload on your PC with AES-256-GCM, using a fresh random 256-bit key for each file. fortefile only ever receives scrambled bytes, and the viewer decrypts them in the recipient's browser.</p>
+        <p>The app that uploads encrypts every file with AES-256-GCM before it leaves the device, using a fresh random 256-bit key for each file; Secure Screenshot does it on your PC. fortefile only ever receives scrambled bytes, and the viewer decrypts them in the recipient's browser.</p>
         <p class="check"><b>Check it:</b> Secure Screenshot is open source, so you can read the code that encrypts your files.</p>
       </article>
-      <article class="card glass pledge-card" id="key" data-lottie-host>
-        <span class="metal lg" data-lottie="key"><svg class="icon" aria-hidden="true"><use href="/assets/badges.svg#key"/></svg></span>
+      <article class="card glass pledge-card" id="key">
+        <span class="metal lg"><svg class="icon" aria-hidden="true"><use href="/assets/badges.svg#key"/></svg></span>
         <h3>The key never reaches us</h3>
         <p>The key lives only after the # in the link. Browsers never send that part to a server, so it isn't in our requests, our storage or anyone's logs. Without it, a file is noise: to us, to our host, and to anyone who asks us for it. The only key we ever hold is one that comes with an abuse report: if the law requires us to preserve the reported file, we keep that key with it.</p>
         <p class="check"><b>Check it:</b> open a link with your browser's developer tools on the Network tab. Every request stops at the file ID.</p>
       </article>
-      <article class="card glass pledge-card" id="expiry" data-lottie-host>
-        <span class="metal lg" data-lottie="timer"><svg class="icon" aria-hidden="true"><use href="/assets/badges.svg#timer"/></svg></span>
+      <article class="card glass pledge-card" id="expiry">
+        <span class="metal lg"><svg class="icon" aria-hidden="true"><use href="/assets/badges.svg#timer"/></svg></span>
         <h3>Gone within 24 hours</h3>
         <p>Every file expires after 1, 12 or 24 hours. Its link stops working the moment time is up, an hourly cleanup erases it, and our storage removes anything older than a day as a backstop. Public search images last an hour at most.</p>
         <p class="check"><b>Check it:</b> the viewer shows the time left. Afterwards, the link only says the file is gone.</p>
       </article>
-      <article class="card glass pledge-card" id="delete" data-lottie-host>
-        <span class="metal lg" data-lottie="trash"><svg class="icon" aria-hidden="true"><use href="/assets/badges.svg#trash"/></svg></span>
+      <article class="card glass pledge-card" id="delete">
+        <span class="metal lg"><svg class="icon" aria-hidden="true"><use href="/assets/badges.svg#trash"/></svg></span>
         <h3>Delete it any time</h3>
-        <p>The uploading app gets a private delete code. One click in Secure Screenshot's tray menu deletes the file for everyone, immediately. We keep only a SHA-256 hash of the code, so even a leak of our storage wouldn't let anyone delete your files.</p>
+        <p>The uploading app gets a private delete code and can delete the file for everyone, immediately; in Secure Screenshot it's one click in the tray menu. We keep only a SHA-256 hash of the code, so even a leak of our storage wouldn't let anyone delete your files.</p>
         <p class="check"><b>Check it:</b> delete an upload, then open its link.</p>
       </article>
-      <article class="card glass pledge-card" id="no-tracking" data-lottie-host>
-        <span class="metal lg" data-lottie="eye-off"><svg class="icon" aria-hidden="true"><use href="/assets/badges.svg#eye-off"/></svg></span>
+      <article class="card glass pledge-card" id="no-tracking">
+        <span class="metal lg"><svg class="icon" aria-hidden="true"><use href="/assets/badges.svg#eye-off"/></svg></span>
         <h3>No content logs, no tracking</h3>
         <p>We don't log file contents, links, keys or IP addresses. There are no analytics, ads, trackers, tracking cookies or third-party scripts on fortefile, and no accounts to build a profile on.</p>
         <p class="check"><b>Check it:</b> our pages load nothing from any other website. The Content-Security-Policy header says so, and your browser enforces it.</p>
       </article>
-      <article class="card glass pledge-card" id="by-design" data-lottie-host>
-        <span class="metal lg" data-lottie="shield"><svg class="icon" aria-hidden="true"><use href="/assets/badges.svg#shield"/></svg></span>
+      <article class="card glass pledge-card" id="by-design">
+        <span class="metal lg"><svg class="icon" aria-hidden="true"><use href="/assets/badges.svg#shield"/></svg></span>
         <h3>Locked down by design</h3>
         <p>Two vendors at most: Cloudflare runs our infrastructure, and Google Lens sees only the searches you start. A strict Content Security Policy, HTTPS everywhere, files that can never run as a web page on our domain, and an open-source client under the MIT License.</p>
         <p class="check"><b>Check it:</b> look at the response headers of any fortefile page or file.</p>
@@ -96,6 +81,7 @@
         <p class="toc-title">In detail</p>
         <ol>
           <li><a href="#encryption">How the encryption works</a></li>
+          <li><a href="#quantum">Post-quantum security</a></li>
           <li><a href="#storage">How files are stored</a></li>
           <li><a href="#web">How the website is protected</a></li>
           <li><a href="#logging">What we log</a></li>
@@ -116,6 +102,17 @@
           <li><b>Decryption:</b> in the recipient's browser, with the standard Web Crypto API. The key goes from the link straight to the browser's crypto engine and is never sent anywhere.</li>
         </ul>
 
+        <h2 id="quantum">Post-quantum security</h2>
+        <p>Large quantum computers, if they arrive, will break the public-key methods (RSA and elliptic curves) behind much of today's encryption. Here is how each part of fortefile holds up.</p>
+        <ul>
+          <li><b>Files:</b> AES-256-GCM is symmetric encryption, which quantum computers don't break. The best known quantum attack, Grover's algorithm, would at most halve its effective key length, leaving the strength of a 128-bit key, still far out of reach.</li>
+          <li><b>Keys:</b> there is no public-key step to attack. The key is made by the uploading app and travels inside the link, never through a key exchange with our servers.</li>
+          <li><b>Delete codes:</b> stored only as SHA-256 hashes. Hash functions hold up against quantum attacks the same way.</li>
+          <li><b>Connections:</b> HTTPS is the one place public-key cryptography is used. With browsers that support it, like current Chrome, Edge and Firefox, fortefile.com agrees on keys with <code>X25519MLKEM768</code>: X25519 combined with ML-KEM-768, NIST's post-quantum key-encapsulation standard (FIPS 203). Older browsers and some apps fall back to X25519 alone; what they carry is still only encrypted files, never keys.</li>
+          <li><b>“Harvest now, decrypt later”:</b> a recording of an upload holds only scrambled bytes, and the file itself is erased within 24 hours.</li>
+        </ul>
+        <p><b>Check it:</b> open <code>https://fortefile.com/cdn-cgi/trace</code> in your browser and look for <code>kex=X25519MLKEM768</code>, the key agreement your connection used.</p>
+
         <h2 id="storage">How files are stored</h2>
         <ul>
           <li><b>Where:</b> Cloudflare R2 object storage.</li>
@@ -128,8 +125,8 @@
         <h2 id="web">How the website is protected</h2>
         <ul>
           <li><b>Content Security Policy:</b> scripts, styles, images and connections may come only from fortefile.com. No inline scripts, Trusted Types are required for script URLs, and no other site may frame our pages.</li>
-          <li><b>Self-hosted everything:</b> no fonts, scripts, analytics or animations are loaded from anyone else. Even the player for these badge animations is served from fortefile.com.</li>
-          <li><b>Transport:</b> HTTPS only, with HTTP Strict Transport Security.</li>
+          <li><b>Self-hosted everything:</b> no fonts, scripts, analytics or animations are loaded from anyone else.</li>
+          <li><b>Transport:</b> HTTPS only, with HTTP Strict Transport Security, and post-quantum key agreement (<code>X25519MLKEM768</code>) with browsers that support it.</li>
           <li><b>No leaks:</b> <code>Referrer-Policy: no-referrer</code>, so the pages you go to next don't learn which fortefile link you came from, and a <code>Permissions-Policy</code> that turns off camera, microphone, location, payment and USB access.</li>
           <li><b>Inert files:</b> uploaded files are served with <code>X-Content-Type-Options: nosniff</code> and a sandboxing Content Security Policy, so a file can never run as a page on fortefile.com. Viewer pages and files are marked <code>noindex</code>.</li>
         </ul>
@@ -198,7 +195,7 @@
         <h2 id="incidents">If something goes wrong</h2>
         <p>If we discover a security incident that affects fortefile users, we'll fix it, post a notice on this page and on the home page explaining what happened and what it means for you, and notify the authorities and affected people where the law requires.</p>
 
-        <p class="updated">We may update this pledge from time to time. Last changed October 28, 2026.</p>
+        <p class="updated">We may update this pledge from time to time. Last changed December 11, 2026.</p>
       </article>
     </div>
   </main>
@@ -216,6 +213,7 @@
         <a href="/child-safety">Child safety</a>
         <a href="/copyright">Copyright</a>
         <a href="https://securescreenshot.com/">Secure Screenshot</a>
+        <a href="https://faceprivacy.ai/">FacePrivacy.ai</a>
       </nav>
       <p class="abuse">Report abuse: <a class="mail" href="mailto:abuse@fortefile.com">abuse@fortefile.com</a> · Security: <a class="mail" href="mailto:security@fortefile.com">security@fortefile.com</a></p>
     </div>

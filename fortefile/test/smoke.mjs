@@ -150,7 +150,7 @@ await test('security and legal pages are served with page headers', async () => 
     const page = await getText(path);
     assert(page.status === 200 && page.type.startsWith('text/html'), `${path}: ${page.status} ${page.type}`);
     assert(page.csp.includes("script-src 'self'") && page.csp.includes("frame-ancestors 'none'"), `${path}: csp ${page.csp}`);
-    assert(page.text.includes('Devgm, LLC') && page.text.includes('Last changed October 28, 2026'), `${path}: content missing`);
+    assert(page.text.includes('Devgm, LLC') && /Last changed [A-Z][a-z]+ \d{1,2}, 20\d\d\./.test(page.text), `${path}: content missing`);
   }
 });
 await test('site pages load nothing from other origins', async () => {
@@ -176,19 +176,19 @@ await test('every internal link and #anchor on the site pages resolves', async (
     }
   }
 });
-await test('badge animations, their static icons and the self-hosted player are served', async () => {
+await test('badge icons and the brand mark are served, and no page loads an animation player', async () => {
   const sprite = await getText('/assets/badges.svg');
   assert(sprite.status === 200 && sprite.type.includes('image/svg+xml'), `badges.svg ${sprite.status} ${sprite.type}`);
-  for (const name of ['lock', 'shield', 'key', 'timer', 'trash', 'eye-off']) {
-    const anim = await getText(`/lottie/${name}.json`);
-    assert(anim.status === 200, `/lottie/${name}.json ${anim.status}`);
-    const data = JSON.parse(anim.text);
-    assert(data.w === 96 && data.h === 96 && data.layers.length > 0, `/lottie/${name}.json is not a 96x96 animation`);
+  for (const name of ['lock', 'shield', 'key', 'timer', 'trash', 'eye-off', 'eye']) {
     assert(sprite.text.includes(`<symbol id="${name}"`), `badges.svg lacks ${name}`);
   }
-  const player = await getText('/vendor/lottie_light.min.js');
-  assert(player.status === 200 && player.type.includes('javascript') && player.text.includes('lottie'), `player ${player.status} ${player.type}`);
-  assert((await getText('/vendor/lottie-web-LICENSE.md')).status === 200, 'player license missing');
+  const brand = await getText('/assets/brand.svg');
+  assert(brand.status === 200 && brand.type.includes('image/svg+xml') && brand.text.includes('<symbol id="logo"'), `brand.svg ${brand.status} ${brand.type}`);
+  for (const path of [...SITE_PAGES, '/f/AAAAAAAAAAAAAAAAAAAAAA']) {
+    const { text } = await getText(path);
+    assert(!/lottie|\/vendor\/|fx\.js/.test(text), `${path} still refers to the removed animations`);
+    assert(text.includes('/assets/brand.svg#logo'), `${path} doesn't use the brand mark`);
+  }
 });
 await test('/.well-known/security.txt lists the security contact and a future expiry', async () => {
   const txt = await getText('/.well-known/security.txt');
