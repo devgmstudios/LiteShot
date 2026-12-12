@@ -232,7 +232,7 @@ internal sealed class AiResultForm : Form
             float s = DeviceDpi / 96f;
             int pad = (int)(16 * s), gap = (int)(8 * s), rowH = (int)(36 * s);
             int y1 = (int)(10 * s), y2 = y1 + rowH + (int)(12 * s);
-            Row(top, 1, y1);
+            Row(top, 0, y1);   // the prompt stretches; Generate keeps its size
             Row(bottom, 2, y2);
 
             void Row(Control[] row, int stretch, int y)
