@@ -14,9 +14,14 @@ const pub = fileURLToPath(new URL('../public/', import.meta.url));
 const check = process.argv.includes('--check');
 const ASSET = /(?<=["\s,])(\/(?:img\/[\w./-]+|icons\.svg|styles\.css|app\.js|boot\.js|downloads\.js))(\?v=[0-9a-f]{8})?(?=[#"\s,])/g;
 
+// Text files are hashed with LF line ends, so a checkout that turned them into CRLF gets the same stamps.
 const hashes = new Map();
 const hashOf = (path) => {
-  if (!hashes.has(path)) hashes.set(path, createHash('sha256').update(readFileSync(join(pub, path))).digest('hex').slice(0, 8));
+  if (!hashes.has(path)) {
+    let bytes = readFileSync(join(pub, path));
+    if (/\.(css|js|svg)$/.test(path)) bytes = Buffer.from(bytes.toString('utf8').replace(/\r\n/g, '\n'));
+    hashes.set(path, createHash('sha256').update(bytes).digest('hex').slice(0, 8));
+  }
   return hashes.get(path);
 };
 
