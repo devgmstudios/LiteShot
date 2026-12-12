@@ -789,7 +789,7 @@ internal static class Program
 
             // 8. Easy to see: the chat captured with one click and one arrow drawn, as glass, with button names and in
             //    Bright mode, on one crop. The Arrow tool stays on, so each look shows how an active tool reads.
-            bool wasBright = settings.BrightMode, hadNames = settings.ButtonLabels;
+            bool wasBright = settings.BrightMode, hadNames = settings.ButtonLabels, wasSimple = settings.SimpleLook;
             try
             {
                 o = NewOverlay(quiet, virt, chatOnly);
@@ -798,10 +798,11 @@ internal static class Program
                 Set(o, "color", Color.FromArgb(255, 149, 0));
                 Key(o, Keys.A); Drag(o, At(L.ChatMessages, 0.74f, 1.10f), At(L.ChatMessages, 0.49f, 0.90f));
                 Move(o, virt.Width - 8, 8);
-                void Look(bool names, bool bright)
+                void Look(bool names, bool bright, bool simple = false)
                 {
                     settings.ButtonLabels = names;
                     settings.BrightMode = bright;
+                    settings.SimpleLook = simple;
                     Invoke(o, "UpdateScale", true);
                 }
                 // Bright mode's bars are the biggest; paint once so they're laid out before the crop is measured.
@@ -810,6 +811,7 @@ internal static class Program
                 var easyCrop = Chrome(o);
                 Look(false, false); Snap(o, "easy-glass", easyCrop);
                 Look(true, false); Snap(o, "easy-names", easyCrop);
+                Look(false, false, simple: true); Snap(o, "easy-simple", easyCrop);
                 Look(true, true); Snap(o, "easy-bright", easyCrop);
                 o.Dispose();
             }
@@ -817,6 +819,7 @@ internal static class Program
             {
                 settings.BrightMode = wasBright;
                 settings.ButtonLabels = hadNames;
+                settings.SimpleLook = wasSimple;
             }
 
         }

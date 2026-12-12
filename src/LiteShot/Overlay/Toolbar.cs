@@ -35,7 +35,7 @@ internal sealed class ToolGroup
 /// <summary>A floating glass toolbar: a row or column of capsule-shaped groups.</summary>
 internal sealed class Toolbar
 {
-    public const float ButtonSize = 34, Padding = 4, Spacing = 2, GroupGap = 10, IconSize = 19, BrightIconSize = 22;
+    public const float ButtonSize = 34, Padding = 4, Spacing = 2, GroupGap = 10, IconSize = 19, BrightIconSize = 22, SimpleRadius = 12;
 
     public readonly List<ToolGroup> Groups = new();
     public readonly bool Vertical;
@@ -147,8 +147,10 @@ internal sealed class Toolbar
     {
         foreach (var group in Groups)
         {
-            // Concentric with the button pills; a labelled column is a rounded rectangle, not a long capsule.
+            // Concentric with the button pills; a labelled column is a rounded rectangle, not a long capsule. The Simple
+            // look uses a Mac's softer rounded rectangles throughout.
             float radius = Math.Min(Math.Min(group.Bounds.Width, group.Bounds.Height) / 2f, (ButtonSize / 2 + Padding) * s);
+            if (group.Tone.Simple) radius = Math.Min(radius, SimpleRadius * s);
             glass.Draw(g, group.Bounds, radius, lit, group.Tone, s);
             foreach (var b in group.Buttons) DrawButton(g, b, group.Tone, s, hover, hoverAnim, pressed);
         }
@@ -164,9 +166,9 @@ internal sealed class Toolbar
             // Concentric with the capsule: the button circle is the capsule radius minus its padding.
             var circle = Highlight(r, b == pressed ? 0.92f : 1f);
             float d = Math.Min(circle.Width, circle.Height);
-            using var pill = Ui.RoundRect(circle, Corner(circle, s));
+            using var pill = Ui.RoundRect(circle, Corner(circle, s, tone));
             using (var fill = new SolidBrush(tone.On)) g.FillPath(fill, pill);
-            if (!SystemTheme.HighContrast && !tone.Bright)
+            if (!SystemTheme.HighContrast && !tone.Bright && !tone.Simple)
             {
                 using var sheen = new LinearGradientBrush(RectangleF.Inflate(circle, 0, 1), Color.FromArgb(80, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), LinearGradientMode.Vertical);
                 using var top = Ui.RoundRect(new RectangleF(circle.X, circle.Y, circle.Width, circle.Height * 0.6f), d * 0.3f);
@@ -178,7 +180,7 @@ internal sealed class Toolbar
         {
             var area = Highlight(r, b == pressed ? 0.88f : 0.7f + 0.3f * hoverAnim);
             using var fill = new SolidBrush(Ui.WithAlpha(tone.Hover, (int)(tone.Hover.A * (b == pressed ? 1.6f : Math.Max(0.35f, hoverAnim)))));
-            using var pill = Ui.RoundRect(area, Corner(area, s));
+            using var pill = Ui.RoundRect(area, Corner(area, s, tone));
             g.FillPath(fill, pill);
         }
 
@@ -201,7 +203,9 @@ internal sealed class Toolbar
         Ui.DrawText(g, b.Name, LabelFont, color, at);
     }
 
-    static float Corner(RectangleF r, float s) => Math.Min(Math.Min(r.Width, r.Height), ButtonSize * s) / 2;
+    static float Corner(RectangleF r, float s, GlassTone tone) =>
+        tone.Simple ? Math.Min(Math.Min(r.Width, r.Height) / 2, (SimpleRadius - Padding) * s)
+        : Math.Min(Math.Min(r.Width, r.Height), ButtonSize * s) / 2;
 
     /// <summary>The pill behind a hovered or turned-on button, scaled by <paramref name="k"/> about its centre.</summary>
     RectangleF Highlight(RectangleF r, float k)

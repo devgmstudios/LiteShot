@@ -176,9 +176,13 @@ internal sealed class SettingsForm : Form
                 Toggle(Settings.DetectWindows, v => Settings.DetectWindows = v))));
         add(Section("Easy to see"));
         var names = Toggle(Settings.ButtonLabels, v => Settings.ButtonLabels = v);
+        // Simple and Bright are two different looks, so turning one on turns the other off.
+        ToggleSwitch? simple = null, bright = null;
+        simple = Toggle(Settings.SimpleLook, v => { Settings.SimpleLook = v; if (v && bright != null) bright.Checked = false; });
+        bright = Toggle(Settings.BrightMode, v => { Settings.BrightMode = v; if (v) { names.Checked = true; simple.Checked = false; } });
         add(new Card(theme)
-            .Add(new SettingRow(theme, "Bright mode", "Solid black toolbars with bigger white icons, and yellow for whatever is turned on.",
-                Toggle(Settings.BrightMode, v => { Settings.BrightMode = v; if (v) names.Checked = true; })))
+            .Add(new SettingRow(theme, "Simple look", "Solid toolbars like apps on a Mac, a name on every button, and the tool that's on in blue.", simple))
+            .Add(new SettingRow(theme, "Bright mode", "Solid black toolbars with bigger white icons, and yellow for whatever is turned on.", bright))
             .Add(new SettingRow(theme, "Button names", "A short name on every toolbar button, so there's no need to hover to see what it does.", names)));
         add(Section("Screenshot"));
         add(new Card(theme)

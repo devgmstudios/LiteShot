@@ -7,22 +7,31 @@ namespace LiteShot.Overlay;
 /// <summary>
 /// The glyph palette for one piece of glass. Like Liquid Glass, each panel adapts to what is behind it:
 /// light content gets light glass with dark glyphs, dark content gets smoky glass with white glyphs.
-/// Bright mode trades the glass for solid black with white glyphs and yellow for whatever is turned on.
+/// Bright mode trades the glass for solid black with white glyphs and yellow for whatever is turned on. The Simple look
+/// trades it for solid panels like a Mac's (light, or dark in dark mode) with the turned-on tool in blue.
 /// </summary>
-internal readonly record struct GlassTone(bool Light, bool Bright = false)
+internal readonly record struct GlassTone(bool Light, bool Bright = false, bool Simple = false)
 {
     public static readonly Color BrightPanel = Color.FromArgb(14, 14, 16), BrightOn = Color.FromArgb(255, 214, 10);
+    /// <summary>The Simple look's panels and its blue for what's on (the system blue of Apple's light and dark appearances).</summary>
+    public static readonly Color SimpleLight = Color.FromArgb(246, 246, 248), SimpleDark = Color.FromArgb(44, 44, 46),
+        SimpleBlueLight = Color.FromArgb(0, 122, 255), SimpleBlueDark = Color.FromArgb(10, 132, 255);
 
     public Color Glyph => SystemTheme.HighContrast ? SystemColors.WindowText
-        : Bright ? Color.White : Light ? Color.FromArgb(28, 28, 30) : Color.White;
+        : Bright ? Color.White : Simple ? (Light ? Color.FromArgb(29, 29, 31) : Color.FromArgb(242, 242, 247))
+        : Light ? Color.FromArgb(28, 28, 30) : Color.White;
     public Color Secondary => SystemTheme.HighContrast ? SystemColors.GrayText
-        : Bright ? Color.FromArgb(215, 215, 215) : Ui.WithAlpha(Glyph, 150);
+        : Bright ? Color.FromArgb(215, 215, 215) : Simple ? (Light ? Color.FromArgb(99, 99, 102) : Color.FromArgb(174, 174, 178))
+        : Ui.WithAlpha(Glyph, 150);
     public Color Disabled => SystemTheme.HighContrast ? SystemColors.GrayText
-        : Bright ? Color.FromArgb(125, 125, 125) : Ui.WithAlpha(Glyph, 85);
+        : Bright ? Color.FromArgb(125, 125, 125) : Simple ? (Light ? Color.FromArgb(188, 188, 192) : Color.FromArgb(99, 99, 102))
+        : Ui.WithAlpha(Glyph, 85);
     public Color Hover => SystemTheme.HighContrast ? SystemColors.Highlight
-        : Bright ? Color.FromArgb(80, 255, 255, 255) : Light ? Color.FromArgb(26, 0, 0, 0) : Color.FromArgb(40, 255, 255, 255);
+        : Bright ? Color.FromArgb(80, 255, 255, 255) : Simple ? (Light ? Color.FromArgb(20, 0, 0, 0) : Color.FromArgb(30, 255, 255, 255))
+        : Light ? Color.FromArgb(26, 0, 0, 0) : Color.FromArgb(40, 255, 255, 255);
     /// <summary>The fill behind a button that is turned on, and the glyph drawn over it.</summary>
-    public Color On => SystemTheme.HighContrast ? SystemColors.Highlight : Bright ? BrightOn : SystemTheme.Accent;
+    public Color On => SystemTheme.HighContrast ? SystemColors.Highlight : Bright ? BrightOn
+        : Simple ? (Light ? SimpleBlueLight : SimpleBlueDark) : SystemTheme.Accent;
     public Color OnGlyph => SystemTheme.HighContrast ? SystemColors.HighlightText : Bright ? Color.Black : Color.White;
 }
 
@@ -133,6 +142,7 @@ internal sealed class GlassMaterial : IDisposable
     {
         if (SystemTheme.HighContrast) return new GlassTone(!SystemTheme.Dark);
         if (AppSettings.Current.BrightMode) return new GlassTone(false, Bright: true);
+        if (AppSettings.Current.SimpleLook) return new GlassTone(!SystemTheme.Dark, Simple: true);
         if (!SystemTheme.TransparencyEnabled) return new GlassTone(SystemTheme.AppsUseLightTheme);
         double sum = 0;
         int n = 0;
@@ -164,6 +174,15 @@ internal sealed class GlassMaterial : IDisposable
         }
 
         if (shadow) DrawShadow(g, r, radius, s);
+        if (tone.Simple)
+        {
+            // Solid, like a Mac's toolbars and popovers: a plain panel with a hairline edge over the soft shadow.
+            using var bg = new SolidBrush(tone.Light ? GlassTone.SimpleLight : GlassTone.SimpleDark);
+            using var hairline = new Pen(tone.Light ? Color.FromArgb(30, 0, 0, 0) : Color.FromArgb(40, 255, 255, 255), 1f);
+            g.FillPath(bg, shape);
+            g.DrawPath(hairline, shape);
+            return;
+        }
         if (tone.Bright)
         {
             using var bg = new SolidBrush(GlassTone.BrightPanel);

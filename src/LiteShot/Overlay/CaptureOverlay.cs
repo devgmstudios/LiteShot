@@ -319,7 +319,8 @@ internal sealed partial class CaptureOverlay : Form
         buttonFont?.Dispose();
         labelFont = Ui.MakeFont(12.5f * S, semibold: true);
         smallFont = Ui.MakeFont(12.5f * S);
-        buttonFont = Ui.MakeFont((AppSettings.Current.BrightMode ? 12.5f : 11.5f) * S, semibold: true);
+        // The Simple look's names are regular weight, like a Mac's toolbar labels.
+        buttonFont = Ui.MakeFont((AppSettings.Current.BrightMode ? 12.5f : 11.5f) * S, semibold: !AppSettings.Current.SimpleLook || AppSettings.Current.BrightMode);
     }
 
     Rectangle ClampInside(Rectangle r) => new(
@@ -481,7 +482,7 @@ internal sealed partial class CaptureOverlay : Form
     {
         var mon = MonitorAt(Center(sel));
         float gap = 10 * S;
-        tools.LabelFont = actions.LabelFont = textBar.LabelFont = AppSettings.Current.ButtonLabels ? buttonFont : null;
+        tools.LabelFont = actions.LabelFont = textBar.LabelFont = AppSettings.Current.ButtonLabels || AppSettings.Current.SimpleLook ? buttonFont : null;
         var vs = tools.Measure(S);
         var hs = actions.Measure(S);
 

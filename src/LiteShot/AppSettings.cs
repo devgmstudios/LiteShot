@@ -60,6 +60,11 @@ internal sealed class AppSettings
     public bool BrightMode { get; set; }
     /// <summary>A short name on every toolbar button, so nobody has to hover to find out what it does.</summary>
     public bool ButtonLabels { get; set; }
+    /// <summary>
+    /// The Simple look: solid light (or, in dark mode, dark) toolbars like apps on a Mac, a name on every button, and the
+    /// tool that's on in blue. An alternative to the glass and to Bright mode; it shows the names whatever ButtonLabels says.
+    /// </summary>
+    public bool SimpleLook { get; set; }
     public bool DetectWindows { get; set; } = true;
     public bool CaptureCursor { get; set; }
     /// <summary>"Hide personal info": blur names, faces, emails, phone and card numbers and <see cref="RedactKeywords"/> on every capture.</summary>
