@@ -3,25 +3,123 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Screenshot redaction for finance and compliance teams — Secure Screenshot</title>
-  <meta name="description" content="Blur client names, card numbers, Social Security numbers, emails, phone numbers and faces in screenshots automatically, on the PC, before they reach a ticket, chat or email. Free and open source for Windows and Mac.">
+  <title>Screenshot redaction for finance &amp; compliance — Secure Screenshot</title>
+  <meta name="description" content="Blur client names, card and Social Security numbers, emails, phones and faces in screenshots automatically, on the PC, before they reach a ticket or chat.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; style-src 'self'; script-src 'self' https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; base-uri 'none'; form-action 'none'">
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T867KJTX"></script>
   <script src="/analytics.js"></script>
   <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Screenshot redaction for finance and compliance teams — Secure Screenshot">
-  <meta property="og:description" content="Client names, card numbers and faces blur themselves the moment you capture, on the PC. Free and open source.">
-  <meta property="og:image" content="https://securescreenshot.com/img/share-card.png">
-  <meta property="og:url" content="https://securescreenshot.com/compliance">
   <link rel="canonical" href="https://securescreenshot.com/compliance">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Secure Screenshot">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Screenshot redaction for finance &amp; compliance — Secure Screenshot">
+  <meta property="og:description" content="Client names, card numbers and faces blur themselves the moment you capture, on the PC. Free and open source.">
+  <meta property="og:url" content="https://securescreenshot.com/compliance">
+  <meta property="og:image" content="https://securescreenshot.com/img/og/compliance.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Share screenshots, not client data: a chat with names hidden on the PC.">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Screenshot redaction for finance &amp; compliance — Secure Screenshot">
+  <meta name="twitter:description" content="Client names, card numbers and faces blur themselves the moment you capture, on the PC. Free and open source.">
+  <meta name="twitter:image" content="https://securescreenshot.com/img/og/compliance.png">
+  <meta name="twitter:image:alt" content="Share screenshots, not client data: a chat with names hidden on the PC.">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="256x256" href="/img/icon-256.png">
+  <link rel="manifest" href="/site.webmanifest">
   <script src="/boot.js"></script>
   <link rel="stylesheet" href="/styles.css">
   <script src="/app.js" defer></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Secure Screenshot",
+            "item": "https://securescreenshot.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "For compliance",
+            "item": "https://securescreenshot.com/compliance"
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Does Secure Screenshot make us compliant with PCI DSS, GLBA or GDPR?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No tool does that on its own. Secure Screenshot takes away one of the most common ways personal data spreads, the screenshot, by blurring card numbers, names and other details before a picture leaves the PC. Your policies, training and reviews still decide what's compliant."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can whoever receives the picture undo the blur?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The blur is drawn into the saved image, so the original pixels aren't in the file. Faces get Shield blur, which keeps an outline but can't be sharpened back into a face. As with any redaction, look over the picture before you send it."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does it work without internet?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Capturing, blurring, Copy text and Find on screen all work offline. Only uploads, AI tools and update checks need a connection."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do we roll it out?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The Windows installer is an MSI that installs for the current user without administrator rights; there's also a portable .exe. The Mac app is in beta for macOS 14 and later. Checksums and VirusTotal reports are on the download page."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is the installer code-signed?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Not yet: until our code-signing certificate arrives, Windows may say the publisher is unknown. Every update is signed with Devgm's own key, and Secure Screenshot refuses any update that isn't."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is it safe against quantum computers?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The files are. Each one is encrypted with AES-256 using a random key that exists only in the link, so protecting the file doesn't rely on the public-key methods, like RSA, that quantum computers threaten. Against AES-256 the best known quantum attack still leaves it far out of reach. And links delete themselves within 24 hours, so there's nothing left to decrypt later."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What does it cost?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Nothing. Secure Screenshot is free and open source under the MIT license, for personal and business use. The optional AI tools use your own SyncNode key, so you pay only for what you ask."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 <body class="sub">
 

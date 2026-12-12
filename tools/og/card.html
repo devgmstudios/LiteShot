@@ -1,0 +1,152 @@
+<!doctype html>
+<!-- The social share images (1200 × 630) for securescreenshot.com: tools/og-cards.py renders this page once per
+     card (card.html?p=<name>) with headless Edge at 2x and scales it down. Same fonts and colors as the site. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --bg: #fafafa; --text: #1d1d1f; --text-2: #55555c; --accent: #e8600f; --ok: #18a957;
+    --font: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body { position: relative; background: var(--bg); color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+  .glow { position: absolute; right: -180px; top: -220px; width: 820px; height: 820px; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(232, 96, 15, 0.12), rgba(232, 96, 15, 0)); }
+  .left { position: absolute; left: 72px; top: 62px; bottom: 60px; width: 540px; display: flex; flex-direction: column; }
+  .brand { display: flex; align-items: center; gap: 16px; font-size: 30px; font-weight: 600; letter-spacing: -0.01em; }
+  .brand img { width: 60px; height: 60px; }
+  .kicker { margin-top: auto; font-size: 20px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); }
+  h1 { margin-top: 10px; font-size: 70px; line-height: 1.03; font-weight: 700; letter-spacing: -0.035em; }
+  h1 em { display: block; font-style: normal; color: var(--accent); }
+  .sub { margin-top: 22px; font-size: 26px; line-height: 1.36; color: var(--text-2); }
+  .chips { margin-top: auto; display: flex; gap: 24px; font-size: 21px; font-weight: 600; }
+  .chips span { display: inline-flex; align-items: center; gap: 8px; }
+  .chips svg { width: 22px; height: 22px; color: var(--ok); }
+  .url { position: absolute; right: 64px; bottom: 40px; font-size: 20px; font-weight: 600; color: var(--text-2); letter-spacing: 0.01em; }
+  .frame { position: absolute; background: #fff; border-radius: 18px; overflow: hidden;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 2px 4px rgba(0, 0, 0, 0.04), 0 28px 60px -18px rgba(0, 0, 0, 0.22); }
+  .frame img { display: block; width: 100%; }
+  .crop { overflow: hidden; }
+  .pill { position: absolute; z-index: 2; display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 999px;
+    font-size: 17px; font-weight: 700; background: #fff; color: var(--text); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 6px 16px -6px rgba(0, 0, 0, 0.25); }
+  .pill.on { background: var(--accent); color: #fff; box-shadow: 0 6px 16px -6px rgba(232, 96, 15, 0.6); }
+  .pill svg { width: 17px; height: 17px; }
+  .arrow { position: absolute; width: 34px; height: 34px; color: #b0b0b6; }
+  .app { position: absolute; left: 690px; top: 96px; width: 446px; display: flex; flex-direction: column; align-items: center; }
+  .app img { width: 250px; height: 250px; filter: drop-shadow(0 26px 40px rgba(232, 96, 15, 0.32)); }
+  .platforms { margin-top: 34px; display: flex; gap: 14px; }
+  .platforms .pill { position: static; font-size: 21px; padding: 10px 18px; }
+  .list { position: absolute; left: 660px; top: 128px; width: 476px; padding: 10px 26px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 19px 0; font-size: 21px; font-weight: 600; }
+  .row + .row { border-top: 1px solid #ececef; }
+  .tag { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 16px; font-weight: 700; }
+  .tag svg { width: 15px; height: 15px; }
+  .tag.local { background: rgba(24, 169, 87, 0.12); color: #138a47; }
+  .tag.ask { background: rgba(232, 96, 15, 0.12); color: #c4510c; }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="left">
+  <div class="brand"><img src="../../server/public/img/icon-256.png" alt="">Secure Screenshot</div>
+  <p class="kicker" id="kicker"></p>
+  <h1 id="title"></h1>
+  <p class="sub" id="sub"></p>
+  <div class="chips" id="chips"></div>
+</div>
+<div id="visual"></div>
+<div class="url">securescreenshot.com</div>
+<script>
+  const shots = '../../server/public/img/shots/';
+  const check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5 10-11"/></svg>';
+  const lock = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>';
+  const trust = ['Open source', 'No ads', 'No account'];
+
+  // One whole screenshot in a frame, centered in the right half.
+  const single = (file, width, pill, pad) => (el) => {
+    el.innerHTML = `<div class="frame" style="left:${1200 - 64 - width}px;width:${width}px;padding:${pad ? '30px 22px 14px' : '0'}"><img src="${shots}${file}"></div>` +
+      (pill ? `<span class="pill on" style="left:${1200 - 64 - width - 18}px">${lock}${pill}</span>` : '');
+    const frame = el.querySelector('.frame');
+    const place = () => {
+      const top = Math.round((630 - frame.offsetHeight) / 2) - 10;
+      frame.style.top = top + 'px';
+      const p = el.querySelector('.pill'); if (p) p.style.top = (top - 16) + 'px';
+    };
+    frame.querySelector('img').complete ? place() : frame.querySelector('img').addEventListener('load', place);
+  };
+
+  const cards = {
+    // The default card: the same chat before and after, so the picture says what the app does.
+    home: {
+      title: 'Screenshots,<em>kept private.</em>',
+      sub: 'Names, card numbers and faces blur themselves, on your PC.',
+      chips: trust,
+      visual: (el) => {
+        const card = (file, top) => `<div class="frame" style="left:668px;top:${top}px;width:468px;padding:14px 18px 6px"><div class="crop" style="height:126px"><img src="${shots}${file}"></div></div>`;
+        el.innerHTML = card('names-before.webp', 78) + `<span class="pill" style="left:648px;top:62px">Before</span>` +
+          `<svg class="arrow" style="left:885px;top:268px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M6 13l6 6 6-6"/></svg>` +
+          card('names-after.webp', 330) + `<span class="pill on" style="left:648px;top:314px">${lock}Blurred on your PC</span>`;
+      },
+    },
+    compliance: {
+      kicker: 'For finance and compliance',
+      title: 'Share screenshots,<em>not client data.</em>',
+      sub: 'Names, emails, card and phone numbers are blurred on the PC before a screenshot leaves it.',
+      chips: ['Runs on your PC', 'Open source', 'No account'],
+      visual: single('names-after.webp', 500, 'Hidden on your PC', true),
+    },
+    features: {
+      kicker: 'Features',
+      title: 'Capture, blur,<em>mark up, share.</em>',
+      sub: 'Every tool has a name and a shortcut, on Windows and Mac.',
+      chips: trust,
+      visual: single('look-names.webp', 520),
+    },
+    download: {
+      kicker: 'Download',
+      title: 'Free for<em>Windows &amp; Mac.</em>',
+      sub: 'Signed updates. No admin rights needed.',
+      chips: trust,
+      visual: (el) => {
+        el.innerHTML = `<div class="app"><img src="../../server/public/img/icon-256.png" alt="">` +
+          `<div class="platforms"><span class="pill">Windows 10 &amp; 11</span><span class="pill">macOS 14 and later</span></div></div>`;
+      },
+    },
+    privacy: {
+      kicker: 'Privacy',
+      title: 'Your screenshots<em>stay on your PC.</em>',
+      sub: 'Unless you upload one or ask AI about it. Here is everything the app sends, and when.',
+      chips: ['Encrypted uploads', 'Open source'],
+      visual: (el) => {
+        const local = `<span class="tag local">${check}On your PC</span>`;
+        const row = (label, tag) => `<div class="row"><span>${label}</span>${tag}</div>`;
+        el.innerHTML = `<div class="frame list">` +
+          row('Capture and mark up', local) +
+          row('Hide names, numbers, faces', local) +
+          row('Copy text, find on screen', local) +
+          row('Upload a link', `<span class="tag ask">${lock}Encrypted first</span>`) +
+          row('Ask AI, Edit with AI', `<span class="tag ask">Only if you ask</span>`) +
+          `</div>`;
+      },
+    },
+    changelog: {
+      kicker: "What's new",
+      title: 'Every release,<em>newest first.</em>',
+      sub: 'Secure Screenshot keeps itself up to date with releases signed by Devgm.',
+      chips: trust,
+      visual: single('markup.webp', 520),
+    },
+  };
+
+  const c = cards[new URLSearchParams(location.search).get('p')] || cards.home;
+  document.getElementById('kicker').textContent = c.kicker || '';
+  if (!c.kicker) { document.getElementById('kicker').remove(); document.getElementById('title').style.marginTop = 'auto'; }
+  document.getElementById('title').innerHTML = c.title;
+  document.getElementById('sub').textContent = c.sub;
+  document.getElementById('chips').innerHTML = c.chips.map((t) => `<span>${check}${t}</span>`).join('');
+  c.visual(document.getElementById('visual'));
+</script>
+</body>
+</html>

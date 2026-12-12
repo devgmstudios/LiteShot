@@ -3,44 +3,166 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Secure Screenshot — the screenshot tool that blurs sensitive data</title>
-  <meta name="description" content="Free, open-source screenshot tool for Windows and Mac that blurs names, emails, phone and card numbers, and faces automatically, on your PC, before anyone sees them. Built for teams that handle client data.">
+  <title>Secure Screenshot — screenshots that blur sensitive data</title>
+  <meta name="description" content="Free, open-source screenshot tool for Windows and Mac. Names, emails, card and phone numbers and faces are blurred on your PC before anyone sees them.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; style-src 'self'; script-src 'self' https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; base-uri 'none'; form-action 'none'">
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T867KJTX"></script>
   <script src="/analytics.js"></script>
   <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Secure Screenshot — the screenshot tool that blurs sensitive data">
-  <meta property="og:description" content="Press PrtScn and drag: names, card numbers and faces blur themselves, on your PC. Free and open source, no ads, no account.">
-  <meta property="og:image" content="https://securescreenshot.com/img/share-card.png">
-  <meta property="og:url" content="https://securescreenshot.com/">
   <link rel="canonical" href="https://securescreenshot.com/">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Secure Screenshot">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Secure Screenshot — screenshots that blur sensitive data">
+  <meta property="og:description" content="Press PrtScn and drag: names, card numbers and faces blur themselves, on your PC. Free and open source, no ads, no account.">
+  <meta property="og:url" content="https://securescreenshot.com/">
+  <meta property="og:image" content="https://securescreenshot.com/img/og/home.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Secure Screenshot: the same chat before and after, with names blurred on your PC.">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Secure Screenshot — screenshots that blur sensitive data">
+  <meta name="twitter:description" content="Press PrtScn and drag: names, card numbers and faces blur themselves, on your PC. Free and open source, no ads, no account.">
+  <meta name="twitter:image" content="https://securescreenshot.com/img/og/home.png">
+  <meta name="twitter:image:alt" content="Secure Screenshot: the same chat before and after, with names blurred on your PC.">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "Secure Screenshot",
-    "url": "https://securescreenshot.com/",
-    "description": "Free, open-source screenshot tool that blurs names, emails, phone and card numbers, and faces automatically, on your PC, before anyone sees them.",
-    "applicationCategory": "BusinessApplication",
-    "applicationSubCategory": "Screenshot and redaction tool",
-    "operatingSystem": "Windows 10, Windows 11, macOS 14",
-    "downloadUrl": "https://securescreenshot.com/download",
-    "image": "https://securescreenshot.com/img/share-card.png",
-    "license": "https://opensource.org/licenses/MIT",
-    "isAccessibleForFree": true,
-    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-    "publisher": { "@type": "Organization", "name": "Devgm, LLC", "url": "https://securescreenshot.com/" },
-    "sameAs": ["https://github.com/devgmstudios/LiteShot"]
-  }
-  </script>
+  <link rel="icon" type="image/png" sizes="256x256" href="/img/icon-256.png">
+  <link rel="manifest" href="/site.webmanifest">
   <script src="/boot.js"></script>
   <link rel="stylesheet" href="/styles.css">
   <script src="/app.js" defer></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://securescreenshot.com/#org",
+        "name": "Devgm, LLC",
+        "url": "https://securescreenshot.com/",
+        "logo": "https://securescreenshot.com/img/icon-256.png",
+        "sameAs": [
+          "https://github.com/devgmstudios"
+        ]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://securescreenshot.com/#website",
+        "name": "Secure Screenshot",
+        "alternateName": "LiteShot",
+        "url": "https://securescreenshot.com/",
+        "inLanguage": "en",
+        "publisher": {
+          "@id": "https://securescreenshot.com/#org"
+        }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://securescreenshot.com/#app",
+        "name": "Secure Screenshot",
+        "alternateName": "LiteShot",
+        "url": "https://securescreenshot.com/",
+        "description": "Free, open-source screenshot tool that blurs names, emails, phone and card numbers, and faces automatically, on your PC, before anyone sees them.",
+        "applicationCategory": "BusinessApplication",
+        "applicationSubCategory": "Screenshot and redaction tool",
+        "operatingSystem": "Windows 10, Windows 11, macOS 14",
+        "downloadUrl": "https://securescreenshot.com/download",
+        "image": "https://securescreenshot.com/img/og/home.png",
+        "screenshot": [
+          "https://securescreenshot.com/img/shots/names-after.webp",
+          "https://securescreenshot.com/img/shots/look-names.webp",
+          "https://securescreenshot.com/img/shots/markup.webp"
+        ],
+        "license": "https://opensource.org/licenses/MIT",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "publisher": {
+          "@id": "https://securescreenshot.com/#org"
+        },
+        "sameAs": [
+          "https://github.com/devgmstudios/LiteShot"
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Is it free?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes, and open source under the MIT license: no account, no trial, no ads. The AI features use your own SyncNode key, so you pay SyncNode and the model's provider only for what you use."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is there a Mac version?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes, in beta: a native app for macOS 14 and later, on Apple silicon and Intel. It has nearly everything the Windows app has and keeps itself up to date. Get it from the download page."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can our IT or compliance team review it?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Every line is on GitHub under the MIT license. The installer sets Secure Screenshot up for one user without administrator rights, updates are signed by Devgm, LLC and install automatically only if someone turns that on, and the privacy page lists everything the app sends. More on the compliance page."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Secure Screenshot upload my screenshots?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Only when you press Upload, Share or one of the AI tools. Name and face blurring, text recognition and Find run on your PC, and uploads are encrypted before they leave it. The one exception is Search similar images: Google has to see the picture, so that upload isn't encrypted and is deleted after an hour."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Who can open my links?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Anyone you send the link to, until it expires. The decryption key is the part after the # in the link; browsers never send it to the server, so the server only ever stores scrambled data."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is it safe against quantum computers?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The files are. Each one is encrypted with AES-256 using a random key that exists only in the link, so protecting the file doesn't rely on the public-key methods, like RSA, that quantum computers threaten. Against AES-256 the best known quantum attack still leaves it far out of reach. And links delete themselves within 24 hours, so there's nothing left to decrypt later."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do updates work?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Check for updates in Settings › General, or turn on automatic updates. Every release is signed by Devgm, LLC, and Secure Screenshot refuses anything that isn't."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Wasn't this called LiteShot?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. LiteShot is now Secure Screenshot: the same app by Devgm, LLC, with a name that says what it's for. Links to liteshot.app still work. It was never affiliated with Lightshot or Skillbrains."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
   <header class="nav glass">
