@@ -343,7 +343,7 @@ function movedTo(url: URL): string | null {
 }
 
 /** The site's own files, as its pages link them: stamped with ?v=<hash> by tools/stamp.mjs on every deploy. */
-const STAMPED = /^\/(?:img\/[\w./-]+|icons\.svg|styles\.css|app\.js|boot\.js|downloads\.js)$/;
+const STAMPED = /^\/(?:img\/[\w./-]+|icons\.svg|styles\.css|[\w-]+\.js)$/;
 
 /** A stamped file can't change under its address, so browsers may keep it for a year; unstamped ones keep the
  * asset defaults (and /img's week from _headers). */

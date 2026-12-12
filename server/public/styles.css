@@ -693,6 +693,55 @@ footer { padding: 90px 0 40px; color: var(--text-3); font-size: 0.9rem; }
 .guide-group h2 { font-size: clamp(1.5rem, 3vw, 2rem); margin-bottom: 18px; }
 .more-guides h2 { font-size: clamp(1.5rem, 3vw, 2rem); margin-bottom: 18px; }
 
+/* ───────── practice page (/try): made-up people and details to capture ───────── */
+
+.try-steps { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 26px 0 0; padding: 0; list-style: none; color: var(--text-2); }
+.try-steps li { display: flex; align-items: center; gap: 9px; }
+.try-steps b {
+  display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%;
+  font-size: 0.82rem; color: var(--accent-hover); background: var(--accent-soft);
+}
+.try-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 24px; }
+.try-note { color: var(--text-2); font-size: 0.93rem; }
+.try-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; align-items: start; }
+.try-grid + .try-grid { margin-top: 18px; }
+@media (max-width: 960px) { .try-grid { grid-template-columns: 1fr; } }
+.try-panel { padding: 18px; border-radius: var(--radius); min-width: 0; }
+.try-panel h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font-size: 1.08rem; letter-spacing: -0.01em; line-height: 1.3; }
+.try-live { margin-left: auto; padding: 2px 9px; border-radius: 99px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.03em; color: #fff; background: #c0262d; }
+.call { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+@media (max-width: 520px) { .call { grid-template-columns: repeat(2, 1fr); } }
+.call figure {
+  position: relative; margin: 0; aspect-ratio: 480 / 373; border-radius: 12px; overflow: hidden; background: var(--glass-strong);
+  outline: 3px solid transparent; outline-offset: -3px; transition: outline-color 0.3s;
+}
+.call figure.speaking { outline-color: #34c759; }
+.call img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.call figcaption {
+  position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 12px); padding: 2px 8px; border-radius: 6px;
+  font-size: 0.78rem; font-weight: 600; color: #fff; background: rgba(0, 0, 0, 0.66); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.call .you { display: grid; place-items: center; color: var(--text-2); font-weight: 600; }
+.chat { display: grid; gap: 12px; }
+.msg { display: grid; grid-template-columns: 36px 1fr; gap: 10px; align-items: start; }
+.msg .av { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+.msg b { font-size: 0.93rem; }
+.msg time { margin-left: 6px; color: var(--text-3); font-size: 0.8rem; }
+.msg p { margin: 2px 0 0; color: var(--text-2); font-size: 0.95rem; overflow-wrap: anywhere; min-height: 1.5em; }
+.typing::after { content: "▍"; margin-left: 1px; color: var(--accent); animation: try-blink 1s steps(1) infinite; }
+@keyframes try-blink { 50% { opacity: 0; } }
+.record { display: grid; grid-template-columns: max-content 1fr; gap: 9px 18px; margin: 0; font-size: 0.96rem; }
+.record dt { color: var(--text-3); }
+.record dd { margin: 0; overflow-wrap: anywhere; }
+.try-hint { margin: 16px 0 0; color: var(--text-2); font-size: 0.9rem; }
+.tickets { position: relative; height: 270px; overflow: hidden; }
+.tickets ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tickets li { padding: 10px 12px; border-radius: 10px; background: var(--glass-strong); font-size: 0.92rem; }
+.tickets li span { display: block; margin-top: 2px; color: var(--text-2); font-size: 0.86rem; overflow-wrap: anywhere; }
+.try-link { grid-column: 1 / -1; margin: 4px 0 0; text-align: center; }
+.try-foot { margin: 22px 0 0; color: var(--text-2); font-size: 0.92rem; max-width: 80ch; }
+.try-panel kbd, .try-steps kbd { font: 600 0.8rem/1 var(--mono); padding: 2px 6px; border-radius: 6px; border: 1px solid var(--glass-border); background: var(--glass); }
+
 /* ───────── accessibility fallbacks ───────── */
 
 @media (prefers-reduced-motion: reduce) {

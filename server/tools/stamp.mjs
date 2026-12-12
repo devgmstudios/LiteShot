@@ -12,7 +12,7 @@ import { join } from 'node:path';
 
 const pub = fileURLToPath(new URL('../public/', import.meta.url));
 const check = process.argv.includes('--check');
-const ASSET = /(?<=["\s,])(\/(?:img\/[\w./-]+|icons\.svg|styles\.css|app\.js|boot\.js|downloads\.js))(\?v=[0-9a-f]{8})?(?=[#"\s,])/g;
+const ASSET = /(?<=["\s,])(\/(?:img\/[\w./-]+|icons\.svg|styles\.css|[\w-]+\.js))(\?v=[0-9a-f]{8})?(?=[#"\s,])/g;
 
 // Text files are hashed with LF line ends, so a checkout that turned them into CRLF gets the same stamps.
 const hashes = new Map();
