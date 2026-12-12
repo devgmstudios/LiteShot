@@ -101,6 +101,16 @@ await test('pages are marked no-transform and still compressed', async () => {
     assert(res.headers.get('content-encoding') === 'gzip' || res.headers.get('content-length') === null, `${path}: ${res.headers.get('content-encoding')}`);
   }
 });
+await test('every page in the sitemap is served, guides included', async () => {
+  const xml = await (await call('GET', '/sitemap.xml')).text();
+  const paths = [...xml.matchAll(/<loc>https:\/\/securescreenshot\.com([^<]*)<\/loc>/g)].map((m) => m[1] || '/');
+  assert(paths.includes('/guides') && paths.filter((p) => p.startsWith('/guides/')).length >= 4, `sitemap lists ${paths.join(' ')}`);
+  for (const path of paths) {
+    const res = await call('GET', path, { redirect: 'manual' });
+    await res.arrayBuffer();
+    assert(res.status === 200 && (res.headers.get('content-type') ?? '').includes('text/html'), `${path}: ${res.status}`);
+  }
+});
 await test('/download/installer redirects to the newest installer', async () => {
   const res = await call('GET', '/download/installer', { redirect: 'manual' });
   assert(res.status === 302 && /\/v1\/download\/\d+\.\d+\.\d+\/LiteShot-Setup-/.test(res.headers.get('location') ?? ''), `${res.status} ${res.headers.get('location')}`);

@@ -26,7 +26,8 @@ const hashOf = (path) => {
 };
 
 let stale = 0;
-for (const page of readdirSync(pub).filter((f) => f.endsWith('.html'))) {
+// Pages in folders too (guides/…).
+for (const page of readdirSync(pub, { recursive: true }).filter((f) => f.endsWith('.html'))) {
   const before = readFileSync(join(pub, page), 'utf8');
   const after = before.replace(ASSET, (_, path) => `${path}?v=${hashOf(path)}`);
   if (after === before) continue;
