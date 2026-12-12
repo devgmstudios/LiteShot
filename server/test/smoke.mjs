@@ -2,7 +2,7 @@
 //   BASE_URL       default http://127.0.0.1:8788
 //   PUBLISH_TOKEN  default: read from .dev.vars
 // Uses versions 0.0.1/0.0.2 and channel "smoke-test"; leaves 0.0.2 published on that channel.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -101,10 +101,12 @@ await test('pages are marked no-transform and still compressed', async () => {
     assert(res.headers.get('content-encoding') === 'gzip' || res.headers.get('content-length') === null, `${path}: ${res.headers.get('content-encoding')}`);
   }
 });
-await test('every page in the sitemap is served, guides included', async () => {
+await test('every page in the sitemap is served, and it lists exactly the guide files', async () => {
   const xml = await (await call('GET', '/sitemap.xml')).text();
   const paths = [...xml.matchAll(/<loc>https:\/\/securescreenshot\.com([^<]*)<\/loc>/g)].map((m) => m[1] || '/');
-  assert(paths.includes('/guides') && paths.filter((p) => p.startsWith('/guides/')).length >= 4, `sitemap lists ${paths.join(' ')}`);
+  const files = readdirSync(new URL('../public/guides/', import.meta.url)).filter((f) => f.endsWith('.html')).map((f) => `/guides/${f.slice(0, -5)}`).sort();
+  const listed = paths.filter((p) => p.startsWith('/guides/')).sort();
+  assert(paths.includes('/guides') && JSON.stringify(listed) === JSON.stringify(files), `sitemap guides ${listed.join(' ')} vs files ${files.join(' ')}`);
   for (const path of paths) {
     const res = await call('GET', path, { redirect: 'manual' });
     await res.arrayBuffer();

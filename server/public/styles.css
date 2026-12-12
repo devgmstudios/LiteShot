@@ -689,6 +689,8 @@ footer { padding: 90px 0 40px; color: var(--text-3); font-size: 0.9rem; }
 .guide-card .more { margin-top: auto; padding-top: 6px; color: var(--accent); font-weight: 600; font-size: 0.95rem; }
 .guide-tag { align-self: flex-start; padding: 2px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 650; color: var(--text-2); background: var(--glass-strong); }
 .more-guides { padding-top: clamp(50px, 7vw, 80px); }
+.guide-group { padding-top: clamp(34px, 5vw, 56px); }
+.guide-group h2 { font-size: clamp(1.5rem, 3vw, 2rem); margin-bottom: 18px; }
 .more-guides h2 { font-size: clamp(1.5rem, 3vw, 2rem); margin-bottom: 18px; }
 
 /* ───────── accessibility fallbacks ───────── */
