@@ -181,9 +181,9 @@ internal sealed class SettingsForm : Form
         simple = Toggle(Settings.SimpleLook, v => { Settings.SimpleLook = v; if (v && bright != null) bright.Checked = false; });
         bright = Toggle(Settings.BrightMode, v => { Settings.BrightMode = v; if (v) { names.Checked = true; simple.Checked = false; } });
         add(new Card(theme)
-            .Add(new SettingRow(theme, "Simple look", "Solid toolbars like apps on a Mac, a name on every button, and the tool that's on in blue.", simple))
-            .Add(new SettingRow(theme, "Bright mode", "Solid black toolbars with bigger white icons, and yellow for whatever is turned on.", bright))
-            .Add(new SettingRow(theme, "Button names", "A short name on every toolbar button, so there's no need to hover to see what it does.", names)));
+            .Add(new SettingRow(theme, "Simple look", "Solid toolbars like a Mac's, with a name on every button.", simple))
+            .Add(new SettingRow(theme, "Bright mode", "Black toolbars, bigger icons, and yellow for what's on.", bright))
+            .Add(new SettingRow(theme, "Button names", "A short name on every toolbar button.", names)));
         add(Section("Screenshot"));
         add(new Card(theme)
             .Add(new SettingRow(theme, "Include the mouse pointer", "Draws the pointer into captured screenshots.",
@@ -619,19 +619,16 @@ internal sealed class SettingsForm : Form
         add(Section("Experimental"));
         bool hooksWork = host?.HotkeysWork ?? true;
 
-        // How to start one, in plain words, and what may stop the shortcut from working on this PC.
-        var howTo = Note(Recording.RecordingPlugin.HowTo());
-        howTo.Height = 34;
-        howTo.ForeColor = theme.Text;
+        // Only when something stops the shortcut from working on this PC.
         var warning = Note("");
         warning.ForeColor = Color.FromArgb(theme.Dark ? 255 : 196, theme.Dark ? 180 : 92, theme.Dark ? 80 : 0);
-        string? problem = null;
+        SettingRow? startRow = null;
         void Refresh()
         {
-            howTo.Text = Recording.RecordingPlugin.HowTo();
-            problem = Recording.RecordingPlugin.ShortcutProblem(hooksWork);
+            var problem = Recording.RecordingPlugin.ShortcutProblem(hooksWork);
             warning.Text = problem == null ? "" : "\u26A0 " + problem;
             warning.Visible = Settings.ExperimentalRecording && problem != null;
+            startRow?.RefreshText();
         }
 
         var startButton = new PillButton(theme, "Start recording", 150, primary: true);
@@ -643,38 +640,30 @@ internal sealed class SettingsForm : Form
         };
         var hotkey = new HotkeyBox(theme) { Hotkey = Settings.HotkeyRecord };
         hotkey.HotkeyChanged += (_, _) => { Settings.HotkeyRecord = hotkey.Hotkey; Changed(); Refresh(); };
-        int[] rates = { 10, 15, 30 };
-        var fps = new Segmented(theme, 64, "10", "15", "30") { SelectedIndex = Math.Max(0, Array.IndexOf(rates, Settings.RecordFps)) };
-        fps.SelectedChanged += (_, _) => { Settings.RecordFps = rates[fps.SelectedIndex]; Changed(); };
+        startRow = new SettingRow(theme, "Start a recording", Recording.RecordingPlugin.HowTo, startButton);
         var options = new Card(theme)
-            .Add(new SettingRow(theme, "Start a recording", "Pick an area or a window, then click Record.", startButton))
-            .Add(new SettingRow(theme, "Record shortcut", "Starts and stops a recording. Click it to change.", hotkey))
-            .Add(new SettingRow(theme, "Hide personal info in recordings",
-                "Names, emails, phone and card numbers, and your Keywords to hide.",
+            .Add(startRow)
+            .Add(new SettingRow(theme, "Record shortcut", "Opens the capture screen to record.", hotkey))
+            .Add(new SettingRow(theme, "Hide personal info in recordings", "Names, emails, phone and card numbers, and your Keywords to hide.",
                 Toggle(Settings.RecordHidePersonalInfo, v => Settings.RecordHidePersonalInfo = v)))
             .Add(new SettingRow(theme, "Blur faces in recordings", $"Covers every face with {Core.ShieldBlur.Credit}.",
-                Toggle(Settings.RecordBlurFaces, v => Settings.RecordBlurFaces = v)))
-            .Add(new SettingRow(theme, "Frames per second", "Fewer are lighter on your PC.", fps));
-        var note = Note("A test version. Recordings are MP4 files in your screenshots folder, made and blurred on this PC: nothing is " +
-            "uploaded. Personal info is checked a few times a second, and anything that changed since is blurred until it has been checked, " +
-            "so moving content looks blurry. Saving takes a moment after you stop.");
-        note.Height = 88;
+                Toggle(Settings.RecordBlurFaces, v => Settings.RecordBlurFaces = v)));
+        var note = Note("A test version. Recordings are saved as MP4 in your screenshots folder, and nothing is uploaded. " +
+            "Anything that moves looks blurry until it has been checked.");
 
         void Show(bool on)
         {
-            howTo.Visible = options.Visible = note.Visible = on;
+            options.Visible = note.Visible = on;
             Refresh();
         }
         add(new Card(theme)
-            .Add(new SettingRow(theme, "Screen recording (test)",
-                "Records the screen to MP4, with the same privacy as screenshots.",
+            .Add(new SettingRow(theme, "Screen recording (test)", "Adds a Record button to the capture screen, next to Copy and Save.",
                 Toggle(Settings.ExperimentalRecording, v =>
                 {
                     Settings.ExperimentalRecording = v;
                     Show(v);
                     if (v) host?.Recording.ShowIntro();
                 }))));
-        add(howTo);
         add(warning);
         add(options);
         add(note);

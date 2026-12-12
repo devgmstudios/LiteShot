@@ -73,8 +73,8 @@ internal static class RecordingCheck
                     on ? "recording: with the experiment on, Settings shows how to start, the shortcut and privacy options" : "recording: with it off, Settings shows only the switch");
                 if (on)
                 {
-                    check(texts.Any(t => t.StartsWith("Press ") && t.Contains("pick an area, then click Record")),
-                        $"recording: Settings says how to start ({texts.FirstOrDefault(t => t.StartsWith("Press ")) ?? "missing"})");
+                    string howTo = LiteShot.Recording.RecordingPlugin.HowTo();
+                    check(howTo.EndsWith("select an area, then click Record."), $"recording: Settings says how to start ({howTo})");
                     check(texts.Contains("Start recording"), "recording: Settings has a Start recording button");
                 }
                 using var bmp = new Bitmap(form.Width, form.Height);
@@ -111,12 +111,19 @@ internal static class RecordingCheck
                         check(record != null && record.Bounds.Width > record.Bounds.Height * 2, "recording: the Record button is wide enough for its name");
                         var sel = Program.Get<Rectangle>(o, "sel");
                         Program.Snap(o, "48-capture-record-button", Rectangle.Inflate(Rectangle.Union(Rectangle.Round(actions.Bounds), new Rectangle(sel.Right - 300, sel.Bottom - 60, 300, 60)), 24, 24));
-                        settings.ButtonLabels = true;   // with names on, the name goes under the dot, as on every button
-                        using var named = Program.NewOverlay(desktop, virt, new List<Rectangle>());
-                        Program.Drag(named, from, new Point(from.X + 840, from.Y + 520));
-                        var namedActions = Program.Get<LiteShot.Overlay.Toolbar>(named, "actions");
-                        Program.Snap(named, "49-capture-record-button-names", Rectangle.Inflate(Rectangle.Round(namedActions.Bounds), 24, 24));
-                        settings.ButtonLabels = false;
+                        // The Simple look (the default): the name goes under the dot, as on every button. Opened to record,
+                        // selecting doesn't start anything: the Record button lights up and a hint points at it.
+                        settings.SimpleLook = true;
+                        using var simpleOverlay = Program.NewOverlay(desktop, virt, new List<Rectangle>());
+                        simpleOverlay.PickForRecording();
+                        Program.Drag(simpleOverlay, from, new Point(from.X + 840, from.Y + 520));
+                        var simpleActions = Program.Get<LiteShot.Overlay.Toolbar>(simpleOverlay, "actions");
+                        var lit = simpleActions.Buttons.FirstOrDefault(b => b.Name == "Record");
+                        string? hint = Program.Get<string?>(simpleOverlay, "flashText");
+                        check(!Program.Get<bool>(simpleOverlay, "closing") && lit is { Active: true } && hint == "Click Record to start recording",
+                            $"recording: opened to record, selecting an area waits for Record, which is lit, with a hint ({hint})");
+                        Program.Snap(simpleOverlay, "49-capture-record-button-simple", Rectangle.Inflate(Rectangle.Round(simpleActions.Bounds), 24, 70));
+                        settings.SimpleLook = false;
                     }
                 }
             }

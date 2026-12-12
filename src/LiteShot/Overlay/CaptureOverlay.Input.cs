@@ -211,9 +211,9 @@ internal sealed partial class CaptureOverlay
         dragMoved = false;
         if (closing) return;
         if (pickForScrolling && mode == DragMode.NewSelection && hasSel) { StartScrollCapture(); return; }
-        if (pickForRecording && mode == DragMode.NewSelection && hasSel) { StartRecordingPicked(wholeScreen: false); return; }
         UpdateHover(e.Location);
         UpdateView(frameDirty: true);
+        if (pickForRecording && mode == DragMode.NewSelection && hasSel) PointAtRecord();
     }
 
     protected override void OnMouseDoubleClick(MouseEventArgs e)

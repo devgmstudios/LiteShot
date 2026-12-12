@@ -59,7 +59,7 @@ internal sealed class AppSettings
     /// The Simple look: solid light (or, in dark mode, dark) toolbars like apps on a Mac, a name on every button, and the
     /// tool that's on in blue. An alternative to the glass and to Bright mode; it shows the names whatever ButtonLabels says.
     /// </summary>
-    public bool SimpleLook { get; set; }
+    public bool SimpleLook { get; set; } = true;
     public bool DetectWindows { get; set; } = true;
     public bool CaptureCursor { get; set; }
     /// <summary>"Hide personal info": blur names, faces, emails, phone and card numbers and <see cref="RedactKeywords"/> on every capture.</summary>
@@ -73,7 +73,11 @@ internal sealed class AppSettings
     /// Experimental: screen recording (see Recording/RecordingPlugin.cs). Off unless turned on under Settings › General;
     /// until then it adds nothing to the tray menu and no hotkey.
     /// </summary>
+#if TEST_BUILD
+    public bool ExperimentalRecording { get; set; } = true;   // the test copy is for trying it, so it's there from the start
+#else
     public bool ExperimentalRecording { get; set; }
+#endif
     [JsonConverter(typeof(JsonStringEnumConverter))] public Keys HotkeyRecord { get; set; } = Keys.Control | Keys.Shift | Keys.PrintScreen;
     /// <summary>Recordings blur names, emails, phone and card numbers and <see cref="RedactKeywords"/>.</summary>
     public bool RecordHidePersonalInfo { get; set; } = true;

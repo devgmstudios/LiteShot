@@ -1,8 +1,9 @@
 namespace LiteShot.Overlay;
 
 /// <summary>
-/// Screen recording (experimental, see Recording/RecordingPlugin.cs): the overlay picks what to record the way it picks
-/// an area to scroll. Drag an area or click a window and recording starts; Enter takes the whole screen under the pointer.
+/// Screen recording (experimental, see Recording/RecordingPlugin.cs) works like a screenshot: select an area or click a
+/// window, then click Record on the toolbar (next to Copy and Save). Opened from the record shortcut, Settings or the
+/// tray menu, the capture screen says so; nothing starts until Record is clicked (or Enter is pressed).
 /// </summary>
 internal sealed partial class CaptureOverlay
 {
@@ -26,6 +27,7 @@ internal sealed partial class CaptureOverlay
             PaintsFullButton = true,
             CustomPaint = PaintRecordButton,
             IsEnabled = () => host?.Recording.Busy != true,
+            IsActive = () => pickForRecording && hasSel,   // opened to record: the button to click is lit
             OnClick = () => StartRecordingPicked(wholeScreen: false),
         };
         // Its own group, just before Copy and Save.
@@ -51,7 +53,7 @@ internal sealed partial class CaptureOverlay
         Ui.DrawText(g, "Record", font, enabled ? tone.Glyph : tone.Disabled, new PointF(x + dot + gap, r.Y + (r.Height - text.Height) / 2));
     }
 
-    /// <summary>The record hotkey while the overlay is open: record the selection, or pick something to record.</summary>
+    /// <summary>The record shortcut while the capture screen is open: record the selection, or say how to pick one.</summary>
     public void RecordNow()
     {
         if (closing) return;
@@ -59,11 +61,19 @@ internal sealed partial class CaptureOverlay
         else if (!pickForRecording) PickForRecording();
     }
 
-    /// <summary>Opened by the record hotkey or the tray menu.</summary>
+    /// <summary>Opened by the record shortcut, Settings or the tray menu: the same capture screen, with a hint.</summary>
     public void PickForRecording()
     {
         pickForRecording = true;
-        LongFlash("Drag an area to record, click a window, or press Enter for this screen", mouse);
+        LongFlash("Select an area or click a window, then click Record", mouse);
+    }
+
+    /// <summary>After a selection in record mode: say where Record is.</summary>
+    void PointAtRecord()
+    {
+        if (recordButton == null || closing) return;
+        var b = recordButton.Bounds;
+        LongFlash("Click Record to start recording", new Point((int)(b.X + b.Width / 2), (int)b.Y - Px(26)));
     }
 
     bool HandleRecordKey(Keys k)

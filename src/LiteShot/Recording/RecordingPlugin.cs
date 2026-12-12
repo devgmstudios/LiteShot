@@ -62,9 +62,8 @@ internal sealed class RecordingPlugin : IDisposable
     /// <summary>How to start a recording, in one line, with this copy's own keys.</summary>
     public static string HowTo()
     {
-        string capture = Settings.HotkeyCapture == Keys.None ? "the tray icon" : HotkeyText.Format(Settings.HotkeyCapture);
-        string start = $"Press {capture}, pick an area, then click Record";
-        return Settings.HotkeyRecord == Keys.None ? start + "." : $"{start}, or press {HotkeyText.Format(Settings.HotkeyRecord)}.";
+        string capture = Settings.HotkeyCapture == Keys.None ? "Click the tray icon" : "Press " + HotkeyText.Format(Settings.HotkeyCapture);
+        return $"{capture}, select an area, then click Record.";
     }
 
     /// <summary>Once, when the experiment is first turned on: how to start a recording. Clicking it starts one.</summary>
@@ -94,7 +93,7 @@ internal sealed class RecordingPlugin : IDisposable
         if (same != null) return $"\u201C{same}\u201D has the same keys. Pick another shortcut.";
         if (ClaimedByAnotherApp(k)) return $"Another app also uses {HotkeyText.Format(k)}. If it doesn't start recording, pick another shortcut.";
         if (SystemInformation.TerminalServerSession && (k & Keys.KeyCode) == Keys.PrintScreen)
-            return "You're on Remote Desktop, which usually keeps PrtScn on the computer you're sitting at. Use Start recording or the Record button, or pick a shortcut without PrtScn.";
+            return "You're on Remote Desktop, which may keep PrtScn keys on your own computer. If they don't work, use Start recording, or click the tray icon.";
         return null;
     }
 

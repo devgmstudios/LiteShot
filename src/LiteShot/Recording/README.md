@@ -10,29 +10,31 @@ It's off by default. Until it's turned on it adds no tray menu items, no hotkey 
 
 ## Trying it
 
+It works like a screenshot: select first, then click **Record**.
+
 1. Quit the copy of Secure Screenshot that's running (right-click the tray icon, then Exit). Both copies share one
    "already running" lock, so the test copy can't start while the other one runs; it will say so if you try.
-2. Run the test copy, `SecureScreenshot-RecordingTest.exe` (built with `-p:TestBuild=true`, see below).
-3. Settings › General › Experimental › **Screen recording (test)**: turn it on. A notification (once) and a line under
-   the switch say how to start; below them are a **Start recording** button and the options:
-   - Record shortcut (Ctrl+Shift+PrtScn by default), with a warning under the switch if it can't work on this PC
-     (no keyboard hook, the same keys as another shortcut, keys another app has claimed, or Remote Desktop, which
-     usually keeps PrtScn keys on the computer you're sitting at)
-   - Hide personal info in recordings (on), Blur faces in recordings (on)
-   - Frames per second: 10, 15 (default) or 30
-4. Start a recording, any of these ways:
-   - press PrtScn (or click the tray icon), pick an area or a window, then click **Record** (the red dot by Copy and
-     Save on the capture screen). It records that area live; annotations aren't part of a recording;
-   - **Start recording** in Settings, **Record screen…** in the tray menu, or Ctrl+Shift+PrtScn: drag an area or click
-     a window and recording starts at once; Enter (or Space) records the whole screen under the pointer;
-   - **Record full screen** in the tray menu.
-5. A small dark bar by the area shows the time, how many details are being hidden, and Stop. A thin red line marks the
+2. Run the test copy, `SecureScreenshot-RecordingTest.exe` (built with `-p:TestBuild=true`, see below). In the test
+   copy screen recording is on from the start; in a normal build it stays off until Settings › General › Experimental
+   › **Screen recording (test)** turns it on.
+3. Press PrtScn (or click the tray icon), select an area or click a window, then click **Record**: the red dot next to
+   Copy and Save. It records that area live (annotations aren't part of a recording).
+   Settings › General › Experimental › **Start recording**, **Record screen…** in the tray menu and the record shortcut
+   (Ctrl+Shift+PrtScn) open the same capture screen with a hint, and light up the Record button once something is
+   selected; nothing starts until Record is clicked (or Enter is pressed). **Record full screen** in the tray menu
+   starts straight away.
+4. A small dark bar by the area shows the time, how many details are being hidden, and Stop. A thin red line marks the
    area. Neither shows up in the video (or in screenshots). Drag the bar to move it.
-6. Stop with the bar, the shortcut again, or **Stop recording** in the tray menu. Saving takes a moment (the last frames
+5. Stop with the bar, the shortcut again, or **Stop recording** in the tray menu. Saving takes a moment (the last frames
    still have to be checked). The MP4 goes to the screenshots folder as `Recording_<date>_<time>.mp4`, and a
    notification opens its folder.
-7. When you're done: Exit the test copy from its tray icon and start your usual copy again. It puts the "Start with
+6. When you're done: Exit the test copy from its tray icon and start your usual copy again. It puts the "Start with
    Windows" entry back to itself as it always does (the test copy never touches that entry, and never updates itself).
+
+Settings › General › Experimental also has the shortcut, the two privacy switches, and a warning when the shortcut
+can't work on this PC (no keyboard hook, the same keys as another shortcut, keys another app has claimed, or Remote
+Desktop, which may keep PrtScn keys on the computer you're sitting at). The frame rate is 15 per second
+(`RecordFps` in settings.json; 5 to 30).
 
 The test copy uses the same settings file as the usual copy, so your Keywords to hide carry over. The usual copy
 ignores the new recording settings, and drops them the next time it saves its settings.
