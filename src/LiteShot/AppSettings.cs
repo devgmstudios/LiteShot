@@ -69,6 +69,16 @@ internal sealed class AppSettings
     public bool AutoBlurNames { get => false; set { if (value) HidePersonalInfo = true; } }
     /// <summary>The user's own words to hide on every capture: client names, project codes and so on.</summary>
     public List<string> RedactKeywords { get; set; } = new();
+    /// <summary>
+    /// Experimental: screen recording (see Recording/RecordingPlugin.cs). Off unless turned on under Settings › General;
+    /// until then it adds nothing to the tray menu and no hotkey.
+    /// </summary>
+    public bool ExperimentalRecording { get; set; }
+    [JsonConverter(typeof(JsonStringEnumConverter))] public Keys HotkeyRecord { get; set; } = Keys.Control | Keys.Shift | Keys.PrintScreen;
+    /// <summary>Recordings blur names, emails, phone and card numbers and <see cref="RedactKeywords"/>.</summary>
+    public bool RecordHidePersonalInfo { get; set; } = true;
+    public bool RecordBlurFaces { get; set; } = true;
+    public int RecordFps { get; set; } = 15;
     public bool ShowNotifications { get; set; } = true;
     /// <summary>Off unless the user opts in: check for, download and install updates on its own.</summary>
     public bool AutoUpdate { get; set; }

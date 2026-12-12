@@ -28,6 +28,9 @@
     <SelfContained>false</SelfContained>
     <!-- The update server (server/, a Cloudflare Worker). Set it after `npm run deploy`, or pass -UpdateServer to build.ps1. -->
     <UpdateServer Condition="'$(UpdateServer)' == ''">https://securescreenshot.com</UpdateServer>
+    <!-- A copy to try something out (dotnet publish -p:TestBuild=true): it leaves "Start with Windows" and updates alone,
+         so running it doesn't take over from the copy in everyday use. -->
+    <DefineConstants Condition="'$(TestBuild)' == 'true'">$(DefineConstants);TEST_BUILD</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>

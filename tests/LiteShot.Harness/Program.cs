@@ -28,6 +28,8 @@ internal static class Program
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         if (args.Contains("--live-scroll")) { LiveScrollCheck.Run(outDir, Check); return failures == 0 ? 0 : 1; }
         if (args.Contains("--scroll")) { ScrollingCapture.Run(outDir, Check); return failures == 0 ? 0 : 1; }
+        if (args.Contains("--recording")) { RecordingCheck.Run(outDir, Check); return failures == 0 ? 0 : 1; }
+        if (args.Contains("--live-recording")) { RecordingCheck.Live(outDir, Check); return failures == 0 ? 0 : 1; }
         if (args.Contains("--ask")) { AskAiChecks.Run(outDir, Check); return failures == 0 ? 0 : 1; }
         if (args.Contains("--ask-shot"))
         {
@@ -186,6 +188,8 @@ internal static class Program
         // 7d. Privacy (names, faces) and updates.
         int serverArg = Array.IndexOf(args, "--update-server");
         PrivacyAndUpdates.Run(outDir, d => NewOverlay(d, virt, windows), desktop, Check, serverArg >= 0 && serverArg + 1 < args.Length ? args[serverArg + 1] : null);
+        // 7e. Screen recording (experimental): a synthetic clip with personal details, blurred in every frame.
+        RecordingCheck.Run(outDir, Check);
         int forteArg = Array.IndexOf(args, "--fortefile-server");
         Fortefile.Run(Check, forteArg >= 0 && forteArg + 1 < args.Length ? args[forteArg + 1] : null);
 

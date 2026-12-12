@@ -7,6 +7,9 @@ namespace LiteShot;
 /// <summary>Something "Hide personal info" will blur: a stretch of text, or a face (blurred as an oval).</summary>
 internal readonly record struct Redaction(Rectangle Area, bool Face);
 
+/// <summary>One scan's findings, the OCR lines they came from, and the error if faces couldn't be looked for.</summary>
+internal sealed record PrivacyScan(List<Redaction> Found, List<List<OcrWord>> Lines, Exception? FaceError);
+
 /// <summary>
 /// Finds personal details in a capture, all on this PC: names (<see cref="NameFinder"/>, from the words and from the
 /// layout), email addresses, phone numbers, card and social security numbers, the user's own keywords — read with the
@@ -21,9 +24,17 @@ internal static class PersonalInfo
     static readonly Regex Ssn = new(@"(?<!\d)\d{3}-\d{2}-\d{4}(?!\d)", RegexOptions.Compiled);
     static readonly Regex CardLike = new(@"(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)", RegexOptions.Compiled);
 
-    public static async Task<List<Redaction>> FindAsync(Bitmap image, IReadOnlyList<string> keywords, bool faces)
+    public static async Task<List<Redaction>> FindAsync(Bitmap image, IReadOnlyList<string> keywords, bool faces) =>
+        (await ScanAsync(image, keywords, faces).ConfigureAwait(false)).Found;
+
+    /// <summary>
+    /// What <see cref="FindAsync"/> finds, with the lines OCR read and why faces couldn't be looked for, if they
+    /// couldn't. Screen recording needs both: which lines it checked, and never to take a failed face scan for "no faces".
+    /// </summary>
+    public static async Task<PrivacyScan> ScanAsync(Bitmap image, IReadOnlyList<string> keywords, bool faces)
     {
         var found = new List<Redaction>();
+        Exception? faceError = null;
         var lines = await OcrService.RecognizeWordsAsync(image).ConfigureAwait(false);
         void Add(IReadOnlyList<OcrWord> line, int start, int count)
         {
@@ -40,9 +51,9 @@ internal static class PersonalInfo
             {
                 foreach (var face in await FaceFinder.FindAsync(image).ConfigureAwait(false)) found.Add(new Redaction(face, true));
             }
-            catch { /* text is still hidden; faces can be blurred with F */ }
+            catch (Exception ex) { faceError = ex; /* text is still hidden; faces can be blurred with F */ }
         }
-        return Distinct(found);
+        return new PrivacyScan(Distinct(found), lines, faceError);
     }
 
     /// <summary>Word spans in one OCR line that hold personal details. Spans may overlap; callers merge the areas.</summary>

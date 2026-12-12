@@ -24,6 +24,15 @@ internal static class Program
         using var mutex = new Mutex(true, MutexName, out bool firstInstance);
         if (!firstInstance)
         {
+#if TEST_BUILD
+            // A test copy is started to try it, not to take a screenshot with the copy that's running.
+            if (!args.Contains("--exit"))
+            {
+                MessageBox.Show("Secure Screenshot is already running. Quit it first (right-click its tray icon, then Exit), and start this test copy again.",
+                    "Secure Screenshot (test copy)", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+#endif
             // Already running: launching again means "take a screenshot" (or quit, with --exit).
             try
             {

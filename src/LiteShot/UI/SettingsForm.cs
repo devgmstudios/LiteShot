@@ -597,6 +597,8 @@ internal sealed class SettingsForm : Form
         refreshUpdates = ShowUpdateState;
         ShowUpdateState();
 
+        BuildExperimental(add);
+
         add(Section("About"));
         var openSettings = new PillButton(theme, "Open folder", 120);
         openSettings.Click += (_, _) => ImageOutput.OpenFolder(AppSettings.Directory);
@@ -606,6 +608,43 @@ internal sealed class SettingsForm : Form
             .Add(new SettingRow(theme, "Uploads", "Encrypted on your PC, kept on file.securescreenshot.com, and deleted when your chosen time is up.", (Control?)null))
             .Add(new SettingRow(theme, "Settings file", AppSettings.Directory, openSettings)));
         return page;
+    }
+
+    /// <summary>
+    /// Experiments that are off until turned on here. Screen recording (Recording/RecordingPlugin.cs): its options only
+    /// show once it's on, and it adds nothing to the tray menu or the hotkeys before that.
+    /// </summary>
+    void BuildExperimental(Action<Control> add)
+    {
+        add(Section("Experimental"));
+        var hotkey = new HotkeyBox(theme) { Hotkey = Settings.HotkeyRecord };
+        hotkey.HotkeyChanged += (_, _) => { Settings.HotkeyRecord = hotkey.Hotkey; Changed(); };
+        int[] rates = { 10, 15, 30 };
+        var fps = new Segmented(theme, 64, "10", "15", "30") { SelectedIndex = Math.Max(0, Array.IndexOf(rates, Settings.RecordFps)) };
+        fps.SelectedChanged += (_, _) => { Settings.RecordFps = rates[fps.SelectedIndex]; Changed(); };
+        var options = new Card(theme)
+            .Add(new SettingRow(theme, "Record shortcut", "Pick what to record, then press it again to stop.", hotkey))
+            .Add(new SettingRow(theme, "Hide personal info in recordings",
+                "Names, emails, phone and card numbers, and your Keywords to hide.",
+                Toggle(Settings.RecordHidePersonalInfo, v => Settings.RecordHidePersonalInfo = v)))
+            .Add(new SettingRow(theme, "Blur faces in recordings", $"Covers every face with {Core.ShieldBlur.Credit}.",
+                Toggle(Settings.RecordBlurFaces, v => Settings.RecordBlurFaces = v)))
+            .Add(new SettingRow(theme, "Frames per second", "Fewer are lighter on your PC.", fps));
+        var note = Note("A test version. Recordings are MP4 files in your screenshots folder, made and blurred on this PC: nothing is " +
+            "uploaded. Personal info is checked a few times a second, and anything that changed since is blurred until it has been checked, " +
+            "so moving content looks blurry. Saving takes a moment after you stop.");
+        note.Height = 88;
+        options.Visible = note.Visible = Settings.ExperimentalRecording;
+        add(new Card(theme)
+            .Add(new SettingRow(theme, "Screen recording (test)",
+                "Records the screen to MP4 with the same privacy as screenshots. Off by default while it's being tested.",
+                Toggle(Settings.ExperimentalRecording, v =>
+                {
+                    Settings.ExperimentalRecording = v;
+                    options.Visible = note.Visible = v;
+                }))));
+        add(options);
+        add(note);
     }
 
     /// <summary>Lays out a stretching field followed by fixed-width buttons.</summary>

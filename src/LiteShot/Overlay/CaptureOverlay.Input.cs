@@ -211,6 +211,7 @@ internal sealed partial class CaptureOverlay
         dragMoved = false;
         if (closing) return;
         if (pickForScrolling && mode == DragMode.NewSelection && hasSel) { StartScrollCapture(); return; }
+        if (pickForRecording && mode == DragMode.NewSelection && hasSel) { StartRecordingPicked(wholeScreen: false); return; }
         UpdateHover(e.Location);
         UpdateView(frameDirty: true);
     }
@@ -455,6 +456,7 @@ internal sealed partial class CaptureOverlay
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
         if (closing) return true;
+        if (HandleRecordKey(keyData)) return true;
         if (findOpen)
         {
             if (HandleFindKey(keyData)) return true;

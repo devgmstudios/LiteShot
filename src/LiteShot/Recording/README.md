@@ -1,0 +1,131 @@
+# Screen recording (experimental plugin)
+
+A test version of screen recording for the Windows app. It records an area, a window or a whole screen to MP4 (H.264),
+with the same privacy as screenshots applied to every frame: names, emails, phone and card numbers, the Keywords to
+hide, and faces (Shield blur). Everything runs on the PC: Windows' own OCR, the YuNet face detector already in the app,
+and Windows' own H.264 encoder through Media Foundation. Nothing is uploaded, and nothing third-party is downloaded or
+bundled. Unblurred frames only ever exist in memory; the file only gets finished, blurred frames.
+
+It's off by default. Until it's turned on it adds no tray menu items, no hotkey and no UI.
+
+## Trying it
+
+1. Quit the copy of Secure Screenshot that's running (right-click the tray icon, then Exit). Both copies share one
+   "already running" lock, so the test copy can't start while the other one runs; it will say so if you try.
+2. Run the test copy, `SecureScreenshot-RecordingTest.exe` (built with `-p:TestBuild=true`, see below).
+3. Settings › General › Experimental › **Screen recording (test)**: turn it on. Its options appear below the switch:
+   - Record shortcut (Ctrl+Shift+PrtScn by default)
+   - Hide personal info in recordings (on), Blur faces in recordings (on)
+   - Frames per second: 10, 15 (default) or 30
+4. Press Ctrl+Shift+PrtScn, or use **Record screen…** in the tray menu. Drag an area or click a window and recording
+   starts; Enter (or Space) records the whole screen under the pointer. **Record full screen** in the tray menu skips
+   the picking.
+5. A small dark bar by the area shows the time, how many details are being hidden, and Stop. A thin red line marks the
+   area. Neither shows up in the video (or in screenshots). Drag the bar to move it.
+6. Stop with the bar, the shortcut again, or **Stop recording** in the tray menu. Saving takes a moment (the last frames
+   still have to be checked). The MP4 goes to the screenshots folder as `Recording_<date>_<time>.mp4`, and a
+   notification opens its folder.
+7. When you're done: Exit the test copy from its tray icon and start your usual copy again. It puts the "Start with
+   Windows" entry back to itself as it always does (the test copy never touches that entry, and never updates itself).
+
+The test copy uses the same settings file as the usual copy, so your Keywords to hide carry over. The usual copy
+ignores the new recording settings, and drops them the next time it saves its settings.
+
+## How it works
+
+Running OCR and the face detector on every frame is far too slow (a scan of a 1080p frame takes a few hundred ms), so:
+
+- **Capture** (`ScreenFrameSource`): GDI BitBlt of the area, like screenshots, at the chosen frame rate, without the
+  pointer. Each frame is cut into 16 px tiles, each with a 64-bit hash.
+- **Keyframes** (`ScreenRecorder`): whenever the detectors are free, the newest frame is scanned with the same code as
+  screenshots (`PersonalInfo.ScanAsync`: OCR, the personal-info rules, the Keywords, `FaceFinder`). Scans run back to
+  back while the screen changes; a frame identical to the last keyframe reuses its findings instead (a still screen
+  costs almost nothing).
+- **Judging each frame** (`VideoPrivacy`): a frame is held back until the keyframes 1.5 s after it have been scanned,
+  then:
+  - whatever the keyframes either side of it found is blurred;
+  - text found in keyframes from 1 s before to 1.5 s after it is blurred whatever the frame shows there, so an email
+    being typed is hidden before it's long enough to be recognised;
+  - anything found earlier or later stays blurred for as long as the tiles under it are unchanged ("sticky"), which
+    rides out OCR missing a word now and then;
+  - a tile counts as checked only if it's unchanged from one of the two keyframes around the frame, and so are the
+    tiles around it (2 tiles) and every OCR line it belongs to (widened by two line heights each side: whether
+    something is a card number depends on its neighbours);
+  - everything else is something no detector has seen, and gets a heavy blur (20 px blocks). When more than 55% of the
+    frame is like that (scrolling, switching windows), the whole frame is blurred.
+- **Blur** (`FrameRedactor`): text gets the screenshot blur, faces the Shield blur made once from the keyframe that
+  found them (a face that hasn't changed keeps the same blur, so there aren't many different random blurs of one face
+  to average), unchecked areas the heavy blur. The pointer is drawn on top afterwards.
+- **Encoding** (`Mp4Writer`): Media Foundation's sink writer, H.264 High profile, about 0.2 bit per pixel per frame;
+  a hardware encoder if Windows offers one, otherwise Microsoft's software encoder. Areas bigger than 3840 × 2160 are
+  scaled down to fit.
+- **The bar and border** (`RecordingBar`) are left out of all captures with `WDA_EXCLUDEFROMCAPTURE` and never take
+  the focus.
+
+### Trade-offs
+
+- **Blur too much rather than too little.** Anything that changed since the last check is blurred until a check has
+  seen it: typing, hover effects, a ticking clock, a playing video and scrolling all look blurry while they move, and
+  scrolling usually blurs the whole frame for a moment. A still screen is sharp again after one check (well under a
+  second for a 1080p screen on a typical PC).
+- **Delay and memory.** Frames wait about 1.5 s plus a scan before they're blurred and encoded, so they're held in
+  memory: about 250 MB for a 1080p screen at 15 fps. There's a 640 MB cap; past it, frames are written early with only
+  what's known so far (still blurred the strict way, just without the head start on half-typed text), and on very
+  large screens some frames are skipped.
+- **CPU.** While the screen keeps changing, OCR and face detection run back to back on one core. 30 fps mostly costs
+  encoding and memory, not more scanning.
+- **Same detection as screenshots, no better.** What a screenshot of a frame wouldn't hide, the video won't either
+  (for example a card number OCR misreads). Text typed more slowly than 1.5 s ahead of being recognisable shows its
+  first letters before then. A Shield-blurred face keeps its outline and colours, as in screenshots.
+- **Context the checks can't see.** A tile is trusted when it matches a keyframe and nothing near it or in its line
+  changed. A large face pieced together from two different moments (say, a window dragged across it) could in
+  principle slip past both keyframes.
+
+## Still rough
+
+- Window recording records the window's rectangle at the moment it was picked: if the window moves, or something covers
+  it, the recording shows what's on screen there.
+- No audio, no pause, no GIF. The pointer is always drawn.
+- No countdown: recording starts a quarter of a second after the area is picked.
+- On Windows older than 10 version 2004 the bar can't be left out of captures; it's placed outside the area when there's
+  room, but over a full screen it would be in the video.
+- A locked screen or a UAC prompt records black frames.
+- Very long recordings haven't been tried; nothing limits the length but disk space.
+- No progress while saving beyond "Saving…" on the bar.
+
+## Code
+
+`Recording/` holds the whole plugin. Outside it: `AppSettings` (5 settings), `TrayApp` (menu items, hotkey, tooltip,
+"busy" for updates, stop on exit), `CaptureOverlay.Record.cs` plus two lines in `CaptureOverlay.Input.cs` (picking),
+`SettingsForm.BuildExperimental`, and `PersonalInfo.ScanAsync` (the existing scan, also returning the OCR lines and any
+face-detection error; `FindAsync` is unchanged for screenshots).
+
+`-p:TestBuild=true` (the `TEST_BUILD` constant) makes a copy for trying things: it never writes the "Start with
+Windows" entry, never checks for or installs updates (so it isn't counted as a copy in use either), says "test copy" in
+the tray tooltip, and refuses to start while another copy runs. The test copy was published with:
+
+    dotnet publish src\LiteShot\LiteShot.csproj -c Release -o <folder> -p:TestBuild=true -p:SelfContained=true
+        -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none
+
+## Checks
+
+`tests/LiteShot.Harness`:
+
+- `--recording` (also in the full run): the frame-judging rules on their own; Settings with the experiment off and on;
+  then a 4.4 s synthetic clip (800 × 480, a made-up name, email, a test card number that passes the Luhn check, a
+  keyword, an email typed mid-clip, a scroll, a moving box, and an AI-generated face from `Faces/site`) recorded
+  through the real recorder, decoded again with Media Foundation and checked frame by frame: OCR reads none of the
+  details, each one's area keeps at most a small share of its detail, a still face keeps the same blur, and ordinary
+  text is readable once the screen is still. Writes `41-recording.mp4` and `42-recording-frames.png` (frames next to
+  what was on screen).
+- `--live-recording`: the same scene in a real window, recorded through GDI, with a magenta window that's left out of
+  captures placed inside the area; checks no magenta reaches the video. Shows windows on screen for a few seconds and
+  needs an unlocked screen.
+
+## A Mac version would need
+
+The Mac app already has the pieces for single images (ScreenCaptureKit, Vision OCR and face detection,
+`LiteShotCore/PersonalInfo.swift`). Recording would need: an `SCStream` for continuous frames (it can exclude the app's
+own bar window directly), the keyframe and tile logic above ported to Swift in `LiteShotCore`, `AVAssetWriter` with an
+H.264 input and a pixel-buffer adaptor, a Swift port of the Shield blur (the Mac app doesn't have it yet) and the bar. Screen Recording permission
+is already required for screenshots. It's a port of a few hundred lines plus testing on CI, not a small change.
