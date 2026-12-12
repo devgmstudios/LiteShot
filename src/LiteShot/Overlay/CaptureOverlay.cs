@@ -506,7 +506,7 @@ internal sealed partial class CaptureOverlay : Form
         actions.Layout(new PointF(MathF.Round(hx), MathF.Round(hy)), S);
         tools.Anchor = actions.Anchor = sel;
         if (TextBarVisible) LayoutTextBar();
-        if (aiMode != null) LayoutAiPrompt();
+        if (aiPromptOpen) LayoutAiPrompt();
         if (findOpen) LayoutFind();
         foreach (var g in Bars.SelectMany(b => b.Groups)) g.Tone = glass.ToneAt(g.Bounds, sel);
         if (paletteOpen) LayoutPalette();

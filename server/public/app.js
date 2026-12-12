@@ -1,4 +1,4 @@
-// LiteShot site: release details from the signed manifest, the hero, reveals, the demos and the link countdown.
+// Secure Screenshot site: release details from the signed manifest, the hero, reveals, the demos and the link countdown.
 
 (async function release() {
   try {

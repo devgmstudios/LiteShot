@@ -23,10 +23,10 @@ internal sealed partial class CaptureOverlay
             if (onFindButton) return;
         }
 
-        if (aiMode != null)
+        if (aiPromptOpen)
         {
             if (AiOpen && aiRect.Contains(p)) { AiClick(p); return; }
-            bool onAiButton = (aiMode == AiKind.Edit ? aiEditButton : aiVideoButton).Bounds.Contains(p);
+            bool onAiButton = aiEditButton.Bounds.Contains(p);
             CloseAiPrompt();
             if (onAiButton) return;
         }
@@ -276,7 +276,7 @@ internal sealed partial class CaptureOverlay
     void RightClick()
     {
         if (findOpen) { CloseFind(); return; }
-        if (aiMode != null) { CloseAiPrompt(); return; }
+        if (aiPromptOpen) { CloseAiPrompt(); return; }
         if (paletteOpen) { ClosePalette(); return; }
         if (editing != null) { CommitText(); return; }
         if (drag != DragMode.None) { CancelDrag(); return; }
@@ -460,7 +460,7 @@ internal sealed partial class CaptureOverlay
             if (HandleFindKey(keyData)) return true;
             if (findBox is { Focused: true }) return false;   // typing goes to the find box
         }
-        if (aiMode != null)
+        if (aiPromptOpen)
         {
             if (HandleAiKey(keyData)) return true;
             if (aiBox is { Focused: true }) return false;   // typing goes to the prompt box

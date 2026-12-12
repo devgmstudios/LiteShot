@@ -198,7 +198,7 @@ enum SelfTest {
                 check(viewer.window.isVisible, "zoom: clicking the screenshot opens it big")
                 if let content = viewer.window.contentView { save(content, folder.appendingPathComponent("mac-8-ask-ai-zoom.png")) }
                 viewer.window.close()
-                let run = AIRun(kind: .edit, image: report, scale: scale)
+                let run = AIRun(image: report, scale: scale)
                 run.prompt = "Remove the background"
                 snapshot(AIRunView(run: run), size: CGSize(width: 620, height: 640), to: folder.appendingPathComponent("mac-9-edit-with-ai.png"))
             }

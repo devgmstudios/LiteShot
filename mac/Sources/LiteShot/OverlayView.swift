@@ -124,8 +124,7 @@ final class OverlayView: NSView {
              b("Search similar images", "Search", "⌘K", ["magnifyingglass"]) { [unowned self] in self.upload(.search) },
              b("Print", "Print", "⌘P", ["printer"]) { [unowned self] in self.printImage() }],
             [b("Ask AI about it", "Ask AI", "⇧⌘A", ["bubble.left.and.text.bubble.right", "bubble.left"]) { [unowned self] in self.askAI() },
-             b("Edit with AI", "AI edit", nil, ["sparkles"]) { [unowned self] in self.runAI(.edit) },
-             b("Make a video", "Video", nil, ["video"]) { [unowned self] in self.runAI(.video) }],
+             b("Edit with AI", "AI edit", nil, ["sparkles"]) { [unowned self] in self.runAI() }],
             [b("Copy", "Copy", "⌘C", ["doc.on.doc"]) { [unowned self] in self.copyToClipboard() },
              b("Save", "Save", "⌘S", ["square.and.arrow.down"]) { [unowned self] in self.save() }],
             [b("Close", "Close", "Esc", ["xmark"]) { [unowned self] in self.close() }],
@@ -1005,12 +1004,12 @@ final class OverlayView: NSView {
         AskAIChat.open(img)
     }
 
-    /// Edit with AI or Make a video, in their own window.
-    func runAI(_ kind: AIRun.Kind) {
+    /// Edit with AI, in its own window.
+    func runAI() {
         guard let img = renderResult() else { return }
         let s = scale
         close()
-        AIRun.open(kind, image: img, scale: s)
+        AIRun.open(image: img, scale: s)
     }
 
     /// Scrolling capture over the selection: the overlay goes away and the page under it is scrolled and stitched.

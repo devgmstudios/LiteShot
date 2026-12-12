@@ -2,42 +2,41 @@ using System.Drawing.Drawing2D;
 
 namespace LiteShot.Overlay;
 
-/// <summary>The "Edit with AI" / "Make a video" prompt popover.</summary>
+/// <summary>The "Edit with AI" prompt popover.</summary>
 internal sealed partial class CaptureOverlay
 {
-    const int AiGo = 100, AiDuration = 200;
+    const int AiGo = 100;
 
     // Settings can't open over the capture screen, so without a key the popover only explains where to go.
     const string AiNoKeyMessage =
         "Add your SyncNode API key to use AI. Press Esc to leave the screenshot, then right-click the Secure Screenshot icon " +
         "in the system tray and open Settings › Cloud & AI.";
 
-    ToolButton aiEditButton = null!, aiVideoButton = null!;
-    AiKind? aiMode;
+    ToolButton aiEditButton = null!;
+    bool aiPromptOpen;
     TextBox? aiBox;
     Font? aiFont;
     RectangleF aiRect, aiFieldRect, aiGoRect, aiMessageRect;
     readonly List<(RectangleF Rect, string Text)> aiChips = new();
-    readonly List<(RectangleF Rect, int Seconds)> aiDurations = new();
     int aiHover = -1;
 
-    bool AiOpen => aiMode != null && ChromeVisible;
+    bool AiOpen => aiPromptOpen && ChromeVisible;
 
-    void OpenAiPrompt(AiKind kind)
+    void OpenAiPrompt()
     {
-        if (aiMode == kind) { CloseAiPrompt(); return; }
+        if (aiPromptOpen) { CloseAiPrompt(); return; }
         CommitText();
         ClosePalette();
         CloseFind();
         HideTooltip();
-        aiMode = kind;
+        aiPromptOpen = true;
         aiHover = -1;
         aiLayoutKey = "";
         if (AiService.HasKey)
         {
             aiBox ??= CreateAiBox();
             aiBox.Text = "";
-            Native.SetCueBanner(aiBox, kind == AiKind.Edit ? "Describe the change, e.g. “remove the background”" : "Describe the motion (optional)");
+            Native.SetCueBanner(aiBox, "Describe the change, e.g. “remove the background”");
             aiBox.Visible = true;
         }
         else if (aiBox != null) aiBox.Visible = false;
@@ -55,8 +54,8 @@ internal sealed partial class CaptureOverlay
 
     void CloseAiPrompt()
     {
-        if (aiMode == null) return;
-        aiMode = null;
+        if (!aiPromptOpen) return;
+        aiPromptOpen = false;
         if (aiBox != null) aiBox.Visible = false;
         InvalidateRect(aiRect, Px(18));
         Focus();
@@ -67,9 +66,9 @@ internal sealed partial class CaptureOverlay
 
     void LayoutAiPrompt()
     {
-        if (aiMode is not AiKind kind) return;
+        if (!aiPromptOpen) return;
         // Layout runs on every repaint; only redo it (and touch the text box) when something moved.
-        string key = $"{sel}|{S}|{kind}|{AiService.HasKey}|{actions.Bounds}";
+        string key = $"{sel}|{S}|{AiService.HasKey}|{actions.Bounds}";
         if (key == aiLayoutKey) return;
         aiLayoutKey = key;
         var mon = MonitorAt(Center(sel));
@@ -80,7 +79,7 @@ internal sealed partial class CaptureOverlay
         // Measure chips into rows first; the popover height depends on them.
         var chips = new List<(SizeF Size, string Text)>();
         if (hasKey)
-            foreach (var text in AiService.Suggestions(kind).Take(6))
+            foreach (var text in AiService.Suggestions().Take(6))
             {
                 var ts = Ui.Measure(text, smallFont);
                 chips.Add((new SizeF(Math.Min(inner, ts.Width + 26 * S), chipH), text));
@@ -98,10 +97,9 @@ internal sealed partial class CaptureOverlay
             ? pad + titleH + rowGap + fieldH + rowGap + rows * chipH + Math.Max(0, rows - 1) * gap + (rows > 0 ? rowGap : 0) + goH + pad
             : pad + titleH + rowGap + messageH + pad;
 
-        var anchorButton = kind == AiKind.Edit ? aiEditButton : aiVideoButton;
         var bar = actions.Bounds;
         bool below = bar.Top >= sel.Bottom - 1;
-        float x = anchorButton.Bounds.Left + anchorButton.Bounds.Width / 2 - w / 2;
+        float x = aiEditButton.Bounds.Left + aiEditButton.Bounds.Width / 2 - w / 2;
         float y = below ? bar.Bottom + 12 * S : bar.Top - 12 * S - h;
         if (y + h > mon.Bottom - 4) y = bar.Top - 12 * S - h;
         if (y < mon.Top + 4) y = bar.Bottom + 12 * S;
@@ -111,7 +109,6 @@ internal sealed partial class CaptureOverlay
 
         float cy = aiRect.Y + pad + titleH + rowGap;
         aiChips.Clear();
-        aiDurations.Clear();
         if (hasKey)
         {
             aiFieldRect = new RectangleF(aiRect.X + pad, cy, inner, fieldH);
@@ -130,16 +127,6 @@ internal sealed partial class CaptureOverlay
                 cx += c.Size.Width + gap;
             }
             if (rows > 0) cy += rows * chipH + (rows - 1) * gap + rowGap;
-            if (kind == AiKind.Video && AiService.ModelFor(AiKind.Video).SupportsDuration)
-            {
-                float dx = aiRect.X + pad;
-                foreach (int seconds in new[] { 5, 10 })
-                {
-                    float dw = Ui.Measure($"{seconds} s", smallFont).Width + 26 * S;
-                    aiDurations.Add((new RectangleF(dx, cy + (goH - chipH) / 2, dw, chipH), seconds));
-                    dx += dw + gap;
-                }
-            }
             if (aiBox != null)
             {
                 // Never dispose aiBox.Font itself: until set, it is WinForms' shared default font.
@@ -161,8 +148,7 @@ internal sealed partial class CaptureOverlay
             aiMessageRect = new RectangleF(aiRect.X + pad, cy, inner, messageH);
             return;
         }
-        string label = kind == AiKind.Edit ? "Generate" : "Make video";
-        float gw = Ui.Measure(label, labelFont).Width + 40 * S;
+        float gw = Ui.Measure("Generate", labelFont).Width + 40 * S;
         aiGoRect = new RectangleF(aiRect.Right - pad - gw, cy, gw, goH);
     }
 
@@ -179,7 +165,6 @@ internal sealed partial class CaptureOverlay
     {
         if (AiService.HasKey && aiGoRect.Contains(p)) return AiGo;
         for (int i = 0; i < aiChips.Count; i++) if (aiChips[i].Rect.Contains(p)) return i;
-        for (int i = 0; i < aiDurations.Count; i++) if (aiDurations[i].Rect.Contains(p)) return AiDuration + i;
         return -1;
     }
 
@@ -187,12 +172,6 @@ internal sealed partial class CaptureOverlay
     {
         int hit = AiHit(p);
         if (hit == AiGo) SubmitAi();
-        else if (hit >= AiDuration)
-        {
-            AppSettings.Current.AiVideoDuration = aiDurations[hit - AiDuration].Seconds;
-            AppSettings.Current.Save();
-            InvalidateRect(aiRect, 2);
-        }
         else if (hit >= 0 && aiBox != null)
         {
             aiBox.Text = aiChips[hit].Text;
@@ -204,19 +183,18 @@ internal sealed partial class CaptureOverlay
 
     void SubmitAi()
     {
-        if (aiMode is not AiKind kind || closing || !AiService.HasKey) return;
+        if (!aiPromptOpen || closing || !AiService.HasKey) return;
         string prompt = aiBox?.Text.Trim() ?? "";
-        if (kind == AiKind.Edit && prompt.Length == 0)
+        if (prompt.Length == 0)
         {
             ShowFlash("Describe the change you want first");
             aiBox?.Focus();
             return;
         }
-        if (prompt.Length > 0) AiService.RememberPrompt(kind, prompt);
-        if (prompt.Length == 0) prompt = AiService.DefaultVideoPrompt;
+        AiService.RememberPrompt(prompt);
         var img = RenderResult();
         Finish();
-        host.RunAi(img, kind, prompt);
+        host.RunAi(img, prompt);
     }
 
     bool HandleAiKey(Keys k)
@@ -232,17 +210,17 @@ internal sealed partial class CaptureOverlay
 
     void DrawAiPrompt(Graphics g)
     {
-        if (aiMode is not AiKind kind) return;
+        if (!aiPromptOpen) return;
         var tone = glass.ToneAt(aiRect, sel);
         glass.Draw(g, aiRect, 22 * S, sel, tone, S);
         float pad = 16 * S;
 
         float icon = 20 * S;
-        Icons.Draw(g, new RectangleF(aiRect.X + pad, aiRect.Y + pad + 1 * S, icon, icon), tone.Glyph, kind == AiKind.Edit ? Icons.Sparkles : Icons.Video);
-        string title = kind == AiKind.Edit ? "Edit with AI" : "Make a video";
+        Icons.Draw(g, new RectangleF(aiRect.X + pad, aiRect.Y + pad + 1 * S, icon, icon), tone.Glyph, Icons.Sparkles);
+        const string title = "Edit with AI";
         var ts = Ui.Measure(title, labelFont);
         Ui.DrawText(g, title, labelFont, tone.Glyph, new PointF(aiRect.X + pad + icon + 8 * S, aiRect.Y + pad + (22 * S - ts.Height) / 2));
-        string model = $"{AiService.ModelFor(kind).Label} · SyncNode";
+        string model = $"{AiService.Model.Label} · SyncNode";
         var ms = Ui.Measure(model, smallFont);
         Ui.DrawText(g, model, smallFont, tone.Secondary, new PointF(aiRect.Right - pad - ms.Width, aiRect.Y + pad + (22 * S - ms.Height) / 2));
 
@@ -276,24 +254,10 @@ internal sealed partial class CaptureOverlay
             }
         }
 
-        int duration = AppSettings.Current.AiVideoDuration >= 10 ? 10 : 5;
-        for (int i = 0; i < aiDurations.Count; i++)
-        {
-            var (r, seconds) = aiDurations[i];
-            bool on = seconds == duration;
-            using var path = Ui.RoundRect(r, r.Height / 2);
-            using (var fill = new SolidBrush(on ? Ui.WithAlpha(tone.Glyph, 60) : aiHover == AiDuration + i ? Ui.WithAlpha(tone.Glyph, 30) : tone.Hover))
-                g.FillPath(fill, path);
-            Ui.DrawTextCentered(g, $"{seconds} s", smallFont, tone.Glyph, r);
-        }
-        if (aiDurations.Count == 0 && AiService.HasKey)
-        {
-            string hint = "Enter to start · Esc to cancel";
-            var hs = Ui.Measure(hint, smallFont);
-            Ui.DrawText(g, hint, smallFont, tone.Secondary, new PointF(aiRect.X + pad, aiGoRect.Y + (aiGoRect.Height - hs.Height) / 2));
-        }
+        const string hint = "Enter to start · Esc to cancel";
+        var hs = Ui.Measure(hint, smallFont);
+        Ui.DrawText(g, hint, smallFont, tone.Secondary, new PointF(aiRect.X + pad, aiGoRect.Y + (aiGoRect.Height - hs.Height) / 2));
 
-        string label = kind == AiKind.Edit ? "Generate" : "Make video";
         using (var go = Ui.RoundRect(aiGoRect, aiGoRect.Height / 2))
         {
             var accent = SystemTheme.HighContrast ? SystemColors.Highlight : SystemTheme.Accent;
@@ -301,6 +265,6 @@ internal sealed partial class CaptureOverlay
             g.FillPath(fill, go);
             if (!SystemTheme.HighContrast) GlassMaterial.DrawRim(g, aiGoRect, aiGoRect.Height / 2, S, 0.6f);
         }
-        Ui.DrawTextCentered(g, label, labelFont, SystemTheme.HighContrast ? SystemColors.HighlightText : Color.White, aiGoRect);
+        Ui.DrawTextCentered(g, "Generate", labelFont, SystemTheme.HighContrast ? SystemColors.HighlightText : Color.White, aiGoRect);
     }
 }

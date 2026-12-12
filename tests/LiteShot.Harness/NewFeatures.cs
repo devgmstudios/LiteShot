@@ -94,16 +94,12 @@ internal static class NewFeatures
         AppSettings.Current.SyncNodeKey = null;
         var aiButton = Get<ToolButton>(o, "aiEditButton");
         Click(o, Point.Round(Center(aiButton.Bounds)));
-        check(Get<AiKind?>(o, "aiMode") == AiKind.Edit, "Edit with AI opens its popover");
+        check(Get<bool>(o, "aiPromptOpen"), "Edit with AI opens its popover");
         Snap(o, Path.Combine(outDir, "13-ai-no-key.png"), Rectangle.Inflate(Rectangle.Round(Get<RectangleF>(o, "aiRect")), 60, 60));
         Key(o, Keys.Escape);
 
         // With a key: prompt box, suggestions and the Generate button. (A placeholder key; nothing is sent.)
         AiService.ApiKey = "sn_test_placeholder";
-        var videoButton = Get<ToolButton>(o, "aiVideoButton");
-        Click(o, Point.Round(Center(videoButton.Bounds)));
-        Snap(o, Path.Combine(outDir, "14-ai-video-prompt.png"), Rectangle.Inflate(Rectangle.Union(Rectangle.Round(Get<RectangleF>(o, "aiRect")), sel), 40, 40));
-        Key(o, Keys.Escape);
         Click(o, Point.Round(Center(aiButton.Bounds)));
         var chips = Get<List<(RectangleF Rect, string Text)>>(o, "aiChips");
         check(chips.Count > 0, $"suggestion chips shown ({chips.Count})");
@@ -141,7 +137,7 @@ internal static class NewFeatures
             bmp.Save(Path.Combine(outDir, "16-ai-result.png"), ImageFormat.Png);
             result.Close();
         }
-        using (var card = new AiProgressForm("Making a video", "Seedance 1 Lite", new CancellationTokenSource()))
+        using (var card = new AiProgressForm("Editing with AI", "FLUX Kontext Pro", new CancellationTokenSource()))
         {
             card.SetStatus("Generating…");
             card.CreateControl();

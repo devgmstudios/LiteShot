@@ -48,11 +48,11 @@
     <section class="wrap downloads">
       <article class="glass dl-card" data-file="msi">
         <div class="dl-head">
-          <div><h2>Installer <span class="tag-rec">Recommended</span></h2><p>Adds Secure Screenshot to Start, runs it with Windows and keeps it up to date. No administrator rights needed. Version 1.1.10 still installs under the old name, LiteShot; the next update renames it.</p></div>
+          <div><h2>Installer <span class="tag-rec">Recommended</span></h2><p>Adds Secure Screenshot to Start, runs it with Windows and keeps it up to date. No administrator rights needed.</p></div>
         </div>
         <a class="btn btn-primary" href="/download/installer"><svg class="icon"><use href="/icons.svg#i-download"/></svg><span data-dl-label>Download installer (.msi)</span></a>
         <dl class="dl-facts">
-          <div><dt>File</dt><dd data-name>LiteShot-Setup.msi</dd></div>
+          <div><dt>File</dt><dd data-name>SecureScreenshot-Setup.msi</dd></div>
           <div><dt>Size</dt><dd data-size>—</dd></div>
           <div class="wide"><dt>SHA-256</dt><dd><code data-sha>loading…</code></dd></div>
         </dl>
@@ -100,7 +100,7 @@
       <div class="glass verify-card">
         <h2>Check a download yourself</h2>
         <p>In PowerShell, compare the result with the SHA-256 above:</p>
-        <pre><code>Get-FileHash .\LiteShot-Setup-<span data-version-only>1.1.2</span>.msi</code></pre>
+        <pre><code>Get-FileHash .\SecureScreenshot-Setup-<span data-version-only>1.2.0</span>.msi</code></pre>
         <h3>Windows says "unknown publisher"?</h3>
         <p>Secure Screenshot isn't code-signed with a certificate yet, so SmartScreen may warn the first time. Choose <b>More info › Run anyway</b>, or check the file on VirusTotal first.</p>
         <p>On a Mac, in Terminal: <code>shasum -a 256 LiteShot-mac-<span data-mac-version>0.1.0</span>.zip</code></p>

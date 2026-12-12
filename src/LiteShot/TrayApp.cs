@@ -387,44 +387,34 @@ internal sealed class TrayApp : ApplicationContext
         finally { uploadsInFlight--; }
     }
 
-    /// <summary>Runs an AI edit or video in the background with a progress card, then shows the result.</summary>
-    public async void RunAi(Bitmap image, AiKind kind, string prompt)
+    /// <summary>Runs an AI edit in the background with a progress card, then shows the result.</summary>
+    public async void RunAi(Bitmap image, string prompt)
     {
         if (!AiService.HasKey)
         {
             image.Dispose();
-            Notify("Connect SyncNode first", "Add your SyncNode API key to use AI editing and video.", force: true);
+            Notify("Connect SyncNode first", "Add your SyncNode API key to use AI editing.", force: true);
             ShowSettings(SettingsForm.CloudPage);
             return;
         }
         var cts = new CancellationTokenSource();
-        var model = AiService.ModelFor(kind);
-        var card = new AiProgressForm(kind == AiKind.Edit ? "Editing with AI" : "Making a video", model.Label, cts);
+        var model = AiService.Model;
+        var card = new AiProgressForm("Editing with AI", model.Label, cts);
         card.Show();
         var progress = new Progress<string>(s => { if (!card.IsDisposed) card.SetStatus(s); });
         bool handedOver = false;
         try
         {
-            if (kind == AiKind.Edit)
-            {
-                var result = await AiService.EditAsync(image, prompt, progress, cts.Token);
-                var form = new AiResultForm(this, image, result, prompt);
-                handedOver = true;
-                form.Show();
-                form.Activate();
-            }
-            else
-            {
-                string path = await AiService.VideoAsync(image, prompt, progress, cts.Token);
-                try { Clipboard.SetFileDropList(new System.Collections.Specialized.StringCollection { path }); } catch { }
-                ImageOutput.OpenUrl(path);
-                Notify("Video ready", $"{Path.GetFileName(path)} is saved and copied — paste it anywhere. Click to show it in the folder.", () => ImageOutput.RevealInExplorer(path), force: true);
-            }
+            var result = await AiService.EditAsync(image, prompt, progress, cts.Token);
+            var form = new AiResultForm(this, image, result, prompt);
+            handedOver = true;
+            form.Show();
+            form.Activate();
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            Notify(kind == AiKind.Edit ? "AI edit failed" : "Video failed", AiService.Friendly(ex), error: true);
+            Notify("AI edit failed", AiService.Friendly(ex), error: true);
         }
         finally
         {

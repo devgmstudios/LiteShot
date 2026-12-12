@@ -55,8 +55,7 @@ internal sealed partial class CaptureOverlay
                 B("Search similar images", "Ctrl+K", Icons.Search, () => DoUpload(UploadKind.Search, null), "Search"),
                 B("Print", "Ctrl+P", Icons.Print, DoPrint))
             .Group(
-                aiEditButton = B("Edit with AI", "SyncNode", Icons.Sparkles, () => OpenAiPrompt(AiKind.Edit), "AI edit"),
-                aiVideoButton = B("Make a video", "SyncNode", Icons.Video, () => OpenAiPrompt(AiKind.Video), "Video"),
+                aiEditButton = B("Edit with AI", "SyncNode", Icons.Sparkles, OpenAiPrompt, "AI edit"),
                 B("Ask AI about it", "Ctrl+Shift+A", Icons.AskAi, AskAi, "Ask AI"))
             .Group(
                 B("Pin to screen", "Ctrl+T", Icons.Pin, DoPin, "Pin"),

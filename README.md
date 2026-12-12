@@ -6,7 +6,7 @@ Formerly **LiteShot**. Some internal names (the projects, `LiteShot.exe`, the se
 
 Website: [securescreenshot.com](https://securescreenshot.com) · Encrypted uploads: [file.securescreenshot.com](https://file.securescreenshot.com), run by [fortefile](https://fortefile.com)
 
-Press **PrtScn**, drag over an area (or click a window), annotate, then copy, save, upload, pin, pull out the text, edit it with AI or turn it into a video.
+Press **PrtScn**, drag over an area (or click a window), annotate, then copy, save, upload, pin, pull out the text, or edit it with AI.
 
 ## Build and install
 
@@ -47,7 +47,6 @@ Neither is code-signed yet, so Windows SmartScreen will warn that the publisher 
 | Text styling | A style bar above the text: 10 built-in fonts (6 bundled, open-licensed), every installed font, or add your own .ttf/.otf; size −/+ or pick from a list; bold, italic; left, center, right; plain, outline, label or shadow; drag the frame to move it |
 | Edit with AI | Describe a change ("remove the background") and get the edited screenshot back in a window where you can compare, refine, and keep every version. Uses FLUX Kontext Pro, Nano Banana or any Replicate model, through your SyncNode key |
 | Ask AI | **Ctrl+Shift+A** opens a chat about the screenshot: ask what's in it, have it summarized, translated or explained, and keep asking follow-ups. Through your SyncNode key and OpenRouter, with the model chosen under **Settings › Cloud & AI** (Claude Sonnet 5.5 by default; any OpenRouter model that reads images) |
-| Make a video | Turns the screenshot into a 5 or 10 second clip (Seedance, Kling, Wan or any Replicate model). It's saved to your folder and copied, ready to paste |
 | HiDPI and multi-monitor | Pixel-exact on every monitor, with the controls scaled to each monitor's DPI |
 | Keyboard | Every tool and action has a shortcut (see below) |
 

@@ -46,13 +46,6 @@ enum Settings {
         return AICatalog.editModels.first { $0.id == id } ?? AICatalog.editModels[0]
     }
 
-    static var aiVideoModel: AIModel {
-        let id = defaults.string(forKey: "AiVideoModel")
-        return AICatalog.videoModels.first { $0.id == id } ?? AICatalog.videoModels[0]
-    }
-
-    static var aiVideoDuration: Int { defaults.integer(forKey: "AiVideoDuration") >= 10 ? 10 : 5 }
-
     static var keywords: [String] {
         get { defaults.stringArray(forKey: "Keywords") ?? [] }
         set { defaults.set(newValue, forKey: "Keywords") }

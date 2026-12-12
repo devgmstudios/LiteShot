@@ -350,7 +350,7 @@ internal sealed class SettingsForm : Form
                 "Uploads are encrypted on your PC first, then go to file.securescreenshot.com. Delete one sooner from Recent uploads in the tray menu.", lifetime, wide: true)));
 
         // SyncNode key: stored encrypted for this Windows user; Check shows the balance.
-        string keyHelp = "No key saved. Get one at syncnode.ai/api_keys, and save your Replicate token (edits, videos) and OpenRouter key (Ask AI) there too.";
+        string keyHelp = "No key saved. Get one at syncnode.ai/api_keys, and save your Replicate token (edits) and OpenRouter key (Ask AI) there too.";
         string Saved() => $"✓ Saved, ending in {AiService.KeyHint} · encrypted for your Windows account. Check shows your balance.";
         string keyStatus = AiService.HasKey ? Saved() : keyHelp;
         SettingRow? keyRow = null;
@@ -459,21 +459,7 @@ internal sealed class SettingsForm : Form
             .Add(new SettingRow(theme, "Custom Replicate model", "Used when Custom is chosen: the model, and the name of its image input.",
                 CustomRow(() => Settings.AiEditCustomModel, v => Settings.AiEditCustomModel = v, () => Settings.AiEditCustomField, v => Settings.AiEditCustomField = v), wide: true)));
 
-        string[] videoKeys = AiService.VideoModels.Select(m => m.Key).Append("custom").ToArray();
-        var videoModel = new Segmented(theme, 130, AiService.VideoModels.Select(m => m.Label).Append("Custom").ToArray())
-        {
-            SelectedIndex = Math.Max(0, Array.IndexOf(videoKeys, Settings.AiVideoModel)),
-        };
-        videoModel.SelectedChanged += (_, _) => { Settings.AiVideoModel = videoKeys[videoModel.SelectedIndex]; Changed(); };
-        var length = new Segmented(theme, 72, "5 s", "10 s") { SelectedIndex = Settings.AiVideoDuration >= 10 ? 1 : 0 };
-        length.SelectedChanged += (_, _) => { Settings.AiVideoDuration = length.SelectedIndex == 1 ? 10 : 5; Changed(); };
-        add(Section("Make a video"));
-        add(new Card(theme)
-            .Add(new SettingRow(theme, "Model", "Videos are saved to your screenshots folder and copied, ready to paste.", videoModel, wide: true))
-            .Add(new SettingRow(theme, "Length", "Seedance and Kling support 5 or 10 seconds.", length))
-            .Add(new SettingRow(theme, "Custom Replicate model", "Used when Custom is chosen: the model, and the name of its image input.",
-                CustomRow(() => Settings.AiVideoCustomModel, v => Settings.AiVideoCustomModel = v, () => Settings.AiVideoCustomField, v => Settings.AiVideoCustomField = v), wide: true)));
-        add(Note("Edits and videos cost $0.02 a run on SyncNode plus the model's price on your Replicate account; each Ask AI message costs $0.02 plus the model's price on your OpenRouter account. The screenshot is sent inside the request; it's never posted publicly."));
+        add(Note("Edits cost $0.02 a run on SyncNode plus the model's price on your Replicate account; each Ask AI message costs $0.02 plus the model's price on your OpenRouter account. The screenshot is sent inside the request; it's never posted publicly."));
         return page;
     }
 

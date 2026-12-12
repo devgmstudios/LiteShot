@@ -1,6 +1,6 @@
 import AppKit
 
-/// A chat model on OpenRouter that reads images, or a Replicate model for edits and videos.
+/// A chat model on OpenRouter that reads images, or a Replicate model for edits.
 public struct AIModel: Hashable, Identifiable {
     public let id: String
     public let label: String
@@ -8,17 +8,15 @@ public struct AIModel: Hashable, Identifiable {
     /// Replicate only: the name of the image input, whether it takes a list, and the model's extra settings.
     public let imageField: String
     public let imageAsArray: Bool
-    public let supportsDuration: Bool
     public let extras: [String: AnyHashable]
 
     public init(_ id: String, _ label: String, _ note: String = "", imageField: String = "image", imageAsArray: Bool = false,
-                supportsDuration: Bool = false, extras: [String: AnyHashable] = [:]) {
+                extras: [String: AnyHashable] = [:]) {
         self.id = id
         self.label = label
         self.note = note
         self.imageField = imageField
         self.imageAsArray = imageAsArray
-        self.supportsDuration = supportsDuration
         self.extras = extras
     }
 }
@@ -42,12 +40,6 @@ public enum AICatalog {
         AIModel("google/nano-banana", "Nano Banana", "Bigger changes", imageField: "image_input", imageAsArray: true, extras: ["output_format": "png"]),
     ]
 
-    public static let videoModels: [AIModel] = [
-        AIModel("bytedance/seedance-1-lite", "Seedance 1 Lite", imageField: "image", supportsDuration: true, extras: ["resolution": "720p"]),
-        AIModel("kwaivgi/kling-v2.1", "Kling 2.1", imageField: "start_image", supportsDuration: true, extras: ["mode": "standard"]),
-        AIModel("wan-video/wan-2.2-i2v-fast", "Wan 2.2 Fast", imageField: "image"),
-    ]
-
     public static let askSuggestions = [
         "What's in this screenshot?", "Summarize the text", "Explain this error and how to fix it", "Translate it to English",
         "Write a reply to this", "What should I do next?",
@@ -56,8 +48,6 @@ public enum AICatalog {
         "Remove the background", "Blur faces and names", "Turn it into a hand-drawn sketch", "Make it dark mode", "Upscale and sharpen",
         "Translate the text to Spanish",
     ]
-    public static let videoSuggestions = ["Slow cinematic zoom in", "Gentle parallax pan", "Bring it to life with subtle motion", "Animate the cursor clicking"]
-    public static let defaultVideoPrompt = "Bring this image to life with subtle, natural motion and a slow camera push-in"
 
     public static func chatLabel(_ id: String) -> String { chatModels.first { $0.id == id }?.label ?? id }
 
@@ -78,11 +68,10 @@ public enum AICatalog {
     }
 
     /// A Replicate model's input: the prompt, the screenshot in the field the model expects, and its extras.
-    public static func input(for model: AIModel, imageURI: String, prompt: String, duration: Int? = nil) -> [String: Any] {
+    public static func input(for model: AIModel, imageURI: String, prompt: String) -> [String: Any] {
         var input: [String: Any] = ["prompt": prompt]
         input[model.imageField] = model.imageAsArray ? [imageURI] : imageURI
         for (k, v) in model.extras { input[k] = v.base }
-        if model.supportsDuration, let duration { input["duration"] = duration >= 10 ? 10 : 5 }
         return input
     }
 }

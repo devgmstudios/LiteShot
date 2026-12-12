@@ -10,7 +10,7 @@ public struct SyncNodeError: LocalizedError, Equatable {
     public var errorDescription: String? { message }
 }
 
-/// SyncNode (run.syncnode.ai): one key that routes to Replicate (edits, videos) and OpenRouter (chat) with the user's
+/// SyncNode (run.syncnode.ai): one key that routes to Replicate (edits) and OpenRouter (chat) with the user's
 /// own provider keys. Chat answers at once; generation is submitted, then polled. The same calls as the Windows app.
 public final class SyncNodeClient {
     /// SyncNode's address; tests point it at a stand-in so they never spend real credit.

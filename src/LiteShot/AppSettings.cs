@@ -46,14 +46,9 @@ internal sealed class AppSettings
     public string AiEditModel { get; set; } = "kontext-pro";
     public string AiEditCustomModel { get; set; } = "";
     public string AiEditCustomField { get; set; } = "input_image";
-    public string AiVideoModel { get; set; } = "seedance-lite";
-    public string AiVideoCustomModel { get; set; } = "";
-    public string AiVideoCustomField { get; set; } = "image";
-    public int AiVideoDuration { get; set; } = 5;
     /// <summary>The OpenRouter model Ask AI talks to (see <see cref="AskAi.Models"/>); any OpenRouter ID that reads images.</summary>
     public string AiChatModel { get; set; } = AskAi.DefaultModel;
     public List<string> AiEditPrompts { get; set; } = new();
-    public List<string> AiVideoPrompts { get; set; } = new();
 
     public bool ShowMagnifier { get; set; }
     /// <summary>Easier to see: solid black toolbars with white icons, bigger icons, and yellow for what's turned on.</summary>

@@ -5,43 +5,25 @@ using System.Text;
 
 namespace LiteShot;
 
-internal enum AiKind { Edit, Video }
-
 /// <summary>A Replicate model and how to hand it the screenshot.</summary>
-internal sealed record AiModel(string Key, string Label, string Id, string ImageField, bool ImageAsArray, bool SupportsDuration,
+internal sealed record AiModel(string Key, string Label, string Id, string ImageField, bool ImageAsArray,
     IReadOnlyDictionary<string, object>? Extras = null);
 
-/// <summary>AI image editing and image-to-video through SyncNode → Replicate.</summary>
+/// <summary>AI image editing through SyncNode → Replicate.</summary>
 internal static class AiService
 {
-    public const string DefaultVideoPrompt = "Bring this image to life with subtle, natural motion and a slow camera push-in";
-
     public static readonly AiModel[] EditModels =
     {
-        new("kontext-pro", "FLUX Kontext Pro", "black-forest-labs/flux-kontext-pro", "input_image", false, false,
+        new("kontext-pro", "FLUX Kontext Pro", "black-forest-labs/flux-kontext-pro", "input_image", false,
             new Dictionary<string, object> { ["aspect_ratio"] = "match_input_image", ["output_format"] = "png", ["safety_tolerance"] = 2 }),
-        new("nano-banana", "Nano Banana", "google/nano-banana", "image_input", true, false,
+        new("nano-banana", "Nano Banana", "google/nano-banana", "image_input", true,
             new Dictionary<string, object> { ["output_format"] = "png" }),
-    };
-
-    public static readonly AiModel[] VideoModels =
-    {
-        new("seedance-lite", "Seedance 1 Lite", "bytedance/seedance-1-lite", "image", false, true,
-            new Dictionary<string, object> { ["resolution"] = "720p" }),
-        new("kling-2.1", "Kling 2.1", "kwaivgi/kling-v2.1", "start_image", false, true,
-            new Dictionary<string, object> { ["mode"] = "standard" }),
-        new("wan-2.2", "Wan 2.2 Fast", "wan-video/wan-2.2-i2v-fast", "image", false, false),
     };
 
     public static readonly string[] EditSuggestions =
     {
         "Remove the background", "Blur faces and names", "Turn it into a hand-drawn sketch",
         "Make it dark mode", "Upscale and sharpen", "Translate the text to Spanish",
-    };
-
-    public static readonly string[] VideoSuggestions =
-    {
-        "Slow cinematic zoom in", "Gentle parallax pan", "Bring it to life with subtle motion", "Animate the cursor clicking",
     };
 
     static AppSettings Settings => AppSettings.Current;
@@ -78,29 +60,20 @@ internal static class AiService
 
     // ───────────────────────────── models ─────────────────────────────
 
-    public static AiModel ModelFor(AiKind kind)
-    {
-        if (kind == AiKind.Edit)
-            return Settings.AiEditModel == "custom" && Settings.AiEditCustomModel.Trim().Length > 0
-                ? new AiModel("custom", Settings.AiEditCustomModel.Trim(), Settings.AiEditCustomModel.Trim(), Field(Settings.AiEditCustomField, "input_image"), false, false)
-                : EditModels.FirstOrDefault(m => m.Key == Settings.AiEditModel) ?? EditModels[0];
-        return Settings.AiVideoModel == "custom" && Settings.AiVideoCustomModel.Trim().Length > 0
-            ? new AiModel("custom", Settings.AiVideoCustomModel.Trim(), Settings.AiVideoCustomModel.Trim(), Field(Settings.AiVideoCustomField, "image"), false, false)
-            : VideoModels.FirstOrDefault(m => m.Key == Settings.AiVideoModel) ?? VideoModels[0];
-    }
+    /// <summary>The edit model picked in Settings › Cloud & AI.</summary>
+    public static AiModel Model =>
+        Settings.AiEditModel == "custom" && Settings.AiEditCustomModel.Trim().Length > 0
+            ? new AiModel("custom", Settings.AiEditCustomModel.Trim(), Settings.AiEditCustomModel.Trim(), Field(Settings.AiEditCustomField, "input_image"), false)
+            : EditModels.FirstOrDefault(m => m.Key == Settings.AiEditModel) ?? EditModels[0];
 
     static string Field(string value, string fallback) => string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
 
-    public static IEnumerable<string> Suggestions(AiKind kind)
-    {
-        var recent = kind == AiKind.Edit ? Settings.AiEditPrompts : Settings.AiVideoPrompts;
-        var defaults = kind == AiKind.Edit ? EditSuggestions : VideoSuggestions;
-        return recent.Take(2).Concat(defaults).Distinct(StringComparer.OrdinalIgnoreCase);
-    }
+    public static IEnumerable<string> Suggestions() =>
+        Settings.AiEditPrompts.Take(2).Concat(EditSuggestions).Distinct(StringComparer.OrdinalIgnoreCase);
 
-    public static void RememberPrompt(AiKind kind, string prompt)
+    public static void RememberPrompt(string prompt)
     {
-        var list = kind == AiKind.Edit ? Settings.AiEditPrompts : Settings.AiVideoPrompts;
+        var list = Settings.AiEditPrompts;
         list.RemoveAll(p => string.Equals(p, prompt, StringComparison.OrdinalIgnoreCase));
         list.Insert(0, prompt);
         if (list.Count > 8) list.RemoveRange(8, list.Count - 8);
@@ -111,7 +84,7 @@ internal static class AiService
 
     public static async Task<Bitmap> EditAsync(Bitmap image, string prompt, IProgress<string>? progress, CancellationToken ct)
     {
-        var model = ModelFor(AiKind.Edit);
+        var model = Model;
         var input = BuildInput(model, image, prompt, maxSide: 1600);
         string url = await RunAsync(model, input, progress, TimeSpan.FromMinutes(5), ct);
         progress?.Report("Downloading the result…");
@@ -123,26 +96,6 @@ internal static class AiService
         using (var g = Graphics.FromImage(result))
             g.DrawImage(decoded, new Rectangle(0, 0, decoded.Width, decoded.Height), 0, 0, decoded.Width, decoded.Height, GraphicsUnit.Pixel);
         return result;
-    }
-
-    /// <summary>Animates the image and saves the video to the screenshots folder; returns its path.</summary>
-    public static async Task<string> VideoAsync(Bitmap image, string prompt, IProgress<string>? progress, CancellationToken ct)
-    {
-        var model = ModelFor(AiKind.Video);
-        var input = BuildInput(model, image, prompt, maxSide: 1280);
-        if (model.SupportsDuration) input["duration"] = Settings.AiVideoDuration >= 10 ? 10 : 5;
-        string url = await RunAsync(model, input, progress, TimeSpan.FromMinutes(15), ct);
-        progress?.Report("Downloading the video…");
-        var bytes = await SyncNodeClient.DownloadAsync(url, ct);
-
-        string ext = Path.GetExtension(new Uri(url, UriKind.Absolute).AbsolutePath);
-        if (ext.Length is < 2 or > 5) ext = ".mp4";
-        Directory.CreateDirectory(Settings.SaveFolder);
-        string name = ImageOutput.BuildFileName(Settings.FileNamePattern.Replace("Screenshot", "Video"), DateTime.Now);
-        string path = Path.Combine(Settings.SaveFolder, name + ext);
-        for (int i = 2; File.Exists(path); i++) path = Path.Combine(Settings.SaveFolder, $"{name} ({i}){ext}");
-        await File.WriteAllBytesAsync(path, bytes, ct);
-        return path;
     }
 
     static async Task<string> RunAsync(AiModel model, Dictionary<string, object> input, IProgress<string>? progress, TimeSpan timeout, CancellationToken ct)

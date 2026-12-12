@@ -513,14 +513,6 @@ internal static class Icons
         Sparkle(g, p, f, 19, 18.4f, 2.6f, filled: true);
     }
 
-    /// <summary>video</summary>
-    public static void Video(Graphics g, Pen p, Brush f)
-    {
-        using var body = Round(2.5f, 6, 13.5f, 12, 3);
-        g.DrawPath(p, body);
-        g.DrawPolygon(p, P(16, 10.6f, 20.4f, 7.9f, 21.5f, 8.6f, 21.5f, 15.4f, 20.4f, 16.1f, 16, 13.4f));
-    }
-
     /// <summary>clock</summary>
     public static void Clock(Graphics g, Pen p, Brush f)
     {

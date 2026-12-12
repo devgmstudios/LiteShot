@@ -4,7 +4,7 @@ namespace LiteShot;
 
 /// <summary>
 /// Shows an AI edit next to its original (hold the image to compare), keeps every version, and lets you
-/// refine with another prompt, turn it into a video, or copy, save and pin it.
+/// refine it with another prompt, or copy, save and pin it.
 /// </summary>
 internal sealed class AiResultForm : Form
 {
@@ -13,7 +13,6 @@ internal sealed class AiResultForm : Form
     readonly Bitmap original;
     readonly List<Bitmap> versions = new();
     readonly ResultView view;
-    readonly Segmented mode;
     readonly FieldBox prompt;
     readonly PillButton generate, prev, next;
     readonly Label status;
@@ -44,21 +43,12 @@ internal sealed class AiResultForm : Form
         ClientSize = new Size(imageW + 32, Math.Clamp((int)(imageW / aspect), 360, 640) + 32 + 112);
 
         view = new ResultView(theme, this) { Dock = DockStyle.Fill };
-        mode = new Segmented(theme, 76, "Edit", "Video");
         prompt = new FieldBox(theme);
         Native.SetCueBanner(prompt.Box, "Describe another change, e.g. “make the background blue”");
         prompt.Box.Text = "";
         prompt.Box.KeyDown += (_, e) =>
         {
             if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; Generate(); }
-        };
-        mode.SelectedChanged += (_, _) =>
-        {
-            Native.SetCueBanner(prompt.Box, mode.SelectedIndex == 0
-                ? "Describe another change, e.g. “make the background blue”"
-                : "Describe the motion, e.g. “slow zoom in” (optional)");
-            generate!.Text = mode.SelectedIndex == 0 ? "Generate" : "Make video";
-            generate.Invalidate();
         };
         generate = new PillButton(theme, "Generate", 124, primary: true);
         generate.Click += (_, _) => Generate();
@@ -75,7 +65,7 @@ internal sealed class AiResultForm : Form
         pin.Click += (_, _) => host.Pin((Bitmap)Current.Clone(), new Point(Left + 40, Top + 60));
 
         var bar = new BottomBar(theme,
-            new Control[] { mode, prompt, generate },
+            new Control[] { prompt, generate },
             new Control[] { prev, next, status, copy, save, pin }) { Dock = DockStyle.Bottom, Height = 112 };
         Controls.Add(view);
         Controls.Add(bar);
@@ -139,19 +129,13 @@ internal sealed class AiResultForm : Form
     {
         if (Busy) return;
         string text = prompt.Box.Text.Trim();
-        if (mode.SelectedIndex == 1)
-        {
-            host.RunAi((Bitmap)Current.Clone(), AiKind.Video, text.Length > 0 ? text : AiService.DefaultVideoPrompt);
-            status.Text = "Making the video — Secure Screenshot will let you know when it's ready.";
-            return;
-        }
         if (text.Length == 0)
         {
             status.Text = "Describe the change you want first.";
             prompt.Box.Focus();
             return;
         }
-        AiService.RememberPrompt(AiKind.Edit, text);
+        AiService.RememberPrompt(text);
         cts = new CancellationTokenSource();
         SetBusy(true, "Sending…");
         var progress = new Progress<string>(s => { BusyText = s; view.Invalidate(); });

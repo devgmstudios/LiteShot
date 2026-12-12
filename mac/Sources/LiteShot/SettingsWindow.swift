@@ -14,8 +14,6 @@ struct SettingsView: View {
     @AppStorage("CountUsage") private var countUsage = true
     @AppStorage("AiChatModel") private var chatModel = AICatalog.defaultChatModel
     @AppStorage("AiEditModel") private var editModel = AICatalog.editModels[0].id
-    @AppStorage("AiVideoModel") private var videoModel = AICatalog.videoModels[0].id
-    @AppStorage("AiVideoDuration") private var duration = 5
     @State private var keywords = LiteShot.Settings.keywords.joined(separator: ", ")
     @State private var key = Keychain.syncNodeKey ?? ""
     @State private var keyStatus = Keychain.hasKey ? "Saved in your Keychain." : "No key saved yet."
@@ -68,7 +66,7 @@ struct SettingsView: View {
                     Spacer()
                     Text(keyStatus).font(.caption).foregroundStyle(.secondary)
                 }
-                Text("Save your OpenRouter key (Ask AI) and Replicate token (edits, videos) under Connected Provider Credentials on SyncNode too.")
+                Text("Save your OpenRouter key (Ask AI) and Replicate token (edits) under Connected Provider Credentials on SyncNode too.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Ask AI") {
@@ -96,11 +94,9 @@ struct SettingsView: View {
                 Text("Once a day the update check includes a random number, so Devgm can count how many copies are in use. Nothing about you or your Mac is sent.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            Section("Edit with AI and video") {
+            Section("Edit with AI") {
                 Picker("Edit model", selection: $editModel) { ForEach(AICatalog.editModels) { Text($0.label).tag($0.id) } }
-                Picker("Video model", selection: $videoModel) { ForEach(AICatalog.videoModels) { Text($0.label).tag($0.id) } }
-                Picker("Video length", selection: $duration) { Text("5 seconds").tag(5); Text("10 seconds").tag(10) }
-                Text("Each Ask AI message, edit or video costs $0.02 on SyncNode plus the model's price on your OpenRouter or Replicate account. The screenshot is sent inside the request; it's never posted publicly.")
+                Text("Each Ask AI message or edit costs $0.02 on SyncNode plus the model's price on your OpenRouter or Replicate account. The screenshot is sent inside the request; it's never posted publicly.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
