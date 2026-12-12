@@ -21,7 +21,7 @@ jobs:
         working-directory: mac
         run: swift test
 
-      - name: Build LiteShot.app
+      - name: Build Secure Screenshot.app
         working-directory: mac
         env:
           BUILD: ${{ github.run_number }}
@@ -31,12 +31,12 @@ jobs:
 
       - name: Draw the UI and check the toolbars
         working-directory: mac
-        run: ./dist/LiteShot.app/Contents/MacOS/LiteShot --render-shots dist/shots
+        run: "./dist/Secure Screenshot.app/Contents/MacOS/SecureScreenshot" --render-shots dist/shots
 
       - name: Upload the app
         uses: actions/upload-artifact@v4
         with:
-          name: LiteShot-mac
+          name: SecureScreenshot-mac
           path: mac/dist/*.zip
 
       - name: Upload the UI shots

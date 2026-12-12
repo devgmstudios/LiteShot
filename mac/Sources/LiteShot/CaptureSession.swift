@@ -73,8 +73,8 @@ final class CaptureSession {
 
     static func explain(_ error: Error) {
         let alert = NSAlert()
-        alert.messageText = "LiteShot can't see the screen yet"
-        alert.informativeText = "Allow LiteShot under System Settings › Privacy & Security › Screen & System Audio Recording, then try again.\n\n(\(error.localizedDescription))"
+        alert.messageText = "Secure Screenshot can't see the screen yet"
+        alert.informativeText = "Allow Secure Screenshot under System Settings › Privacy & Security › Screen & System Audio Recording, then try again.\n\n(\(error.localizedDescription))"
         alert.addButton(withTitle: "Open Settings")
         alert.addButton(withTitle: "Cancel")
         NSApp.activate(ignoringOtherApps: true)

@@ -2,6 +2,9 @@
 // Stored bytes are IV (12) || AES-256-GCM ciphertext || tag (16). The key never leaves this page:
 // it is not sent anywhere, not stored, and not removed from the address bar (so reloading still works).
 
+// Links made by Secure Screenshot open on file.securescreenshot.com, where the page carries that name.
+const BRAND = location.hostname.endsWith('securescreenshot.com') ? 'Secure Screenshot' : 'fortefile';
+
 const $ = (id) => document.getElementById(id);
 const ui = {
   state: $('state'), spinner: $('state-spinner'), badge: $('state-badge'), icon: $('state-icon'),
@@ -16,9 +19,9 @@ const STATES = {
   badlink: { icon: 'i-link', tone: 'slate', title: "This link isn't complete", text: 'Part of the address is missing or mistyped. Ask the sender to copy the whole link again.' },
   nokey: { icon: 'i-key', tone: 'violet', title: 'This link is missing its key', text: 'The key is the part after the # at the end of the link. Without it the file can’t be unlocked, by you or by us. Ask the sender for the whole link.' },
   badkey: { icon: 'i-lock', tone: 'orange', title: "Couldn't unlock this file", text: "The key in this link doesn't match the file, or the file is damaged. Check that the whole link was copied, including everything after the #." },
-  gone: { icon: 'i-clock', tone: 'slate', title: 'This file is gone', text: 'It expired or was deleted by the person who shared it. Files on fortefile delete themselves within 24 hours.' },
-  network: { icon: 'i-cloud-off', tone: 'slate', title: "Couldn't reach fortefile", text: 'Check your internet connection and try again.', retry: true },
-  error: { icon: 'i-alert', tone: 'orange', title: 'Something went wrong', text: "fortefile couldn't send this file right now. Try again in a moment.", retry: true },
+  gone: { icon: 'i-clock', tone: 'slate', title: 'This file is gone', text: 'It expired or was deleted by the person who shared it. Shared files delete themselves within 24 hours.' },
+  network: { icon: 'i-cloud-off', tone: 'slate', title: `Couldn't reach ${BRAND}`, text: 'Check your internet connection and try again.', retry: true },
+  error: { icon: 'i-alert', tone: 'orange', title: 'Something went wrong', text: "The server couldn't send this file right now. Try again in a moment.", retry: true },
   unsupported: { icon: 'i-file', tone: 'blue', title: 'Ready to download', text: "This file was unlocked, but it can't be shown in the browser.", download: true },
   nocrypto: { icon: 'i-alert', tone: 'orange', title: "This browser can't unlock files", text: 'Open the link in a current version of Edge, Chrome, Firefox or Safari.' },
 };
@@ -38,7 +41,7 @@ function show(name, extra = {}) {
   ui.retry.hidden = !s.retry;
   ui.stateDownload.hidden = !s.download;
   ui.actions.hidden = name === 'loading';
-  document.title = `${name === 'loading' ? 'Opening…' : s.title} · fortefile`;
+  document.title = `${name === 'loading' ? 'Opening…' : s.title} · ${BRAND}`;
 }
 
 const b64urlDecode = (s) => {
@@ -142,7 +145,7 @@ async function present(id, plain, expires) {
   const type = sniff(plain);
   const blob = new Blob([plain], { type: type?.mime ?? 'application/octet-stream' });
   const url = URL.createObjectURL(blob);
-  const filename = `fortefile-${id}.${type?.ext ?? 'bin'}`;
+  const filename = `${BRAND === 'fortefile' ? 'fortefile' : 'secure-screenshot'}-${id}.${type?.ext ?? 'bin'}`;
   for (const a of [ui.download, ui.stateDownload]) {
     a.href = url;
     a.download = filename;
@@ -180,7 +183,7 @@ async function present(id, plain, expires) {
   ui.content.replaceChildren(el);
   ui.content.hidden = false;
   ui.state.hidden = true;
-  document.title = `Shared ${type.kind} · fortefile`;
+  document.title = `Shared ${type.kind} · ${BRAND}`;
 }
 
 async function open() {

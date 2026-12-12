@@ -196,7 +196,7 @@ internal sealed class ScrollPill : Form
         StartPosition = FormStartPosition.Manual;
         AutoScaleMode = AutoScaleMode.None;
         DoubleBuffered = true;
-        Text = "LiteShot";
+        Text = "Secure Screenshot";
         var size = Ui.Measure("Scrolling…  12,345 px  ·  Esc to stop", font);
         Size = new Size((int)(size.Width + 48 * s), (int)(size.Height + 18 * s));
         // Above the area if there's room on its screen, else below it, else just inside its top edge.

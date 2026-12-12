@@ -373,8 +373,46 @@ const removeFile: Handler = async (_req, env, [id]) => {
   return json({ ok: true });
 };
 
-const viewer: Handler = async (req, env, _params, url) =>
-  page(req, env, url, '/viewer', { 'X-Robots-Tag': 'noindex, nofollow' });
+const viewer: Handler = async (req, env, _params, url) => {
+  const res = await page(req, env, url, '/viewer', { 'X-Robots-Tag': 'noindex, nofollow' });
+  return url.hostname === SECURE_HOST ? secureBrand(res) : res;
+};
+
+/**
+ * Secure Screenshot's share links live on its own domain (file.securescreenshot.com), served by this worker. There the
+ * viewer wears Secure Screenshot's name, so nobody opening a link wonders what fortefile is; fortefile stays the host,
+ * named in the footer with its terms.
+ */
+const SECURE_HOST = 'file.securescreenshot.com';
+const SECURE_HOME = 'https://securescreenshot.com';
+
+function secureBrand(res: Response): Response {
+  return new HTMLRewriter()
+    .on('title', { element: (e) => { e.setInnerContent('Shared screenshot · Secure Screenshot'); } })
+    .on('a.brand', {
+      element: (e) => {
+        e.setAttribute('href', SECURE_HOME);
+        e.setInnerContent('<img class="logo" src="/img/liteshot-256.png" alt="" width="30" height="30">Secure Screenshot', { html: true });
+      },
+    })
+    .on('noscript p', { element: (e) => { e.setInnerContent('This page unlocks files in your browser, so it needs JavaScript. Turn it on and reload this page.'); } })
+    .on('#state-home', {
+      element: (e) => {
+        e.setAttribute('href', SECURE_HOME);
+        e.setInnerContent('Get Secure Screenshot');
+      },
+    })
+    .on('footer.viewer-foot', {
+      element: (e) => {
+        e.setInnerContent(
+          `Files are decrypted in your browser; the server never sees the key. Hosted by fortefile for <a href="${SECURE_HOME}">Secure Screenshot</a>. ` +
+            '<a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/acceptable-use#report">Report abuse</a>',
+          { html: true },
+        );
+      },
+    })
+    .transform(res);
+}
 
 // Test-only (TEST_HOOKS=1 on localhost): reports whether the object is still in R2, without expiring it.
 const inspect: Handler = async (_req, env, [id]) => {
@@ -416,6 +454,10 @@ export default {
     try {
       if (url.hostname === 'www.fortefile.com' && !url.pathname.startsWith('/api/') && ['GET', 'HEAD'].includes(req.method)) {
         return Response.redirect(`https://fortefile.com${url.pathname}${url.search}`, 301);
+      }
+      // Secure Screenshot's link host has no home page of its own: it points at the app's site.
+      if (url.hostname === SECURE_HOST && url.pathname === '/' && ['GET', 'HEAD'].includes(req.method)) {
+        return Response.redirect(SECURE_HOME, 302);
       }
       for (const [pattern, methods] of testHooks(env, url) ? [...testRoutes, ...routes] : routes) {
         const match = pattern.exec(url.pathname);

@@ -1,6 +1,6 @@
-# Builds LiteShot into .\dist
-#   dist\LiteShot.exe               portable and self-contained: runs without .NET installed
-#   dist\LiteShot-Setup-<ver>.msi   per-user installer published by Devgm, LLC
+# Builds Secure Screenshot into .\dist (the exe keeps its old file name, LiteShot.exe, for now)
+#   dist\LiteShot.exe                       portable and self-contained: runs without .NET installed
+#   dist\SecureScreenshot-Setup-<ver>.msi   per-user installer published by Devgm, LLC
 #
 #   .\build.ps1 -CertThumbprint <sha1>   also code-signs the exe and the installer with a certificate
 #                                        from your CurrentUser\My store (avoids SmartScreen warnings)
@@ -28,7 +28,7 @@ function Sign([string]$file) {
     $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe |
         Where-Object FullName -match '\\x64\\' | Select-Object -Last 1
     if (-not $signtool) { throw 'signtool.exe not found; install the Windows SDK.' }
-    & $signtool.FullName sign /sha1 $CertThumbprint /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /d LiteShot $file
+    & $signtool.FullName sign /sha1 $CertThumbprint /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /d "Secure Screenshot" $file
     if ($LASTEXITCODE -ne 0) { throw "Signing failed: $file" }
 }
 
@@ -39,8 +39,8 @@ if (-not $SkipInstaller) {
     $wixproj = Join-Path $root 'installer\LiteShot.Installer.wixproj'
     dotnet build $wixproj -c Release -p:Version=$version -p:PublishDir=$app
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    $msi = Join-Path $dist "LiteShot-Setup-$version.msi"
-    $built = Get-ChildItem (Join-Path $root 'installer\bin') -Recurse -Filter LiteShot-Setup.msi | Sort-Object LastWriteTime | Select-Object -Last 1
+    $msi = Join-Path $dist "SecureScreenshot-Setup-$version.msi"
+    $built = Get-ChildItem (Join-Path $root 'installer\bin') -Recurse -Filter SecureScreenshot-Setup.msi | Sort-Object LastWriteTime | Select-Object -Last 1
     Copy-Item $built.FullName $msi
     Sign $msi
 }

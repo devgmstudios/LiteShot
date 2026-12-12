@@ -9,7 +9,7 @@ internal sealed partial class CaptureOverlay
 
     // Settings can't open over the capture screen, so without a key the popover only explains where to go.
     const string AiNoKeyMessage =
-        "Add your SyncNode API key to use AI. Press Esc to leave the screenshot, then right-click the LiteShot icon " +
+        "Add your SyncNode API key to use AI. Press Esc to leave the screenshot, then right-click the Secure Screenshot icon " +
         "in the system tray and open Settings › Cloud & AI.";
 
     ToolButton aiEditButton = null!, aiVideoButton = null!;

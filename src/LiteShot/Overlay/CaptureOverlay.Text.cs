@@ -253,7 +253,7 @@ internal sealed partial class CaptureOverlay
         try
         {
             string? family = FontRegistry.AddUserFont(dialog.FileName);
-            if (family == null) ShowFlash("That file isn't a font LiteShot can use");
+            if (family == null) ShowFlash("That file isn't a font Secure Screenshot can use");
             else
             {
                 ApplyTextStyle(x => x.FamilyName = family);

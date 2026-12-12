@@ -218,12 +218,12 @@ final class ReleasesTests: XCTestCase {
         return try! JSONSerialization.data(withJSONObject: ["payload": payload, "signature": signature])
     }
 
-    let payload = #"{"product":"LiteShot","version":"0.4.0","channel":"mac","published":"2026-11-14T12:00:00Z","notes":"Scrolling capture","files":[{"kind":"mac","name":"LiteShot-mac-0.4.0.zip","size":1234,"sha256":"ab12"}]}"#
+    let payload = #"{"product":"LiteShot","version":"0.4.0","channel":"mac","published":"2026-11-14T12:00:00Z","notes":"Scrolling capture","files":[{"kind":"mac","name":"SecureScreenshot-mac-0.4.0.zip","size":1234,"sha256":"ab12"}]}"#
 
     func testAGoodSignatureIsBelieved() throws {
         let key = P256.Signing.PrivateKey()
         let release = try Releases.verify(signed(payload, with: key), publicKeyPEM: key.publicKey.pemRepresentation)
-        XCTAssertEqual(release, Release(version: "0.4.0", notes: "Scrolling capture", file: "LiteShot-mac-0.4.0.zip", size: 1234, sha256: "ab12"))
+        XCTAssertEqual(release, Release(version: "0.4.0", notes: "Scrolling capture", file: "SecureScreenshot-mac-0.4.0.zip", size: 1234, sha256: "ab12"))
     }
 
     func testTamperedOrForeignManifestsAreNot() {

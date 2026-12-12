@@ -1,8 +1,10 @@
-# LiteShot
+# Secure Screenshot
 
-A remake of the Lightshot screenshot tool for Windows by **Devgm, LLC**, with the same two-click workflow, more tools, AI editing and a glass interface. Free and open source under the [MIT license](LICENSE).
+The private screenshot tool for Windows and Mac by **Devgm, LLC**: press PrtScn and drag, and names, emails, phone and card numbers, and faces are blurred on your PC before anyone sees them. Two-click capture, mark-up, Find on screen, AI tools and encrypted links that delete themselves. Free and open source under the [MIT license](LICENSE).
 
-Website: [liteshot.app](https://liteshot.app) · Encrypted uploads: [fortefile.com](https://fortefile.com)
+Formerly **LiteShot**. Some internal names (the projects, `LiteShot.exe`, the settings folder, update ids) keep the old name so installed copies keep updating.
+
+Website: [securescreenshot.com](https://securescreenshot.com) · Encrypted uploads: [file.securescreenshot.com](https://file.securescreenshot.com), run by [fortefile](https://fortefile.com)
 
 Press **PrtScn**, drag over an area (or click a window), annotate, then copy, save, upload, pin, pull out the text, edit it with AI or turn it into a video.
 
@@ -14,10 +16,10 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 
 This produces, in `dist\`:
 
-- `LiteShot-Setup-<version>.msi`: the installer. It installs for the current user without administrator rights (to `%LocalAppData%\Programs\LiteShot`), adds a Start menu shortcut, starts LiteShot with Windows, closes a running copy before upgrading, and is listed under Devgm, LLC in Apps & features.
+- `SecureScreenshot-Setup-<version>.msi`: the installer. It installs for the current user without administrator rights (to `%LocalAppData%\Programs\LiteShot`), adds a Start menu shortcut, starts Secure Screenshot with Windows, closes a running copy before upgrading, and is listed under Devgm, LLC in Apps & features.
 - `LiteShot.exe`: the same app as a portable, self-contained exe; no .NET install needed.
 
-Neither is code-signed yet, so Windows SmartScreen will warn that the publisher is unknown. With a code-signing certificate in your certificate store, `build.ps1 -CertThumbprint <sha1>` signs both. Launching LiteShot again while it runs starts a capture, like Lightshot; `LiteShot.exe --exit` closes the running copy.
+Neither is code-signed yet, so Windows SmartScreen will warn that the publisher is unknown. With a code-signing certificate in your certificate store, `build.ps1 -CertThumbprint <sha1>` signs both. Launching Secure Screenshot again while it runs starts a capture, like Lightshot; `LiteShot.exe --exit` closes the running copy.
 
 ## What carries over from Lightshot
 
@@ -80,13 +82,13 @@ The interface follows the Liquid Glass guidance, translated to Windows:
 | Select a whole monitor | Ctrl+A |
 | Cancel | Esc or right-click |
 
-The global shortcuts (PrtScn, Shift+PrtScn, Ctrl+PrtScn) can be changed under **Settings › Shortcuts**. While LiteShot runs it takes PrtScn over from the Snipping Tool.
+The global shortcuts (PrtScn, Shift+PrtScn, Ctrl+PrtScn) can be changed under **Settings › Shortcuts**. While Secure Screenshot runs it takes PrtScn over from the Snipping Tool.
 
 ## AI setup (SyncNode)
 
 1. Create a SyncNode account at syncnode.ai and copy your API key from `/api_keys`.
 2. On the same page, save your Replicate token under **Connected Provider Credentials**.
-3. In LiteShot, open **Settings › Cloud & AI**, paste the key and press **Check**; it shows your balance.
+3. In Secure Screenshot, open **Settings › Cloud & AI**, paste the key and press **Check**; it shows your balance.
 
 Each run costs $0.02 on SyncNode plus the model's own price on Replicate. The screenshot travels inside the request as an image; it is never posted to a public host. The key is stored encrypted for your Windows account (DPAPI).
 
@@ -94,7 +96,7 @@ SyncNode has no general file hosting, so uploads go to fortefile.com instead (se
 
 ## Updates
 
-Under **Settings › General**, **Check now** looks for a new version, and **Update automatically** (off by default) checks every few hours, downloads in the background and installs once LiteShot is idle (nothing open, no upload running). Installed copies update with the new MSI; the portable exe replaces itself and restarts.
+Under **Settings › General**, **Check now** looks for a new version, and **Update automatically** (off by default) checks every few hours, downloads in the background and installs once Secure Screenshot is idle (nothing open, no upload running). Installed copies update with the new MSI; the portable exe replaces itself and restarts.
 
 Each release is signed with Devgm's private key, and the app only installs a release whose signature matches the public key built into it (`src/LiteShot/update-public-key.pem`) and whose download matches the signed SHA-256. A compromised server can't push code.
 
@@ -126,7 +128,7 @@ Put the Worker's URL in `<UpdateServer>` in `src/LiteShot/LiteShot.csproj` (or p
 
 ### Publishing a release
 
-Raise `<Version>` in `LiteShot.csproj`, run `build.ps1`, then upload and sign both files:
+Raise `<Version>` in `Secure Screenshot.csproj`, run `build.ps1`, then upload and sign both files:
 
 ```bash
 dotnet run --project tools/LiteShot.Publish -c Release -- publish --server https://<worker-url> --token <PUBLISH_TOKEN> --notes "What's new"
@@ -136,7 +138,7 @@ dotnet run --project tools/LiteShot.Publish -c Release -- publish --server https
 
 ## The website
 
-`server/public/` is the LiteShot site, served by the same Worker as updates at https://liteshot.app (also https://liteshot-updates.tight-dawn-4128.workers.dev, which LiteShot uses for update checks). Its download buttons, `/download` and `/download/portable`, always point at the newest signed release. The product shots come from the harness: `dotnet run --project tests/LiteShot.Harness -- <folder> --site`.
+`server/public/` is the Secure Screenshot site, served by the same Worker as updates at https://securescreenshot.com (also https://liteshot-updates.tight-dawn-4128.workers.dev, which Secure Screenshot uses for update checks). Its download buttons, `/download` and `/download/portable`, always point at the newest signed release. The product shots come from the harness: `dotnet run --project tests/LiteShot.Harness -- <folder> --site`.
 
 ## fortefile.com
 
@@ -171,7 +173,7 @@ Issues and pull requests are welcome. Build with `build.ps1` (or `dotnet build`)
 
 ## License
 
-LiteShot is released under the [MIT license](LICENSE), © 2026 Devgm, LLC. The bundled fonts keep their own licenses (SIL Open Font License or Apache 2.0), included in `src/LiteShot/Fonts`.
+Secure Screenshot is released under the [MIT license](LICENSE), © 2026 Devgm, LLC. The bundled fonts keep their own licenses (SIL Open Font License or Apache 2.0), included in `src/LiteShot/Fonts`.
 
 Third-party parts:
 
@@ -180,4 +182,4 @@ Third-party parts:
 - **[ONNX Runtime](https://github.com/microsoft/onnxruntime)** by Microsoft, which runs YuNet. MIT license.
 - **[Open English WordNet](https://github.com/globalwordnet/english-wordnet)** 2025 by the Open English Wordnet team, derived from **Princeton WordNet**, for Find on screen's related words (`tools/related-words/build.py` makes the table). CC BY 4.0 and the WordNet License, included in `src/LiteShot/Words`.
 
-LiteShot is an independent project and isn't affiliated with Lightshot or Skillbrains.
+Secure Screenshot is an independent project and isn't affiliated with Lightshot or Skillbrains.

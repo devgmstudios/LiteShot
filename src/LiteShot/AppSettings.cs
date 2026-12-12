@@ -20,8 +20,15 @@ internal sealed class AppSettings
     [JsonConverter(typeof(JsonStringEnumConverter))] public Keys HotkeyFullScreen { get; set; } = Keys.Shift | Keys.PrintScreen;
     [JsonConverter(typeof(JsonStringEnumConverter))] public Keys HotkeyLastRegion { get; set; } = Keys.Control | Keys.PrintScreen;
 
-    public string SaveFolder { get; set; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "LiteShot");
+    public string SaveFolder { get; set; } = DefaultSaveFolder();
+
+    /// <summary>Pictures\Secure Screenshot, or Pictures\LiteShot where that folder is already there from before the rename.</summary>
+    static string DefaultSaveFolder()
+    {
+        string pictures = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
+        string old = Path.Combine(pictures, "LiteShot");
+        return System.IO.Directory.Exists(old) ? old : Path.Combine(pictures, "Secure Screenshot");
+    }
     public string FileNamePattern { get; set; } = "Screenshot_{yyyy-MM-dd_HH-mm-ss}";
     public string ImageFormat { get; set; } = "png";
     public int JpegQuality { get; set; } = 92;
@@ -97,6 +104,7 @@ internal sealed class AppSettings
     public int[]? LastRegion { get; set; }
     public List<UploadRecord> Uploads { get; set; } = new();
 
+    /// <summary>Where settings live. Still "LiteShot", the app's old name, so copies that update keep their settings.</summary>
     public static string Directory =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "LiteShot");
     static string FilePath => Path.Combine(Directory, "settings.json");

@@ -90,7 +90,7 @@ public enum AICatalog {
 /// Ask AI: a conversation about one screenshot. The picture goes with the first question only; a failed turn leaves no trace.
 public final class AskAIConversation {
     static let systemPrompt =
-        "You are the assistant inside LiteShot, a screenshot app. The user took a screenshot and is asking about it. " +
+        "You are the assistant inside Secure Screenshot, a screenshot app. The user took a screenshot and is asking about it. " +
         "Answer from what the screenshot shows; say so when something can't be seen or read. Be clear and concise. " +
         "Write plain text with short paragraphs or simple '-' lists; don't use tables or headings."
 

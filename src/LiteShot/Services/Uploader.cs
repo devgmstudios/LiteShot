@@ -10,7 +10,8 @@ internal enum UploadKind { Link, Search, Share }
 internal sealed record UploadResult(string Url, string Id, string DeleteToken, DateTime Expires);
 
 /// <summary>
-/// Uploads to fortefile.com, Devgm's own host on Cloudflare R2. Screenshots are encrypted here with AES-256-GCM before
+/// Uploads to file.securescreenshot.com: fortefile, Devgm's own host on Cloudflare R2, on Secure Screenshot's domain
+/// (older copies use fortefile.com; same files). Screenshots are encrypted here with AES-256-GCM before
 /// they leave the PC, and the key travels only in the link's #fragment, which browsers never send to a server, so
 /// fortefile stores data it can't read. Files delete themselves after 1, 12 or 24 hours; the delete token kept in the
 /// upload history removes one sooner. Reverse image search is the one exception: Google has to see the picture, so
@@ -18,7 +19,7 @@ internal sealed record UploadResult(string Url, string Id, string DeleteToken, D
 /// </summary>
 internal static class Uploader
 {
-    public const string DefaultServer = "https://fortefile.com";
+    public const string DefaultServer = "https://file.securescreenshot.com";
 
     public static readonly (string Key, string Label)[] Lifetimes = { ("1h", "1 hour"), ("12h", "12 hours"), ("24h", "24 hours") };
 
@@ -75,7 +76,7 @@ internal static class Uploader
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or FormatException or InvalidOperationException)
         {
-            throw new InvalidOperationException("fortefile.com sent an answer LiteShot doesn't understand.");
+            throw new InvalidOperationException("The upload server sent an answer Secure Screenshot doesn't understand.");
         }
     }
 
@@ -83,7 +84,7 @@ internal static class Uploader
     public static async Task DeleteAsync(UploadRecord record)
     {
         if (string.IsNullOrEmpty(record.Id) || string.IsNullOrEmpty(record.DeleteToken))
-            throw new InvalidOperationException("This link was made by an older version of LiteShot and can't be deleted early.");
+            throw new InvalidOperationException("This link was made by an older version of Secure Screenshot and can't be deleted early.");
         string server = new Uri(record.Url).GetLeftPart(UriPartial.Authority);
         using var request = new HttpRequestMessage(HttpMethod.Delete, $"{server}/api/files/{Uri.EscapeDataString(record.Id)}");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", record.DeleteToken);
@@ -124,9 +125,9 @@ internal static class Uploader
         {
             using var doc = JsonDocument.Parse(body);
             if (doc.RootElement.TryGetProperty("error", out var e) && e.GetString() is { Length: > 0 } message)
-                return status == HttpStatusCode.TooManyRequests ? "Too many uploads in a row. Try again in a minute." : $"fortefile.com: {message}.";
+                return status == HttpStatusCode.TooManyRequests ? "Too many uploads in a row. Try again in a minute." : $"The upload server said: {message}.";
         }
         catch (JsonException) { }
-        return $"fortefile.com answered {(int)status}.";
+        return $"The upload server answered {(int)status}.";
     }
 }

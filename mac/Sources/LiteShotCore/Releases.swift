@@ -34,6 +34,7 @@ public enum Releases {
         guard let ecdsa = try? P256.Signing.ECDSASignature(rawRepresentation: signature),
               key.isValidSignature(ecdsa, for: Data(payload.utf8)) else { throw Problem.badSignature }
         guard let info = (try? JSONSerialization.jsonObject(with: Data(payload.utf8))) as? [String: Any] else { throw Problem.unreadable }
+        // "LiteShot" is the product's id in manifests (the app's old name); the server and Windows copies check it too.
         guard info["product"] as? String == "LiteShot", info["channel"] as? String == channel, let version = info["version"] as? String
         else { throw Problem.wrongProduct }
         guard let files = info["files"] as? [[String: Any]], let mac = files.first(where: { $0["kind"] as? String == "mac" }),

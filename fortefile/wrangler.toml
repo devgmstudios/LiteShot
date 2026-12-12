@@ -27,6 +27,8 @@ workers_dev = true
 routes = [
   { pattern = "fortefile.com/*", zone_name = "fortefile.com" },
   { pattern = "www.fortefile.com/*", zone_name = "fortefile.com" },
+  # Secure Screenshot's share links (the app was called LiteShot): same files, its own domain.
+  { pattern = "file.securescreenshot.com", custom_domain = true },
 ]
 
 [[r2_buckets]]

@@ -32,7 +32,7 @@ enum ImageActions {
         let panel = NSSavePanel()
         let stamp = DateFormatter()
         stamp.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"
-        panel.nameFieldStringValue = "LiteShot \(stamp.string(from: Date())).png"
+        panel.nameFieldStringValue = "Secure Screenshot \(stamp.string(from: Date())).png"
         panel.directoryURL = FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask).first
         panel.allowedContentTypes = [.png, .jpeg]
         panel.isExtensionHidden = false

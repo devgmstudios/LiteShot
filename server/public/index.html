@@ -188,10 +188,10 @@
       <article class="link-band glass reveal">
         <div>
           <h3>Links that delete themselves</h3>
-          <p>Uploads are encrypted on your PC before they leave it and hosted on fortefile.com. The key lives only in the link, so nobody else, us included, can open the file. It's gone after 24 hours, or sooner from the tray menu.</p>
+          <p>Uploads are encrypted on your PC with AES-256 before they leave it, then kept on file.securescreenshot.com. The key lives only in the link, so nobody else, us included, can open the file, and AES-256 holds up even against future quantum computers. It's gone after 24 hours, or sooner from the tray menu.</p>
         </div>
         <div class="link-live">
-          <div class="link-pill glass"><svg class="icon"><use href="/icons.svg#i-lock"/></svg><span>fortefile.com/f/k9Q2vX7mLw0aB3Tr<em>#key-stays-in-the-link</em></span></div>
+          <div class="link-pill glass"><svg class="icon"><use href="/icons.svg#i-lock"/></svg><span>file.securescreenshot.com/f/k9Q2vX7mLw0aB3Tr<em>#key-stays-in-the-link</em></span></div>
           <div class="countdown">Deletes in <strong data-countdown>24:00:00</strong></div>
         </div>
       </article>
@@ -220,7 +220,7 @@
           </div>
         </li>
         <li class="how-step glass reveal">
-          <figure class="frame"><img src="/img/shots/share.webp" alt="The same marked-up dashboard opened from a shared link on fortefile.com, decrypted in the browser, with Deletes in 23 h 59 min, Download and Copy image underneath." width="1200" height="875" loading="lazy"></figure>
+          <figure class="frame"><img src="/img/shots/share.webp" alt="The same marked-up dashboard opened from a shared link on file.securescreenshot.com, decrypted in the browser, with Deletes in 23 h 59 min, Download and Copy image underneath." width="1200" height="875" loading="lazy"></figure>
           <div class="how-text">
             <span class="num">3</span>
             <h3>Copy or share</h3>
@@ -305,7 +305,8 @@
         <details class="glass"><summary>Is there a Mac version?</summary><p>Yes, in beta: a native app for macOS 14 and later, on Apple silicon and Intel. It has nearly everything the Windows app has and keeps itself up to date. Get it from the <a href="/download#mac">download page</a>.</p></details>
         <details class="glass"><summary>Can our IT or compliance team review it?</summary><p>Yes. Every line is on <a href="https://github.com/devgmstudios/LiteShot">GitHub</a> under the MIT license. The installer sets Secure Screenshot up for one user without administrator rights, updates are signed by Devgm, LLC and install automatically only if someone turns that on, and the <a href="/privacy">privacy page</a> lists everything the app sends. More on the <a href="/compliance">compliance page</a>.</p></details>
         <details class="glass"><summary>Does Secure Screenshot upload my screenshots?</summary><p>Only when you press Upload, Share or one of the AI tools. Name and face blurring, text recognition and Find run on your PC, and uploads are encrypted before they leave it. The one exception is Search similar images: Google has to see the picture, so that upload isn't encrypted and is deleted after an hour.</p></details>
-        <details class="glass"><summary>Who can open my links?</summary><p>Anyone you send the link to, until it expires. The decryption key is the part after the # in the link; browsers never send it to the server, so fortefile.com only ever stores scrambled data.</p></details>
+        <details class="glass"><summary>Who can open my links?</summary><p>Anyone you send the link to, until it expires. The decryption key is the part after the # in the link; browsers never send it to the server, so the server only ever stores scrambled data.</p></details>
+        <details class="glass"><summary>Is it safe against quantum computers?</summary><p>The files are. Each one is encrypted with AES-256 using a random key that exists only in the link, so protecting the file doesn't rely on the public-key methods, like RSA, that quantum computers threaten. Against AES-256 the best known quantum attack still leaves it far out of reach. And links delete themselves within 24 hours, so there's nothing left to decrypt later.</p></details>
         <details class="glass"><summary>How do updates work?</summary><p>Check for updates in Settings › General, or turn on automatic updates. Every release is signed by Devgm, LLC, and Secure Screenshot refuses anything that isn't.</p></details>
         <details class="glass"><summary>Wasn't this called LiteShot?</summary><p>Yes. LiteShot is now Secure Screenshot: the same app by Devgm, LLC, with a name that says what it's for. Links to liteshot.app still work. It was never affiliated with Lightshot or Skillbrains.</p></details>
       </div>

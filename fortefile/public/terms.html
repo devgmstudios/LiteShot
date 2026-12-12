@@ -36,7 +36,7 @@
       <a href="/privacy">Privacy</a>
       <a href="/terms" aria-current="page">Terms</a>
     </nav>
-    <a class="btn btn-primary" href="https://liteshot.app/">Get LiteShot</a>
+    <a class="btn btn-primary" href="https://securescreenshot.com/">Get Secure Screenshot</a>
   </header>
 
   <main id="top">
@@ -79,7 +79,7 @@
 
       <article class="prose glass numbered">
         <h2 id="agreement">This agreement</h2>
-        <p>fortefile (the “Service”) is operated by <b>Devgm, LLC</b> (“Devgm”, “we”, “us”), the company that also makes the LiteShot screenshot app. These Terms of Service (“Terms”) are a binding agreement between you and Devgm. They cover the website at fortefile.com, the file viewer, the upload and download interface at <code>fortefile.com/api</code>, and every link the Service creates.</p>
+        <p>fortefile (the “Service”) is operated by <b>Devgm, LLC</b> (“Devgm”, “we”, “us”), the company that also makes the Secure Screenshot screenshot app. These Terms of Service (“Terms”) are a binding agreement between you and Devgm. They cover the website at fortefile.com, the file viewer, the upload and download interface at <code>fortefile.com/api</code>, and every link the Service creates.</p>
         <p>By uploading a file, opening a fortefile link or otherwise using the Service, you agree to these Terms, including the <a href="/acceptable-use">Acceptable Use Policy</a>, the <a href="/prohibited-content">Prohibited Content Policy</a>, the <a href="/child-safety">Child Safety Policy</a> and the <a href="/copyright">Copyright and DMCA Policy</a>, which are part of them. Our <a href="/privacy">Privacy Policy</a> explains how we handle information. If you use the Service on behalf of an organization, you agree for that organization and confirm that you may do so. If you don't agree, don't use the Service.</p>
 
         <h2 id="eligibility">Who can use fortefile</h2>
@@ -89,8 +89,8 @@
         <h2 id="service">The service</h2>
         <p>fortefile keeps files for a short time and lets anyone who has a file's link download it.</p>
         <ul>
-          <li><b>Encrypted files.</b> Apps that upload to fortefile, such as LiteShot, encrypt each file on the uploader's device with AES-256-GCM before sending it. The key is placed after the “#” in the link. Browsers don't send that part of a link to servers, so the key never reaches us. The fortefile viewer decrypts the file in the recipient's browser.</li>
-          <li><b>Public search images.</b> When a LiteShot user chooses “Search similar images”, that screenshot is uploaded without encryption, as a PNG or JPEG image with a public link, so that Google Lens can fetch it. These images are deleted within one hour.</li>
+          <li><b>Encrypted files.</b> Apps that upload to fortefile, such as Secure Screenshot, encrypt each file on the uploader's device with AES-256-GCM before sending it. The key is placed after the “#” in the link. Browsers don't send that part of a link to servers, so the key never reaches us. The fortefile viewer decrypts the file in the recipient's browser.</li>
+          <li><b>Public search images.</b> When a Secure Screenshot user chooses “Search similar images”, that screenshot is uploaded without encryption, as a PNG or JPEG image with a public link, so that Google Lens can fetch it. These images are deleted within one hour.</li>
           <li><b>Limits.</b> Files can be up to 25 MB (25 MiB). Each file is kept for 1, 12 or 24 hours, as the uploader chooses, and never longer than 24 hours. We limit how many uploads can come from one network address in a short time.</li>
           <li><b>Free, with no accounts.</b> fortefile costs nothing and has no accounts. If we ever charge for something, we'll tell you first, and separate terms will apply.</li>
         </ul>
@@ -101,7 +101,7 @@
           <li><b>Share links carefully.</b> Anyone who has the complete link can open the file until it expires or is deleted. We can't tell who should have access, and a link you've shared can only be taken back by deleting the file.</li>
           <li><b>Keep your own copies.</b> If a link or its key is lost, nobody, including us, can recover the file.</li>
           <li><b>Have the right to share.</b> Upload only files that you own or have permission to share, and only where sharing them is lawful.</li>
-          <li><b>Use an app you trust.</b> Encryption happens in the app that uploads the file. If you use an app other than LiteShot, or a modified version of it, that app is responsible for encrypting files properly and protecting keys and delete codes.</li>
+          <li><b>Use an app you trust.</b> Encryption happens in the app that uploads the file. If you use an app other than Secure Screenshot, or a modified version of it, that app is responsible for encrypting files properly and protecting keys and delete codes.</li>
           <li><b>Keep the delete code private.</b> The uploading app receives a private code that can delete the file early. Anyone who has it can delete the file.</li>
           <li><b>Follow the law.</b> You are responsible for your use of the Service and for what you upload and share.</li>
         </ul>
@@ -126,7 +126,7 @@
         <h2 id="retention">Retention and deletion</h2>
         <ul>
           <li><b>Automatic expiry.</b> Every file expires 1, 12 or 24 hours after upload, as the uploader chose. Public search images expire within one hour. From the moment a file expires its link stops working, and the file is erased from storage at the next hourly cleanup. As a safety net, our storage is also set to remove anything older than one day.</li>
-          <li><b>Early deletion.</b> The uploading app can delete a file at any time with its delete code (in LiteShot, from the tray menu). Deletion takes effect immediately, for everyone.</li>
+          <li><b>Early deletion.</b> The uploading app can delete a file at any time with its delete code (in Secure Screenshot, from the tray menu). Deletion takes effect immediately, for everyone.</li>
           <li><b>Our deletions.</b> We may delete a file or block access to it at any time if we believe it breaks these Terms or the law, if we receive a valid notice or legal order, or to protect the Service or other people.</li>
           <li><b>No recovery.</b> Expired and deleted files can't be restored. Public search images may stay in browser and other caches for up to five minutes, and our providers can take a short time to purge deleted data from their systems.</li>
         </ul>
@@ -141,14 +141,14 @@
           <thead><tr><th scope="col">Vendor</th><th scope="col">What they do for fortefile</th><th scope="col">Data involved</th></tr></thead>
           <tbody>
             <tr><th scope="row">Cloudflare, Inc. (USA)</th><td data-label="What they do">Hosting (Cloudflare Workers), file storage (R2), DNS, content delivery, DDoS protection, firewall and rate limiting, and registration of the fortefile.com domain.</td><td data-label="Data involved">Encrypted files and their details, public search images, and request data such as IP addresses.</td></tr>
-            <tr><th scope="row">Google LLC (USA)</th><td data-label="What they do">Only when a LiteShot user chooses “Search similar images”: Google Lens fetches that one unencrypted image from its public link.</td><td data-label="Data involved">That search image and its link.</td></tr>
+            <tr><th scope="row">Google LLC (USA)</th><td data-label="What they do">Only when a Secure Screenshot user chooses “Search similar images”: Google Lens fetches that one unencrypted image from its public link.</td><td data-label="Data involved">That search image and its link.</td></tr>
           </tbody>
         </table>
         <p>No other vendors receive data from fortefile. Cloudflare processes data on our behalf. Google receives a search image only because the user asked Google Lens to search it, and handles it under Google's own terms and privacy policy. The <a href="/privacy#vendors">Privacy Policy</a> has more detail.</p>
 
         <h2 id="property">Our property and open-source software</h2>
         <p>The fortefile name, logo, website and Service (other than your content) belong to Devgm or its licensors and are protected by law. Subject to these Terms, we give you a personal, revocable, non-exclusive, non-transferable permission to use the Service. Don't use our name or branding in a way that suggests Devgm endorses something it doesn't.</p>
-        <p>LiteShot, the app that encrypts and uploads files to fortefile, is open-source software released under the MIT License. Its source code is licensed under that license, not under these Terms.</p>
+        <p>Secure Screenshot, the app that encrypts and uploads files to fortefile, is open-source software released under the MIT License. Its source code is licensed under that license, not under these Terms.</p>
 
         <h2 id="third-party">Third-party services</h2>
         <p>The Service works with, or links to, services we don't control, such as Google Lens and the reporting services of NCMEC. Their own terms and privacy policies apply when you use them, and we aren't responsible for them.</p>
@@ -218,7 +218,7 @@
         <a href="/prohibited-content">Prohibited content</a>
         <a href="/child-safety">Child safety</a>
         <a href="/copyright">Copyright</a>
-        <a href="https://liteshot.app/">LiteShot</a>
+        <a href="https://securescreenshot.com/">Secure Screenshot</a>
       </nav>
       <p class="abuse">Report abuse: <a class="mail" href="mailto:abuse@fortefile.com">abuse@fortefile.com</a> · Security: <a class="mail" href="mailto:security@fortefile.com">security@fortefile.com</a></p>
     </div>

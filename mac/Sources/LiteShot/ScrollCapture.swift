@@ -17,8 +17,8 @@ enum ScrollCapture {
     static func run(area: CGRect, screen: NSScreen) async {
         guard AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary) else {
             let alert = NSAlert()
-            alert.messageText = "Allow LiteShot to scroll for you"
-            alert.informativeText = "Scrolling capture turns the mouse wheel for you. Allow LiteShot under System Settings › Privacy & Security › Accessibility, then try again."
+            alert.messageText = "Allow Secure Screenshot to scroll for you"
+            alert.informativeText = "Scrolling capture turns the mouse wheel for you. Allow Secure Screenshot under System Settings › Privacy & Security › Accessibility, then try again."
             alert.addButton(withTitle: "Open Settings")
             alert.addButton(withTitle: "Cancel")
             NSApp.activate(ignoringOtherApps: true)

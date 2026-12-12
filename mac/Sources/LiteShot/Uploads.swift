@@ -54,7 +54,7 @@ enum Uploads {
             do {
                 try await Fortefile().delete(upload)
                 recent = recent.filter { $0.id != upload.id }
-                HUD.show("Deleted from fortefile.com")
+                HUD.show("Link deleted")
             } catch {
                 HUD.show(SyncNodeClient.friendly(error))
             }

@@ -151,7 +151,7 @@ internal static class Updater
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or FormatException or InvalidOperationException)
         {
-            throw new UpdateException("The update server sent something LiteShot doesn't understand.");
+            throw new UpdateException("The update server sent something Secure Screenshot doesn't understand.");
         }
 
         using (var ecdsa = ECDsa.Create())
@@ -165,6 +165,7 @@ internal static class Updater
         {
             using var doc = JsonDocument.Parse(payload);
             var root = doc.RootElement;
+            // "LiteShot" is the product's id in manifests (its old name): every copy and the server check it, so it stays.
             if (root.GetProperty("product").GetString() != "LiteShot") throw new UpdateException("That update is for a different product.");
             var files = root.GetProperty("files").EnumerateArray().Select(f => new UpdateFile(
                 f.GetProperty("kind").GetString() ?? "",
@@ -172,7 +173,7 @@ internal static class Updater
                 f.GetProperty("size").GetInt64(),
                 f.GetProperty("sha256").GetString() ?? "")).ToList();
             if (files.Any(f => !FileName.IsMatch(f.Name) || f.Name.StartsWith('.') || !Hex.IsMatch(f.Sha256) || f.Size <= 0))
-                throw new UpdateException("The update lists a file LiteShot won't download.");
+                throw new UpdateException("The update lists a file Secure Screenshot won't download.");
             return new UpdateInfo(
                 Version.Parse(root.GetProperty("version").GetString() ?? ""),
                 root.TryGetProperty("notes", out var notes) ? notes.GetString() ?? "" : "",
@@ -185,6 +186,7 @@ internal static class Updater
         }
     }
 
+    // Install and download folders keep the app's old name, LiteShot, so installed copies keep updating in place.
     static string InstallFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "LiteShot");
 
     static string UpdatesFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LiteShot", "Updates");
@@ -199,7 +201,7 @@ internal static class Updater
     /// <summary>Downloads the right file for this copy and checks its size and SHA-256. Returns the local path.</summary>
     public static async Task<string> DownloadAsync(UpdateInfo info, bool installed, IProgress<double>? progress = null, CancellationToken ct = default)
     {
-        var file = FileFor(info, installed) ?? throw new UpdateException("This release has no download for your copy of LiteShot.");
+        var file = FileFor(info, installed) ?? throw new UpdateException("This release has no download for your copy of Secure Screenshot.");
         string version = info.Version.ToString(3);
         string dir = Path.Combine(UpdatesFolder, version);
         Directory.CreateDirectory(dir);
@@ -246,14 +248,19 @@ internal static class Updater
 
     /// <summary>
     /// Hands over to the new version; the caller exits right after. Installed copies run the new MSI quietly (it closes
-    /// this copy first), then start LiteShot again. The portable exe is swapped in place: Windows lets a running exe be
-    /// renamed, so this one moves aside and the new one takes its name.
+    /// this copy first), then start the app again: the exe the release names (<paramref name="newExe"/>, the portable
+    /// file's name, which is the installed exe's name too) if the MSI put it there, otherwise this one, so a release can
+    /// rename the exe. The portable exe is swapped in place: Windows lets a running exe be renamed, so this one moves
+    /// aside and the new one takes its name.
     /// </summary>
-    public static void Install(string file, string exe)
+    public static void Install(string file, string exe, string? newExe = null)
     {
         if (file.EndsWith(".msi", StringComparison.OrdinalIgnoreCase))
         {
-            string command = $"/c start \"\" /wait msiexec /i \"{file}\" /qn /norestart & start \"\" \"{exe}\" --updated";
+            string next = newExe is { Length: > 0 } name && name == Path.GetFileName(name) && name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+                ? Path.Combine(Path.GetDirectoryName(exe)!, name) : exe;
+            string command = $"/c start \"\" /wait msiexec /i \"{file}\" /qn /norestart & "
+                + $"if exist \"{next}\" (start \"\" \"{next}\" --updated) else (start \"\" \"{exe}\" --updated)";
             Process.Start(new ProcessStartInfo("cmd.exe", command) { CreateNoWindow = true, UseShellExecute = false, WindowStyle = ProcessWindowStyle.Hidden });
             return;
         }

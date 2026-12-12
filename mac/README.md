@@ -1,6 +1,6 @@
-# LiteShot for Mac
+# Secure Screenshot for Mac
 
-A native Swift version of LiteShot: a menu bar app for macOS 14 and later. Early days; it shares the Windows
+A native Swift version of Secure Screenshot: a menu bar app for macOS 14 and later. Early days; it shares the Windows
 app's design but none of its code.
 
 ## What it does so far
@@ -30,5 +30,5 @@ zipped app and the UI pictures to the run.
 ## First run
 
 The app is signed ad hoc until it has a Developer ID, so macOS asks before opening it the first time: open it,
-then choose **System Settings › Privacy & Security › Open Anyway**. LiteShot then asks for **Screen & System Audio
+then choose **System Settings › Privacy & Security › Open Anyway**. Secure Screenshot then asks for **Screen & System Audio
 Recording**, which it needs to see the screen. Nothing it captures leaves the Mac unless you share it.

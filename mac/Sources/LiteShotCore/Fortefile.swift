@@ -9,13 +9,13 @@ public struct Upload: Codable, Equatable {
     public let expires: Date
 }
 
-/// Uploads to fortefile.com, Devgm's own host. Screenshots are encrypted here with AES-256-GCM before they leave the Mac
+/// Uploads to file.securescreenshot.com (fortefile, Devgm's own host, on the app's domain). Screenshots are encrypted here with AES-256-GCM before they leave the Mac
 /// and the key travels only in the link's #fragment, which browsers never send to a server, so fortefile stores data it
 /// can't read. Files delete themselves after 1, 12 or 24 hours; the delete token removes one sooner. Reverse image search
 /// is the one exception: Google has to see the picture, so those uploads aren't encrypted and last an hour.
 /// The same protocol as the Windows app.
 public final class Fortefile {
-    public static var server = URL(string: "https://fortefile.com")!
+    public static var server = URL(string: "https://file.securescreenshot.com")!
     public static let lifetimes: [(key: String, label: String, hours: Int)] = [("1h", "1 hour", 1), ("12h", "12 hours", 12), ("24h", "24 hours", 24)]
     let session: URLSession
 
@@ -42,7 +42,7 @@ public final class Fortefile {
               link.scheme == "https" || link.host == "localhost" || link.host == "127.0.0.1",
               let id = json["id"] as? String, let token = json["deleteToken"] as? String,
               let expiresText = json["expires"] as? String, let expires = Fortefile.date(expiresText)
-        else { throw SyncNodeError("fortefile.com sent an answer LiteShot doesn't understand.") }
+        else { throw SyncNodeError("The upload server sent an answer Secure Screenshot doesn't understand.") }
         let keyText = key.map { "#" + Fortefile.base64URL($0.withUnsafeBytes { Data($0) }) } ?? ""
         return Upload(url: url + keyText, id: id, deleteToken: token, expires: expires)
     }
@@ -95,9 +95,9 @@ public final class Fortefile {
     static func error(_ data: Data, status: Int) -> Error {
         if status == 429 { return SyncNodeError("Too many uploads in a row. Try again in a minute.", status: status) }
         if let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let message = json["error"] as? String, !message.isEmpty {
-            return SyncNodeError("fortefile.com: \(message).", status: status)
+            return SyncNodeError("The upload server said: \(message).", status: status)
         }
-        return SyncNodeError("fortefile.com answered \(status).", status: status)
+        return SyncNodeError("The upload server answered \(status).", status: status)
     }
 
     /// The address that searches the web for a picture with Google Lens.

@@ -96,7 +96,7 @@ internal sealed partial class CaptureOverlay : Form
         AutoScaleMode = AutoScaleMode.None;
         TopMost = true;
         KeyPreview = true;
-        Text = "LiteShot";
+        Text = "Secure Screenshot";
         Bounds = virt;
         Cursor = Cursors.Cross;
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.Opaque, true);

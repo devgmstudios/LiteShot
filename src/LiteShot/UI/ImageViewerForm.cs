@@ -13,7 +13,7 @@ internal sealed class ImageViewerForm : Form
     readonly Label hint;
 
     /// <param name="image">Shown, not owned: the caller keeps it.</param>
-    public ImageViewerForm(Bitmap image, string title = "LiteShot — Screenshot")
+    public ImageViewerForm(Bitmap image, string title = "Secure Screenshot — Screenshot")
     {
         this.image = image;
         var theme = new SettingsTheme();

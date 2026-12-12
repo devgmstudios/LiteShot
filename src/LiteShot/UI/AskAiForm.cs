@@ -47,7 +47,7 @@ internal sealed class AskAiForm : Form
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
         Font = new Font("Segoe UI", 10.5F);
-        Text = "LiteShot — Ask AI";
+        Text = "Secure Screenshot — Ask AI";
         Icon = TrayApp.AppIcon;
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = theme.Window;
@@ -168,7 +168,7 @@ internal sealed class AskAiForm : Form
     internal ImageViewerForm ShowZoom()
     {
         if (viewer is { IsDisposed: false }) { viewer.Activate(); return viewer; }
-        viewer = new ImageViewerForm(screenshot, "LiteShot — Ask AI screenshot");
+        viewer = new ImageViewerForm(screenshot, "Secure Screenshot — Ask AI screenshot");
         viewer.FormClosed += (_, _) => viewer = null;
         viewer.Show(this);
         return viewer;

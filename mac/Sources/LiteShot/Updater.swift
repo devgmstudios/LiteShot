@@ -1,14 +1,14 @@
 import AppKit
 import LiteShotCore
 
-/// Keeps LiteShot up to date from liteshot.app's "mac" channel, like the Windows updater: it checks at launch and every
+/// Keeps Secure Screenshot up to date from securescreenshot.com's "mac" channel, like the Windows updater: it checks at launch and every
 /// few hours, believes only releases signed by Devgm whose file matches its SHA-256, and then installs on its own or
 /// says one is ready (Settings › Updates). The day's first check carries a random install id, so copies in use can be
 /// counted; "Count this copy" turns that off.
 @MainActor
 final class Updater {
     static let shared = Updater()
-    static let server = URL(string: "https://liteshot.app")!
+    static let server = URL(string: "https://securescreenshot.com")!
 
     enum Mode: String, CaseIterable { case automatic, notify, off }
 
@@ -43,12 +43,12 @@ final class Updater {
             guard Releases.isNewer(release.version, than: Updater.version) else {
                 available = nil
                 status = "You're up to date (\(Updater.version))."
-                if manual { HUD.show("LiteShot \(Updater.version) is the latest") }
+                if manual { HUD.show("Secure Screenshot \(Updater.version) is the latest") }
                 return
             }
             available = release
-            status = "LiteShot \(release.version) is available."
-            if mode == .automatic { await install(release) } else { HUD.show("LiteShot \(release.version) is ready · Update from the menu bar") }
+            status = "Secure Screenshot \(release.version) is available."
+            if mode == .automatic { await install(release) } else { HUD.show("Secure Screenshot \(release.version) is ready · Update from the menu bar") }
         } catch {
             status = "Couldn't check for updates."
             if manual { HUD.show(status) }
@@ -66,11 +66,11 @@ final class Updater {
         return day
     }
 
-    /// Downloads the release, checks its SHA-256, swaps it in for this copy of LiteShot.app and starts it again.
+    /// Downloads the release, checks its SHA-256, swaps it in for this copy of the app and starts it again.
     func install(_ release: Release) async {
         let current = Bundle.main.bundleURL
-        guard current.pathExtension == "app" else { status = "Only an installed LiteShot.app can update itself."; return }
-        HUD.show("Downloading LiteShot \(release.version)…")
+        guard current.pathExtension == "app" else { status = "Only an installed Secure Screenshot.app can update itself."; return }
+        HUD.show("Downloading Secure Screenshot \(release.version)…")
         do {
             let url = Updater.server.appendingPathComponent("v1/download/\(release.version)/\(release.file)")
             var request = URLRequest(url: url)
@@ -86,7 +86,7 @@ final class Updater {
             unzip.arguments = ["-x", "-k", file.path, folder.path]
             try unzip.run()
             unzip.waitUntilExit()
-            let fresh = folder.appendingPathComponent("LiteShot.app")
+            let fresh = folder.appendingPathComponent("Secure Screenshot.app")
             guard unzip.terminationStatus == 0, FileManager.default.fileExists(atPath: fresh.path) else { throw SyncNodeError("The update couldn't be unpacked.") }
             _ = try FileManager.default.replaceItemAt(current, withItemAt: fresh)
             // Start the new copy once this one has quit.

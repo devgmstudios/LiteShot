@@ -11,20 +11,23 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationVisualStyles>true</ApplicationVisualStyles>
     <ApplicationIcon>app.ico</ApplicationIcon>
+    <!-- The app is called Secure Screenshot. The exe keeps the file name LiteShot.exe for now: 1.1.x restarts that
+         path after installing an update (see Updater.Install). -->
     <AssemblyName>LiteShot</AssemblyName>
     <RootNamespace>LiteShot</RootNamespace>
-    <Product>LiteShot</Product>
-    <Description>LiteShot screenshot tool</Description>
+    <AssemblyTitle>Secure Screenshot</AssemblyTitle>
+    <Product>Secure Screenshot</Product>
+    <Description>Secure Screenshot</Description>
     <Company>Devgm, LLC</Company>
     <Authors>Devgm, LLC</Authors>
     <Copyright>© 2026 Devgm, LLC. All rights reserved.</Copyright>
-    <Version>1.1.10</Version>
+    <Version>1.2.0</Version>
     <Platforms>x64</Platforms>
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
     <!-- The update server (server/, a Cloudflare Worker). Set it after `npm run deploy`, or pass -UpdateServer to build.ps1. -->
-    <UpdateServer Condition="'$(UpdateServer)' == ''">https://liteshot-updates.tight-dawn-4128.workers.dev</UpdateServer>
+    <UpdateServer Condition="'$(UpdateServer)' == ''">https://securescreenshot.com</UpdateServer>
   </PropertyGroup>
 
   <ItemGroup>

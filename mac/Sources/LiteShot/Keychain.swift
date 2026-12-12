@@ -3,7 +3,7 @@ import Security
 
 /// The SyncNode key lives in the login Keychain, the Mac's place for secrets (like DPAPI on Windows), never in plain settings.
 enum Keychain {
-    private static let service = "app.liteshot.mac.syncnode"
+    private static let service = "app.securescreenshot.mac.syncnode"
     private static let account = "SyncNode API key"
 
     static var syncNodeKey: String? {

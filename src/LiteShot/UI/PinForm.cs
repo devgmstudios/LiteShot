@@ -34,7 +34,7 @@ internal sealed class PinForm : Form
         AutoScaleMode = AutoScaleMode.None;
         MaximizeBox = MinimizeBox = false;
         KeyPreview = true;
-        Text = "LiteShot pin";
+        Text = "Secure Screenshot pin";
         DoubleBuffered = true;
         ResizeRedraw = true;
         MinimumSize = new Size(MinSide, MinSide);   // lets an edge drag go below Windows' usual minimum window size
@@ -280,7 +280,7 @@ internal sealed class PinForm : Form
     void SetClickThrough()
     {
         ClickThrough = true;
-        TrayApp.Instance?.Notify("Pin is click-through", "Clicks now go to the window underneath. To click the pin again, open the LiteShot tray menu and choose Make pins clickable.");
+        TrayApp.Instance?.Notify("Pin is click-through", "Clicks now go to the window underneath. To click the pin again, open the Secure Screenshot tray menu and choose Make pins clickable.");
     }
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)

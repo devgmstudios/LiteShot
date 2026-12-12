@@ -25,7 +25,7 @@ internal sealed class SettingsForm : Form
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
         Font = new Font("Segoe UI", 10F);
-        Text = "LiteShot settings";
+        Text = "Secure Screenshot settings";
         Icon = TrayApp.AppIcon;
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -224,7 +224,7 @@ internal sealed class SettingsForm : Form
                 Box(Settings.HotkeyFullScreen, k => Settings.HotkeyFullScreen = k)))
             .Add(new SettingRow(theme, "Capture the last area", "Reopens the editor on the area you used last.",
                 Box(Settings.HotkeyLastRegion, k => Settings.HotkeyLastRegion = k))));
-        add(Note("Click a shortcut and press new keys. Backspace clears it. LiteShot takes PrtScn over from the Snipping Tool while it runs."));
+        add(Note("Click a shortcut and press new keys. Backspace clears it. Secure Screenshot takes PrtScn over from the Snipping Tool while it runs."));
 
         add(Section("In the editor"));
         var card = new Card(theme);
@@ -343,7 +343,7 @@ internal sealed class SettingsForm : Form
         add(Section("Uploads"));
         add(new Card(theme)
             .Add(new SettingRow(theme, "Delete uploaded links after",
-                "Uploads go to fortefile.com, encrypted on your PC first. Delete one sooner from Recent uploads in the tray menu.", lifetime, wide: true)));
+                "Uploads are encrypted on your PC first, then go to file.securescreenshot.com. Delete one sooner from Recent uploads in the tray menu.", lifetime, wide: true)));
 
         // SyncNode key: stored encrypted for this Windows user; Check shows the balance.
         string keyHelp = "No key saved. Get one at syncnode.ai/api_keys, and save your Replicate token (edits, videos) and OpenRouter key (Ask AI) there too.";
@@ -478,7 +478,7 @@ internal sealed class SettingsForm : Form
         var page = NewPage("General", out var add);
         add(Section("General"));
         add(new Card(theme)
-            .Add(new SettingRow(theme, "Start with Windows", "Keeps LiteShot in the tray so PrtScn always works.",
+            .Add(new SettingRow(theme, "Start with Windows", "Keeps Secure Screenshot in the tray so PrtScn always works.",
                 Toggle(StartupRegistration.IsEnabled, StartupRegistration.Set)))
             .Add(new SettingRow(theme, "Notifications", "Shows a notification after saving, uploading or recognizing text.",
                 Toggle(Settings.ShowNotifications, v => Settings.ShowNotifications = v))));
@@ -525,7 +525,7 @@ internal sealed class SettingsForm : Form
                     if (percent != shown) { shown = percent; Status($"Downloading version {release.Version}… {percent}%"); }
                 });
                 string file = await Task.Run(() => Updater.DownloadAsync(release, Updater.IsInstalled, progress));
-                Status("Installing… LiteShot will restart in a moment.");
+                Status("Installing… Secure Screenshot will restart in a moment.");
                 host.InstallUpdate(release, file);
             }
             catch (Exception ex)
@@ -541,7 +541,7 @@ internal sealed class SettingsForm : Form
                 }
             }
         };
-        updateRow = new SettingRow(theme, $"LiteShot {Updater.CurrentVersion}", UpdateStatus, updateButton);
+        updateRow = new SettingRow(theme, $"Secure Screenshot {Updater.CurrentVersion}", UpdateStatus, updateButton);
 
         var mode = new Segmented(theme, 112, "Automatic", "Notify me", "Off")
         {
@@ -551,9 +551,9 @@ internal sealed class SettingsForm : Form
         SettingRow? modeRow = null;
         string ModeText() => mode.SelectedIndex switch
         {
-            0 => "Installs signed updates by itself while LiteShot is idle, then tells you what's new.",
+            0 => "Installs signed updates by itself while Secure Screenshot is idle, then tells you what's new.",
             1 => "Tells you when a new version is out, and you choose when to install it.",
-            _ => "LiteShot only looks for updates when you ask.",
+            _ => "Secure Screenshot only looks for updates when you ask.",
         };
         mode.SelectedChanged += (_, _) =>
         {
@@ -612,8 +612,8 @@ internal sealed class SettingsForm : Form
         openSettings.Click += (_, _) => ImageOutput.OpenFolder(AppSettings.Directory);
         string version = typeof(SettingsForm).Assembly.GetName().Version?.ToString(3) ?? "1.0.0";
         add(new Card(theme)
-            .Add(new SettingRow(theme, $"LiteShot {version}", "© 2026 Devgm, LLC. The classic two-click screenshot tool, rebuilt with a glass interface.", (Control?)null))
-            .Add(new SettingRow(theme, "Uploads", "Encrypted on fortefile.com, and deleted when your chosen time is up.", (Control?)null))
+            .Add(new SettingRow(theme, $"Secure Screenshot {version}", "© 2026 Devgm, LLC. The classic two-click screenshot tool, rebuilt with a glass interface.", (Control?)null))
+            .Add(new SettingRow(theme, "Uploads", "Encrypted on your PC, kept on file.securescreenshot.com, and deleted when your chosen time is up.", (Control?)null))
             .Add(new SettingRow(theme, "Settings file", AppSettings.Directory, openSettings)));
         return page;
     }
@@ -672,9 +672,9 @@ internal sealed class SettingsForm : Form
             using var title = new Font("Segoe UI Semibold", 12F);
             using var sub = new Font("Segoe UI", 8.5F);
             int x = (int)(56 * s);
-            int th = TextRenderer.MeasureText(g, "LiteShot", title).Height, sh = TextRenderer.MeasureText(g, "Ag", sub).Height;
+            int th = TextRenderer.MeasureText(g, "Secure Screenshot", title).Height, sh = TextRenderer.MeasureText(g, "Ag", sub).Height;
             int top = (Height - th - sh) / 2;
-            TextRenderer.DrawText(g, "LiteShot", title, new Point(x, top), theme.Text, TextFormatFlags.NoPadding);
+            TextRenderer.DrawText(g, "Secure Screenshot", title, new Point(x, top), theme.Text, TextFormatFlags.NoPadding);
             TextRenderer.DrawText(g, "by Devgm, LLC", sub, new Point(x, top + th), theme.SubText, TextFormatFlags.NoPadding);
         }
     }

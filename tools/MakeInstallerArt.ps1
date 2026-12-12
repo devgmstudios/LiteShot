@@ -39,8 +39,9 @@ $g.DrawImage($icon, 34, 54, 96, 96)
 $title = New-Object Drawing.Font 'Segoe UI Semibold', 17
 $sub = New-Object Drawing.Font 'Segoe UI', 9
 $center = New-Object Drawing.StringFormat; $center.Alignment = 'Center'
-$g.DrawString('LiteShot', $title, [Drawing.Brushes]::White, (New-Object Drawing.RectangleF 0, 162, 164, 34), $center)
-$g.DrawString('by Devgm, LLC', $sub, (New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(225, 255, 255, 255))), (New-Object Drawing.RectangleF 0, 196, 164, 20), $center)
+# Two lines: "Secure" over "Screenshot".
+$g.DrawString("Secure`nScreenshot", $title, [Drawing.Brushes]::White, (New-Object Drawing.RectangleF 0, 156, 164, 64), $center)
+$g.DrawString('by Devgm, LLC', $sub, (New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(225, 255, 255, 255))), (New-Object Drawing.RectangleF 0, 222, 164, 20), $center)
 $dialog.Save((Join-Path $out 'Dialog.bmp'), [Drawing.Imaging.ImageFormat]::Bmp)
 
 # Banner: white with a soft orange wash and the icon on the right.

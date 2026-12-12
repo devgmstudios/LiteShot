@@ -7,15 +7,17 @@
 	<key>CFBundleDisplayName</key>
 	<string>LiteShot</string>
 	<key>CFBundleExecutable</key>
-	<string>LiteShot</string>
+	<string>SecureScreenshot</string>
 	<key>CFBundleIconFile</key>
-	<string>LiteShot</string>
+	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>app.liteshot.mac</string>
+	<string>app.securescreenshot.mac</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>LiteShot</string>
+	<string>Secure Screenshot</string>
+	<key>CFBundleDisplayName</key>
+	<string>Secure Screenshot</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

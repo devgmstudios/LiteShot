@@ -34,7 +34,7 @@ internal sealed class TrayApp : ApplicationContext
         tray = new NotifyIcon
         {
             Icon = new Icon(AppIcon, SystemInformation.SmallIconSize),
-            Text = "LiteShot",
+            Text = "Secure Screenshot",
             ContextMenuStrip = menu,
             Visible = true,
         };
@@ -60,13 +60,13 @@ internal sealed class TrayApp : ApplicationContext
         if (updated)
         {
             string? notes = Settings.NotesVersion == Updater.CurrentVersion.ToString() ? Brief(Settings.Notes) : null;
-            Notify($"LiteShot updated to {Updater.CurrentVersion}", notes ?? "Click to see your update settings.",
+            Notify($"Secure Screenshot updated to {Updater.CurrentVersion}", notes ?? "Click to see your update settings.",
                 () => ShowSettings(SettingsForm.GeneralPage), force: true);
         }
         else if (!hook.IsInstalled)
-            Notify("Hotkeys unavailable", "LiteShot couldn't register its keyboard shortcuts. Use the tray icon to take screenshots.", error: true);
+            Notify("Hotkeys unavailable", "Secure Screenshot couldn't register its keyboard shortcuts. Use the tray icon to take screenshots.", error: true);
         else if (!launchedAtStartup || !Settings.FirstRunShown)
-            Notify("LiteShot is running", $"Press {HotkeyText.Format(Settings.HotkeyCapture)} to take a screenshot, or click the tray icon. Change the key under Change shortcuts in the tray menu.", force: true);
+            Notify("Secure Screenshot is running", $"Press {HotkeyText.Format(Settings.HotkeyCapture)} to take a screenshot, or click the tray icon. Change the key under Change shortcuts in the tray menu.", force: true);
         Settings.FirstRunShown = true;
         Settings.Save();
     }
@@ -190,7 +190,7 @@ internal sealed class TrayApp : ApplicationContext
             await Uploader.DeleteAsync(record);
             Settings.Uploads.Remove(record);
             Settings.Save();
-            Notify("Link deleted", "The file is gone from fortefile.com, and the link no longer works.");
+            Notify("Link deleted", "The file is gone from the server, and the link no longer works.");
         }
         catch (Exception ex)
         {
@@ -471,7 +471,7 @@ internal sealed class TrayApp : ApplicationContext
             using (image) text = await OcrService.RecognizeAsync(image);
             if (string.IsNullOrWhiteSpace(text))
             {
-                Notify("No text found", "LiteShot couldn't recognize any text in that area.");
+                Notify("No text found", "Secure Screenshot couldn't recognize any text in that area.");
                 return;
             }
             if (TrySetClipboardText(text))
@@ -545,7 +545,7 @@ internal sealed class TrayApp : ApplicationContext
 
     string TrayText()
     {
-        string text = Settings.HotkeyCapture == Keys.None ? "LiteShot" : $"LiteShot — {HotkeyText.Format(Settings.HotkeyCapture)} to capture";
+        string text = Settings.HotkeyCapture == Keys.None ? "Secure Screenshot" : $"Secure Screenshot — {HotkeyText.Format(Settings.HotkeyCapture)} to capture";
         return Updater.Newer != null ? text + " · update available" : text;
     }
 
@@ -620,7 +620,7 @@ internal sealed class TrayApp : ApplicationContext
         {
             var info = await CheckForUpdatesAsync();
             if (info != null) AnnounceUpdate(info);
-            else Notify("You're up to date", $"LiteShot {Updater.CurrentVersion} is the latest version.", force: true);
+            else Notify("You're up to date", $"Secure Screenshot {Updater.CurrentVersion} is the latest version.", force: true);
         }
         catch (Exception ex)
         {
@@ -629,7 +629,7 @@ internal sealed class TrayApp : ApplicationContext
     }
 
     void AnnounceUpdate(UpdateInfo info) =>
-        Notify($"LiteShot {info.Version} is available",
+        Notify($"Secure Screenshot {info.Version} is available",
             Brief(info.Notes) is string notes ? $"{notes} Click to install it." : "Click to see what's new and install it.",
             () => ShowSettings(SettingsForm.GeneralPage), force: true);
 
@@ -640,7 +640,7 @@ internal sealed class TrayApp : ApplicationContext
         Settings.NotesVersion = release.Version.ToString();
         Settings.Notes = release.Notes.Trim();
         Settings.Save();
-        try { Updater.Install(file, Environment.ProcessPath!); }
+        try { Updater.Install(file, Environment.ProcessPath!, release.Files.FirstOrDefault(f => f.Kind == "portable")?.Name); }
         catch (Exception ex)
         {
             Notify("Couldn't install the update", ex.Message, error: true);

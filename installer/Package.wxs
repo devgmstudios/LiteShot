@@ -1,12 +1,14 @@
 <!--
-  LiteShot installer (WiX Toolset 5). Per-user: installs to %LocalAppData%\Programs\LiteShot without
-  asking for administrator rights, adds a Start menu shortcut and starts LiteShot with Windows.
+  Secure Screenshot installer (WiX Toolset 5). Per-user: installs to %LocalAppData%\Programs\LiteShot without
+  asking for administrator rights, adds a Start menu shortcut and starts the app with Windows.
+  The app was called LiteShot. What people see says Secure Screenshot; the install folder, registry keys, Run value,
+  ids, exe name and UpgradeCode keep the old name so earlier installs upgrade in place.
   Build with ..\build.ps1, which publishes the app first and passes Version and PublishDir.
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
 
-  <Package Name="LiteShot"
+  <Package Name="Secure Screenshot"
            Manufacturer="Devgm, LLC"
            Version="$(var.Version)"
            UpgradeCode="5E0B1C9A-4D7E-4C59-9B5B-2F0D6A1E7C31"
@@ -14,8 +16,8 @@
            Language="1033"
            Compressed="yes">
 
-    <SummaryInformation Description="LiteShot screenshot tool" Manufacturer="Devgm, LLC" />
-    <MajorUpgrade DowngradeErrorMessage="A newer version of LiteShot is already installed." />
+    <SummaryInformation Description="Secure Screenshot" Manufacturer="Devgm, LLC" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Secure Screenshot is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
     <!-- Add/Remove Programs -->
@@ -31,7 +33,7 @@
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder" />
 
-    <Feature Id="Main" Title="LiteShot">
+    <Feature Id="Main" Title="Secure Screenshot">
       <!-- Files in the user profile need a per-user registry key path. -->
       <Component Id="AppExe" Directory="INSTALLFOLDER" Guid="9C2E4F4B-7A61-4E2D-8C1B-3F5A0D6E2B47">
         <File Id="LiteShotExe" Source="$(var.PublishDir)LiteShot.exe" KeyPath="no" />
@@ -41,7 +43,7 @@
       </Component>
 
       <Component Id="StartMenuShortcut" Directory="ProgramMenuFolder">
-        <Shortcut Id="LiteShotShortcut" Name="LiteShot" Description="Take, annotate and share screenshots"
+        <Shortcut Id="LiteShotShortcut" Name="Secure Screenshot" Description="Take screenshots that blur personal info"
                   Target="[#LiteShotExe]" WorkingDirectory="INSTALLFOLDER" Icon="LiteShotIcon" />
         <RegistryValue Root="HKCU" Key="Software\Devgm\LiteShot" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
       </Component>
@@ -60,11 +62,11 @@
       <Custom Action="CloseRunningLiteShot" Before="InstallValidate" />
     </InstallExecuteSequence>
 
-    <!-- Setup dialogs: license, progress, and a "Launch LiteShot" checkbox at the end. -->
+    <!-- Setup dialogs: license, progress, and a "Launch Secure Screenshot" checkbox at the end. -->
     <WixVariable Id="WixUILicenseRtf" Value="License.rtf" />
     <WixVariable Id="WixUIDialogBmp" Value="Dialog.bmp" />
     <WixVariable Id="WixUIBannerBmp" Value="Banner.bmp" />
-    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch LiteShot" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch Secure Screenshot" />
     <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
     <Property Id="WixShellExecTarget" Value="[#LiteShotExe]" />
     <CustomAction Id="LaunchLiteShot" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixShellExec" Impersonate="yes" />

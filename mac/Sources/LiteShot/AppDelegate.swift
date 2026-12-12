@@ -13,7 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         MainActor.assumeIsolated { Updater.shared.start() }
         status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = status.button {
-            button.image = NSImage(systemSymbolName: "camera.viewfinder", accessibilityDescription: "LiteShot")
+            button.image = NSImage(systemSymbolName: "camera.viewfinder", accessibilityDescription: "Secure Screenshot")
             button.image?.isTemplate = true
         }
         let menu = NSMenu()
@@ -46,11 +46,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         menu.addItem(.separator())
         if let release = MainActor.assumeIsolated({ Updater.shared.available }) {
-            menu.addItem(NSMenuItem(title: "Update to LiteShot \(release.version)", action: #selector(installUpdate), keyEquivalent: ""))
+            menu.addItem(NSMenuItem(title: "Update to Secure Screenshot \(release.version)", action: #selector(installUpdate), keyEquivalent: ""))
         }
         menu.addItem(NSMenuItem(title: "Check for Updates…", action: #selector(checkUpdates), keyEquivalent: ""))
-        menu.addItem(NSMenuItem(title: "LiteShot Website", action: #selector(openSite), keyEquivalent: ""))
-        menu.addItem(NSMenuItem(title: "Quit LiteShot", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        menu.addItem(NSMenuItem(title: "Secure Screenshot Website", action: #selector(openSite), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "Quit Secure Screenshot", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         for item in menu.items where item.action != #selector(NSApplication.terminate(_:)) && item.submenu == nil { item.target = self }
     }
 
@@ -98,7 +98,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func openSite() {
-        NSWorkspace.shared.open(URL(string: "https://liteshot.app")!)
+        NSWorkspace.shared.open(URL(string: "https://securescreenshot.com")!)
     }
 
     func capture() {

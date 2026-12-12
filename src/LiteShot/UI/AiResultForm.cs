@@ -32,7 +32,7 @@ internal sealed class AiResultForm : Form
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
         Font = new Font("Segoe UI", 10F);
-        Text = "LiteShot — AI edit";
+        Text = "Secure Screenshot — AI edit";
         Icon = TrayApp.AppIcon;
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = theme.Window;
@@ -142,7 +142,7 @@ internal sealed class AiResultForm : Form
         if (mode.SelectedIndex == 1)
         {
             host.RunAi((Bitmap)Current.Clone(), AiKind.Video, text.Length > 0 ? text : AiService.DefaultVideoPrompt);
-            status.Text = "Making the video — LiteShot will let you know when it's ready.";
+            status.Text = "Making the video — Secure Screenshot will let you know when it's ready.";
             return;
         }
         if (text.Length == 0)

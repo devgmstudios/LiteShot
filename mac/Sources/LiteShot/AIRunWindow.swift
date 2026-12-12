@@ -84,12 +84,12 @@ final class AIRun: ObservableObject {
 
     /// Movies/LiteShot/LiteShot <date>.mp4, copied to the clipboard as a file.
     private func save(video data: Data, from url: String) throws -> URL {
-        let folder = FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask)[0].appendingPathComponent("LiteShot", isDirectory: true)
+        let folder = FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask)[0].appendingPathComponent("Secure Screenshot", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let ext = URL(string: url).map { $0.pathExtension }.flatMap { (2...5).contains($0.count) ? $0 : nil } ?? "mp4"
         let stamp = DateFormatter()
         stamp.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"
-        let file = folder.appendingPathComponent("LiteShot \(stamp.string(from: Date())).\(ext)")
+        let file = folder.appendingPathComponent("Secure Screenshot \(stamp.string(from: Date())).\(ext)")
         try data.write(to: file)
         NSPasteboard.general.clearContents()
         NSPasteboard.general.writeObjects([file as NSURL])

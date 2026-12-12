@@ -81,7 +81,7 @@
       <div class="tiles four reveal">
         <article class="tile glass"><h3><svg class="icon"><use href="/icons.svg#i-ocr"/></svg>Recognition on the device</h3><p>Text is read with the OCR built into Windows, or Apple's Vision on a Mac. Faces are found by an open-source detector on the PC.</p></article>
         <article class="tile glass"><h3><svg class="icon"><use href="/icons.svg#i-cloud"/></svg>Uploads only on request</h3><p>Nothing is uploaded unless someone presses Upload, Share or an AI tool, and the AI tools do nothing until someone adds their own key.</p></article>
-        <article class="tile glass"><h3><svg class="icon"><use href="/icons.svg#i-lock"/></svg>Links that expire</h3><p>Shared screenshots are encrypted with AES-256 on the PC. The key lives only in the link, and the file is gone after 24 hours at most.</p></article>
+        <article class="tile glass"><h3><svg class="icon"><use href="/icons.svg#i-lock"/></svg>Links that expire</h3><p>Shared screenshots are encrypted with AES-256 on the PC, which holds up against quantum computers too. The key lives only in the link, and the file is gone after 24 hours at most.</p></article>
         <article class="tile glass"><h3><svg class="icon"><use href="/icons.svg#i-shield"/></svg>Flattened into the picture</h3><p>Blurs are part of the saved image, so the original pixels aren't in the file you send.</p></article>
       </div>
     </section>
@@ -116,6 +116,7 @@
         <details class="glass"><summary>Does it work without internet?</summary><p>Yes. Capturing, blurring, Copy text and Find on screen all work offline. Only uploads, AI tools and update checks need a connection.</p></details>
         <details class="glass"><summary>How do we roll it out?</summary><p>The Windows installer is an MSI that installs for the current user without administrator rights; there's also a portable .exe. The Mac app is in beta for macOS 14 and later. Checksums and VirusTotal reports are on the <a href="/download">download page</a>.</p></details>
         <details class="glass"><summary>Is the installer code-signed?</summary><p>Not yet: until our code-signing certificate arrives, Windows may say the publisher is unknown. Every update is signed with Devgm's own key, and Secure Screenshot refuses any update that isn't.</p></details>
+        <details class="glass"><summary>Is it safe against quantum computers?</summary><p>The files are. Each one is encrypted with AES-256 using a random key that exists only in the link, so protecting the file doesn't rely on the public-key methods, like RSA, that quantum computers threaten. Against AES-256 the best known quantum attack still leaves it far out of reach. And links delete themselves within 24 hours, so there's nothing left to decrypt later.</p></details>
         <details class="glass"><summary>What does it cost?</summary><p>Nothing. Secure Screenshot is free and open source under the MIT license, for personal and business use. The optional AI tools use your own SyncNode key, so you pay only for what you ask.</p></details>
       </div>
     </section>

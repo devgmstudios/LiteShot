@@ -124,7 +124,7 @@ internal static class ImageOutput
 
     public static bool Print(IWin32Window owner, Bitmap img)
     {
-        using var doc = new PrintDocument { DocumentName = "LiteShot screenshot" };
+        using var doc = new PrintDocument { DocumentName = "Secure Screenshot" };
         doc.DefaultPageSettings.Landscape = img.Width > img.Height;
         doc.PrintPage += (_, e) =>
         {

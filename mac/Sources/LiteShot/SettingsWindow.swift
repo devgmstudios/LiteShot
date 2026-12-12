@@ -46,7 +46,7 @@ struct SettingsView: View {
                 Picker("Delete uploaded links after", selection: $lifetime) {
                     ForEach(Fortefile.lifetimes, id: \.key) { Text($0.label).tag($0.key) }
                 }
-                Text("Uploads go to fortefile.com, encrypted on your Mac first. Delete one sooner from Recent Uploads in the menu bar.")
+                Text("Uploads are encrypted on your Mac first, then go to file.securescreenshot.com. Delete one sooner from Recent Uploads in the menu bar.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("SyncNode") {
@@ -81,7 +81,7 @@ struct SettingsView: View {
                     Text("Off").tag("off")
                 }
                 HStack {
-                    Text("LiteShot \(Updater.version)").foregroundStyle(.secondary)
+                    Text("Secure Screenshot \(Updater.version)").foregroundStyle(.secondary)
                     Spacer()
                     Button("Check now") { Task { await Updater.shared.check(manual: true) } }
                 }
@@ -116,6 +116,6 @@ struct SettingsView: View {
 
     @MainActor
     static func show() {
-        Windows.show("LiteShot Settings", size: CGSize(width: 560, height: 680), id: "settings") { SettingsView() }
+        Windows.show("Secure Screenshot Settings", size: CGSize(width: 560, height: 680), id: "settings") { SettingsView() }
     }
 }
