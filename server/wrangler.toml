@@ -13,17 +13,22 @@ name = "liteshot-updates"
 account_id = "166e8364c6d1ed80ed50a789f0da5f9d"   # Devgm, LLC (Admin@devgm.com)
 main = "src/index.ts"
 compatibility_date = "2025-07-01"
-# The site lives on liteshot.app; the workers.dev address stays on because LiteShot 1.1.0 checks it for updates.
+# The site lives on securescreenshot.com. liteshot.app (the app's old name) redirects its pages there but keeps
+# answering /v1/, and the workers.dev address stays on, because copies of LiteShot check those for updates.
 workers_dev = true
 routes = [
+  { pattern = "securescreenshot.com", custom_domain = true },
+  { pattern = "www.securescreenshot.com", custom_domain = true },
   { pattern = "liteshot.app", custom_domain = true },
   { pattern = "www.liteshot.app", custom_domain = true },
 ]
 
-# The website (public/) is served as static assets; everything else reaches the worker.
+# The website (public/) is served as static assets. The worker runs first, so it can send the old domain's pages
+# to the new one; whatever it doesn't handle, it passes to the assets.
 [assets]
 directory = "./public"
 binding = "ASSETS"
+run_worker_first = true
 
 [[r2_buckets]]
 binding = "RELEASES"

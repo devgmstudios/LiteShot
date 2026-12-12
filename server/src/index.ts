@@ -329,9 +329,24 @@ const routes: [RegExp, Record<string, Handler>][] = [
   [/^\/v1\/stats$/, { GET: authed(stats) }],
 ];
 
+/** The site's home. */
+const HOME = 'securescreenshot.com';
+/** LiteShot's old domain: its pages move to HOME for good, but it keeps answering /v1/ for copies that check it. */
+const OLD_HOSTS = new Set(['liteshot.app', 'www.liteshot.app']);
+
+/** Where a request belongs if not here: the old domain's pages and www go to HOME, same path and query. */
+function movedTo(url: URL): string | null {
+  const old = OLD_HOSTS.has(url.hostname);
+  if (!old && url.hostname !== `www.${HOME}`) return null;
+  if (old && url.pathname.startsWith('/v1/')) return null;
+  return `https://${HOME}${url.pathname}${url.search}`;
+}
+
 export default {
   async fetch(req, env, ctx): Promise<Response> {
     const url = new URL(req.url);
+    const moved = movedTo(url);
+    if (moved) return Response.redirect(moved, 301);
     try {
       for (const [pattern, methods] of routes) {
         const match = pattern.exec(url.pathname);
@@ -344,6 +359,9 @@ export default {
         return await handler(req, env, match.slice(1), url, ctx);
       }
       if (url.pathname.startsWith('/v1/')) return json({ error: 'not found' }, 404);
+      // The website.
+      const asset = await env.ASSETS.fetch(req);
+      if (asset.status !== 404) return asset;
       const page = await env.ASSETS.fetch(new Request(new URL('/404.html', url)));
       return new Response(page.body, { status: 404, headers: page.headers });
     } catch (e) {
