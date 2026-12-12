@@ -30,6 +30,12 @@ internal static class Program
         if (args.Contains("--scroll")) { ScrollingCapture.Run(outDir, Check); return failures == 0 ? 0 : 1; }
         if (args.Contains("--recording")) { RecordingCheck.Run(outDir, Check); return failures == 0 ? 0 : 1; }
         if (args.Contains("--live-recording")) { RecordingCheck.Live(outDir, Check); return failures == 0 ? 0 : 1; }
+        int tryArg = Array.IndexOf(args, "--try-page");
+        if (tryArg >= 0 && tryArg + 1 < args.Length)
+        {
+            TryPageCheck.Run(outDir, Check, args[tryArg + 1], tryArg + 2 < args.Length ? args[tryArg + 2] : null);
+            return failures == 0 ? 0 : 1;
+        }
         if (args.Contains("--ask")) { AskAiChecks.Run(outDir, Check); return failures == 0 ? 0 : 1; }
         if (args.Contains("--ask-shot"))
         {

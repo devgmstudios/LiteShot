@@ -45,6 +45,8 @@ internal static class PersonalInfo
             foreach (var (start, count) in FindInLine(line.Select(w => w.Text).ToList(), keywords)) Add(line, start, count);
         // Names that only the page's layout gives away: a "Name" column, the rest of a list of people.
         foreach (var (line, start, count) in NameFinder.FromLayout(lines)) Add(lines[line], start, count);
+        // Card numbers the text wraps onto the next line ("… is 4242 4242" / "4242 4242, expiring …").
+        foreach (var (line, start, count) in WrappedCards(lines)) Add(lines[line], start, count);
         if (faces)
         {
             try
@@ -90,6 +92,51 @@ internal static class PersonalInfo
                 Add(at, k.Length);
         }
         return spans;
+    }
+
+    static readonly Regex DigitGroup = new(@"^\+?\d[\d-]*[.,;:]?$", RegexOptions.Compiled);
+
+    /// <summary>
+    /// Card numbers split over two lines: digit groups at the end of one line and at the start of the line just below it,
+    /// in the same column, that together make 13 to 19 digits and pass the Luhn check. Returns both parts.
+    /// </summary>
+    internal static List<(int Line, int Start, int Count)> WrappedCards(IReadOnlyList<IReadOnlyList<OcrWord>> lines)
+    {
+        var found = new List<(int, int, int)>();
+        static RectangleF Box(IReadOnlyList<OcrWord> line) => line.Skip(1).Aggregate(line[0].Bounds, (r, w) => RectangleF.Union(r, w.Bounds));
+        for (int i = 0; i < lines.Count; i++)
+        {
+            var a = lines[i];
+            if (a.Count == 0 || !DigitGroup.IsMatch(a[^1].Text)) continue;
+            int tail = a.Count;
+            while (tail > 0 && DigitGroup.IsMatch(a[tail - 1].Text)) tail--;
+            var boxA = Box(a);
+            float h = Math.Max(1, boxA.Height);
+            // The next line down in the same column: starts below this one, within two line heights, overlapping it sideways.
+            int next = -1;
+            float best = float.MaxValue;
+            for (int j = 0; j < lines.Count; j++)
+            {
+                if (j == i || lines[j].Count == 0) continue;
+                var boxB = Box(lines[j]);
+                float gap = boxB.Top - boxA.Bottom;
+                if (boxB.Top <= boxA.Top + h * 0.5f || gap > h * 1.5f) continue;
+                if (boxB.Left >= boxA.Right || boxB.Right <= boxA.Left || Math.Abs(boxB.Left - boxA.Left) > h * 1.5f) continue;
+                if (gap < best) { best = gap; next = j; }
+            }
+            if (next < 0) continue;
+            var b = lines[next];
+            int head = 0;
+            while (head < b.Count && DigitGroup.IsMatch(b[head].Text)) head++;
+            if (head == 0) continue;
+            string digits = string.Concat(a.Skip(tail).Concat(b.Take(head)).SelectMany(w => w.Text.Where(char.IsDigit)));
+            string first = string.Concat(a.Skip(tail).SelectMany(w => w.Text.Where(char.IsDigit)));
+            // Only if it takes both lines to make a card number: one already complete on its own line is found there.
+            if (digits.Length is < 13 or > 19 || first.Length >= 13 || !Luhn(digits)) continue;
+            found.Add((i, tail, a.Count - tail));
+            found.Add((next, 0, head));
+        }
+        return found;
     }
 
     /// <summary>Finds personal details in <paramref name="image"/> and blurs them in place (for captures that skip the editor).</summary>

@@ -29,8 +29,34 @@ internal static class RecordingCheck
     public static void Run(string outDir, Action<bool, string> check)
     {
         Logic(check);
+        WrappedCard(outDir, check);
         Visuals(outDir, check);
         Clip(outDir, check);
+    }
+
+    /// <summary>
+    /// Found on the practice page: a card number in a chat message that wraps after its second group. OCR reads each
+    /// line on its own, and neither half is a card number; the two lines together are.
+    /// </summary>
+    static void WrappedCard(string outDir, Action<bool, string> check)
+    {
+        using var bmp = new Bitmap(420, 150, PixelFormat.Format32bppArgb);
+        using (var g = Graphics.FromImage(bmp))
+        {
+            g.Clear(Color.White);
+            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+            using var font = new Font("Segoe UI", 17f, GraphicsUnit.Pixel);
+            g.DrawString("Done. The client's card on file is 4242 4242", font, Brushes.Black, 16, 20);
+            g.DrawString("4242 4242, expiring 12/29.", font, Brushes.Black, 16, 46);
+            g.DrawString("We met in room 12", font, Brushes.Black, 16, 90);
+            g.DrawString("34 people came.", font, Brushes.Black, 16, 116);
+        }
+        bmp.Save(Path.Combine(outDir, "39-wrapped-card.png"), ImageFormat.Png);
+        var found = Task.Run(() => PersonalInfo.FindAsync(bmp, Array.Empty<string>(), faces: false)).GetAwaiter().GetResult();
+        bool first = found.Any(f => f.Area.IntersectsWith(new Rectangle(300, 20, 110, 24)));
+        bool second = found.Any(f => f.Area.IntersectsWith(new Rectangle(16, 46, 80, 24)));
+        bool room = found.Any(f => f.Area.IntersectsWith(new Rectangle(16, 90, 400, 50)));
+        check(first && second && !room, $"a card number wrapped onto the next line is hidden on both lines (first half {first}, second {second}; short numbers left alone: {!room})");
     }
 
     // ───────────────────────────── settings and the recording bar ─────────────────────────────
@@ -624,7 +650,7 @@ internal static class RecordingCheck
     /// Mean absolute difference between neighbouring cells of <paramref name="cell"/> × <paramref name="cell"/> pixels
     /// (their mean brightness): high for sharp text and faces, low once blurred.
     /// </summary>
-    static double Detail(Bitmap b, Rectangle area, int cell)
+    internal static double Detail(Bitmap b, Rectangle area, int cell)
     {
         area = Rectangle.Intersect(area, new Rectangle(Point.Empty, b.Size));
         if (area.Width < 3 || area.Height < 3) return 0;

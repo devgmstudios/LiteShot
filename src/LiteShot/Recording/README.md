@@ -25,9 +25,20 @@ It works like a screenshot: select first, then click **Record**.
    starts straight away.
 4. A small dark bar by the area shows the time, how many details are being hidden, and Stop. A thin red line marks the
    area. Neither shows up in the video (or in screenshots). Drag the bar to move it.
-5. Stop with the bar, the shortcut again, or **Stop recording** in the tray menu. Saving takes a moment (the last frames
-   still have to be checked). The MP4 goes to the screenshots folder as `Recording_<date>_<time>.mp4`, and a
-   notification opens its folder.
+5. Stop with the bar, the shortcut again, or **Stop recording** in the tray menu. After a moment (the last frames still
+   have to be checked) the **review window** opens and plays the recording:
+   - Play/Pause (Space), the scrubber, arrow keys for single frames; times show tenths of a second.
+   - **Trim start (I)** and **Trim end (O)** cut the recording at the frame showing; the cut parts are greyed out.
+   - **Blur an area (B)**: drag a box over the video to blur something the live pass missed. A new box covers the whole
+     clip; pick it to set **From here** / **To here**, go back to **Whole clip**, drag it somewhere else, or **Remove**
+     it (Delete).
+   - **Keep** saves it to the screenshots folder as `Recording_<date>_<time>.mp4` (re-encoded first if it was trimmed
+     or has extra boxes: that only ever adds blur), and a notification opens its folder. **Discard** deletes it.
+     Closing the window keeps it, so a recording is never lost by accident; so does quitting Secure Screenshot.
+   Until then the recording waits in `%TEMP%\Secure Screenshot recordings`, already blurred like everything the recorder
+   writes; recordings a crash left there are deleted after two days.
+   Recordings have no sound (there's nothing to mute): adding sound would be its own decision, since spoken names
+   can't be blurred.
 6. When you're done: Exit the test copy from its tray icon and start your usual copy again. It puts the "Start with
    Windows" entry back to itself as it always does (the test copy never touches that entry, and never updates itself).
 
@@ -94,6 +105,9 @@ Running OCR and the face detector on every frame is far too slow (a scan of a 10
 - Window recording records the window's rectangle at the moment it was picked: if the window moves, or something covers
   it, the recording shows what's on screen there.
 - No audio, no pause, no GIF. The pointer is always drawn.
+- Review keeps a compressed preview of every frame in memory (about 100 KB a frame), so a very long recording takes a
+  while to load and some memory to review. Re-encoding on Keep runs at roughly real time or faster.
+- Review has no "find faces and personal info again" pass yet: the live pass already ran the same detectors.
 - No countdown: recording starts a quarter of a second after the area is picked.
 - On Windows older than 10 version 2004 the bar can't be left out of captures; it's placed outside the area when there's
   room, but over a full screen it would be in the video.
@@ -129,6 +143,13 @@ the tray tooltip, and refuses to start while another copy runs. The test copy wa
   details, each one's area keeps at most a small share of its detail, a still face keeps the same blur, and ordinary
   text is readable once the screen is still. Writes `41-recording.mp4` and `42-recording-frames.png` (frames next to
   what was on screen).
+- `--recording` also checks review: the clip loads and plays; a whole-clip box over the header and a box from 1 to 2 s
+  land in the kept file at exactly those frames; Discard leaves no file; trimming to 1–3 s keeps exactly those frames;
+  closing the window keeps the recording.
+- `--try-page <url> [stills folder]`: the website's practice page (`/try`) in Microsoft Edge (app window, throwaway
+  profile, kept on top), recorded for 14 s with a scroll halfway, reviewed with boxes over the address and account rows
+  (which nothing finds on its own), kept, and checked frame by frame with OCR and face detail; then Discard on a copy.
+  Shows a browser window for about half a minute; needs the site's dev server.
 - `--live-recording`: the same scene in a real window, recorded through GDI, with a magenta window that's left out of
   captures placed inside the area; checks no magenta reaches the video. Shows windows on screen for a few seconds and
   needs an unlocked screen.
