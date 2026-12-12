@@ -4,6 +4,8 @@
 // Uses versions 0.0.1/0.0.2 and channel "smoke-test"; leaves 0.0.2 published on that channel.
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const BASE = (process.env.BASE_URL ?? 'http://127.0.0.1:8788').replace(/\/+$/, '');
 const TOKEN =
@@ -75,6 +77,29 @@ await test('unknown page -> 404 page', async () => {
 await test('/download is the download page', async () => {
   const res = await call('GET', '/download');
   assert(res.status === 200 && (res.headers.get('content-type') ?? '').includes('text/html'), `${res.status}`);
+});
+await test('site pages carry current file stamps', async () => {
+  const r = spawnSync(process.execPath, [fileURLToPath(new URL('../tools/stamp.mjs', import.meta.url)), '--check'], { encoding: 'utf8' });
+  assert(r.status === 0, r.stdout.trim());
+});
+await test('stamped files are kept a year, unstamped ones are not', async () => {
+  const html = await (await call('GET', '/')).text();
+  const css = /href="(\/styles\.css\?v=[0-9a-f]{8})"/.exec(html)?.[1];
+  assert(css, 'home page has no stamped stylesheet');
+  const stamped = await call('GET', css);
+  assert(stamped.status === 200 && stamped.headers.get('cache-control') === 'public, max-age=31536000, immutable', `${stamped.status} ${stamped.headers.get('cache-control')}`);
+  for (const path of ['/styles.css', '/styles.css?v=nothex!!', '/v1?v=0123abcd']) {
+    const res = await call('GET', path);
+    assert(!(res.headers.get('cache-control') ?? '').includes('immutable'), `${path} was kept a year`);
+  }
+});
+await test('pages are marked no-transform and still compressed', async () => {
+  for (const path of ['/', '/no-such-page']) {
+    const res = await call('GET', path, { headers: { 'Accept-Encoding': 'gzip' } });
+    await res.arrayBuffer();
+    assert((res.headers.get('cache-control') ?? '').includes('no-transform'), `${path}: ${res.headers.get('cache-control')}`);
+    assert(res.headers.get('content-encoding') === 'gzip' || res.headers.get('content-length') === null, `${path}: ${res.headers.get('content-encoding')}`);
+  }
 });
 await test('/download/installer redirects to the newest installer', async () => {
   const res = await call('GET', '/download/installer', { redirect: 'manual' });

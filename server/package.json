@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
+    "deploy": "node tools/stamp.mjs && wrangler deploy",
+    "stamp": "node tools/stamp.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node test/smoke.mjs",
     "stats": "node tools/stats.mjs"

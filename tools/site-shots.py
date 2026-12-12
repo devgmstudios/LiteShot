@@ -27,6 +27,9 @@ SHOTS = {
     "easy-bright": ("look-bright", 1400),
 }
 
+# Smaller copies for phones, offered through srcset: site name -> width. A name-640.webp sits beside name.webp.
+SMALL = {"names-before": 640, "names-after": 640}
+
 
 def main(src: pathlib.Path) -> None:
     out = pathlib.Path(__file__).resolve().parents[1] / "server" / "public" / "img" / "shots"
@@ -41,6 +44,11 @@ def main(src: pathlib.Path) -> None:
             im = im.resize((widest, round(im.height * widest / im.width)), Image.LANCZOS)
         im.save(out / f"{name}.webp", "WEBP", quality=86, method=6)
         print(f"wrote  shots/{name}.webp  {im.width}x{im.height}")
+        if name in SMALL:
+            w = SMALL[name]
+            small = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
+            small.save(out / f"{name}-{w}.webp", "WEBP", quality=86, method=6)
+            print(f"wrote  shots/{name}-{w}.webp  {small.width}x{small.height}")
 
 
 if __name__ == "__main__":

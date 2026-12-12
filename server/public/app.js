@@ -49,15 +49,6 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 }
 
-// Hero entrance: the hero fades in once the fonts are in.
-{
-  // Start once the fonts are in, so letters don't shift mid-flight; never wait more than a second.
-  let started = false;
-  const go = () => { if (!started) { started = true; requestAnimationFrame(() => document.documentElement.classList.add('go')); } };
-  (document.fonts?.ready ?? Promise.resolve()).then(go);
-  setTimeout(go, 1000);
-}
-
 // The nav gets a soft shadow once the page scrolls under it.
 const nav = document.querySelector('.nav');
 if (nav) {
@@ -66,11 +57,15 @@ if (nav) {
   frost();
 }
 
-// Cards rise in as they come into view.
+// Cards rise in as they come into view. Whatever is already on screen at load shows at once, without the rise,
+// so it isn't held back from the first paint.
 const io = new IntersectionObserver((entries) => {
   for (const e of entries) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
 }, { rootMargin: '0px 0px -8% 0px' });
-document.querySelectorAll('.reveal').forEach((el) => (still ? el.classList.add('in') : io.observe(el)));
+document.querySelectorAll('.reveal').forEach((el) => {
+  if (still || el.getBoundingClientRect().top < innerHeight) el.classList.add('in', 'now');
+  else io.observe(el);
+});
 
 // The hero mock-up loops while it's on screen, with a Play/Pause button. When the system asks for less motion it
 // starts paused on the finished screenshot and only plays on request.

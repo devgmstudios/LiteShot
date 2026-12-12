@@ -8,11 +8,12 @@
   --bg: #fafafa;
   --text: #1d1d1f;
   --text-2: #55555c;
-  --text-3: #86868b;
-  --accent: #e8600f;
-  --accent-hover: #cf540b;
+  --text-3: #6e6e73;
+  /* Deep enough that orange text, and white text on orange, pass WCAG AA (4.5:1) on the page and on cards. */
+  --accent: #bf4a0b;
+  --accent-hover: #a63f08;
   --accent-ink: #ffffff;
-  --accent-soft: rgba(232, 96, 15, 0.1);
+  --accent-soft: rgba(191, 74, 11, 0.09);
 
   --glass: #ffffff;
   --glass-strong: #f3f3f5;
@@ -136,10 +137,10 @@ a { color: inherit; }
 .m-play {
   position: absolute; z-index: 2; right: 22px; top: 22px; display: inline-flex; align-items: center; gap: 8px;
   padding: 7px 14px 7px 11px; border-radius: 999px; font: 600 0.85rem/1 var(--font); color: #fff; cursor: pointer;
-  background: rgba(20, 16, 34, 0.42); border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(20, 16, 34, 0.64); border-color: rgba(255, 255, 255, 0.3);
 }
 .m-play .icon { width: 16px; height: 16px; }
-.m-play:hover { background: rgba(20, 16, 34, 0.6); }
+.m-play:hover { background: rgba(20, 16, 34, 0.78); }
 .mock { position: relative; aspect-ratio: 8 / 5; border-radius: 12px; overflow: hidden; container-type: inline-size; background: #e7e9ee; }
 .mock-art { display: block; width: 100%; height: 100%; }
 .mock text { font-family: var(--font); }
@@ -280,13 +281,6 @@ h1 .shine { color: var(--accent); }
 .promises a { text-decoration: none; border-bottom: 1px solid var(--hairline); }
 .promises a:hover { color: var(--accent); }
 
-/* Entrance: everything in the hero arrives in sequence; held back only when JS is there to play it. */
-.d1 { --d: 0s; } .d2 { --d: 0.08s; } .d3 { --d: 0.16s; } .d4 { --d: 0.24s; } .d5 { --d: 0.3s; } .d6 { --d: 0.36s; }
-@media (prefers-reduced-motion: no-preference) {
-  .js .hero .rise { opacity: 0; }
-  .js.go .hero .rise { animation: rise 0.6s ease-out both; animation-delay: var(--d, 0s); }
-}
-@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
 
 .section-lede.tight { margin: 0; }
@@ -352,7 +346,7 @@ h2 { font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.04; letter-spacing: -0.
 .release header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
 .release h2 { margin: 0; font-size: 1.8rem; }
 .release time { color: var(--text-3); font-size: 0.92rem; margin-left: auto; }
-.rel-tag { font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: 99px; color: #fff; background: #18a957; }
+.rel-tag { font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: 99px; color: #fff; background: #13804a; }
 .release ul { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; color: var(--text-2); }
 .release li b { color: var(--text); }
 .sub section { padding-top: clamp(50px, 7vw, 80px); }
@@ -584,7 +578,7 @@ footer { padding: 90px 0 40px; color: var(--text-3); font-size: 0.9rem; }
 .how-text { position: relative; padding: 18px 12px 10px 56px; }
 .how-text .num {
   position: absolute; left: 12px; top: 18px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
-  font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  font-weight: 700; color: var(--accent-hover); background: var(--accent-soft); /* the deeper shade: AA on the tint */
 }
 .how-text h3 { margin: 3px 0 6px; font-size: 1.3rem; letter-spacing: -0.02em; }
 .how-text p { margin: 0; color: var(--text-2); }
@@ -652,15 +646,17 @@ footer { padding: 90px 0 40px; color: var(--text-3); font-size: 0.9rem; }
 .tile a { color: var(--accent); }
 
 /* reveal on scroll */
-.reveal { opacity: 0; transform: translateY(12px); transition: opacity 0.5s ease, transform 0.5s ease; }
-.reveal.in { opacity: 1; transform: none; }
+/* Held back only when JS is there to bring it in; what's on screen at load shows at once (.now), so it paints first. */
+.js .reveal { opacity: 0; transform: translateY(12px); transition: opacity 0.5s ease, transform 0.5s ease; }
+.js .reveal.in { opacity: 1; transform: none; }
+.js .reveal.now { transition: none; }
 
 /* ───────── accessibility fallbacks ───────── */
 
 @media (prefers-reduced-motion: reduce) {
   /* The hero mock-up is exempt: it only moves when someone presses Play. */
   *:not(.mock *), *:not(.mock *)::before, *:not(.mock *)::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-  .reveal { opacity: 1; transform: none; }
+  .js .reveal { opacity: 1; transform: none; }
 }
 @media (forced-colors: active) {
   .glass { border: 1px solid CanvasText; }

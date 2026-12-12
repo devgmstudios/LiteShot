@@ -342,6 +342,37 @@ function movedTo(url: URL): string | null {
   return `https://${HOME}${url.pathname}${url.search}`;
 }
 
+/** The site's own files, as its pages link them: stamped with ?v=<hash> by tools/stamp.mjs on every deploy. */
+const STAMPED = /^\/(?:img\/[\w./-]+|icons\.svg|styles\.css|app\.js|boot\.js|downloads\.js)$/;
+
+/** A stamped file can't change under its address, so browsers may keep it for a year; unstamped ones keep the
+ * asset defaults (and /img's week from _headers). */
+function versioned(url: URL, asset: Response): Response {
+  if (!(asset.ok || asset.status === 304) || !/^[0-9a-f]{8}$/.test(url.searchParams.get('v') ?? '') || !STAMPED.test(url.pathname)) return asset;
+  const res = new Response(asset.body, asset);
+  res.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+  return res;
+}
+
+/** Pages go out marked no-transform, so Cloudflare adds nothing to them. Its Web Analytics would add a script that
+ * every page's Content-Security-Policy refuses, which browsers then log as an error (and PageSpeed counts against
+ * the site). no-transform also stops Cloudflare compressing them, so they're compressed here instead: the runtime
+ * encodes the body to match the Content-Encoding it's given. */
+function page(req: Request, asset: Response, status = asset.status): Response {
+  const res = new Response(asset.body, { status, statusText: status === asset.status ? asset.statusText : '', headers: asset.headers });
+  if (!(res.headers.get('Content-Type') ?? '').startsWith('text/html')) return res;
+  res.headers.set('Cache-Control', 'public, max-age=0, must-revalidate, no-transform');
+  res.headers.append('Vary', 'Accept-Encoding');
+  const accept = req.headers.get('Accept-Encoding') ?? '';
+  const encoding = /\bbr\b/.test(accept) ? 'br' : /\bgzip\b/.test(accept) ? 'gzip' : null;
+  res.headers.delete('Content-Encoding');
+  if (encoding && asset.body && status !== 304) {
+    res.headers.set('Content-Encoding', encoding);
+    res.headers.delete('Content-Length');
+  }
+  return res;
+}
+
 export default {
   async fetch(req, env, ctx): Promise<Response> {
     const url = new URL(req.url);
@@ -361,9 +392,8 @@ export default {
       if (url.pathname.startsWith('/v1/')) return json({ error: 'not found' }, 404);
       // The website.
       const asset = await env.ASSETS.fetch(req);
-      if (asset.status !== 404) return asset;
-      const page = await env.ASSETS.fetch(new Request(new URL('/404.html', url)));
-      return new Response(page.body, { status: 404, headers: page.headers });
+      if (asset.status !== 404) return page(req, versioned(url, asset));
+      return page(req, await env.ASSETS.fetch(new Request(new URL('/404.html', url))), 404);
     } catch (e) {
       if (e instanceof HttpError) return json({ error: e.message }, e.status, e.headers);
       console.error(e);
