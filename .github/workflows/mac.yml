@@ -31,7 +31,8 @@ jobs:
 
       - name: Draw the UI and check the toolbars
         working-directory: mac
-        run: "./dist/Secure Screenshot.app/Contents/MacOS/SecureScreenshot" --render-shots dist/shots
+        run: |
+          "./dist/Secure Screenshot.app/Contents/MacOS/SecureScreenshot" --render-shots dist/shots
 
       - name: Upload the app
         uses: actions/upload-artifact@v4
