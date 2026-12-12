@@ -13,13 +13,19 @@ It's off by default. Until it's turned on it adds no tray menu items, no hotkey 
 1. Quit the copy of Secure Screenshot that's running (right-click the tray icon, then Exit). Both copies share one
    "already running" lock, so the test copy can't start while the other one runs; it will say so if you try.
 2. Run the test copy, `SecureScreenshot-RecordingTest.exe` (built with `-p:TestBuild=true`, see below).
-3. Settings › General › Experimental › **Screen recording (test)**: turn it on. Its options appear below the switch:
-   - Record shortcut (Ctrl+Shift+PrtScn by default)
+3. Settings › General › Experimental › **Screen recording (test)**: turn it on. A notification (once) and a line under
+   the switch say how to start; below them are a **Start recording** button and the options:
+   - Record shortcut (Ctrl+Shift+PrtScn by default), with a warning under the switch if it can't work on this PC
+     (no keyboard hook, the same keys as another shortcut, keys another app has claimed, or Remote Desktop, which
+     usually keeps PrtScn keys on the computer you're sitting at)
    - Hide personal info in recordings (on), Blur faces in recordings (on)
    - Frames per second: 10, 15 (default) or 30
-4. Press Ctrl+Shift+PrtScn, or use **Record screen…** in the tray menu. Drag an area or click a window and recording
-   starts; Enter (or Space) records the whole screen under the pointer. **Record full screen** in the tray menu skips
-   the picking.
+4. Start a recording, any of these ways:
+   - press PrtScn (or click the tray icon), pick an area or a window, then click **Record** (the red dot by Copy and
+     Save on the capture screen). It records that area live; annotations aren't part of a recording;
+   - **Start recording** in Settings, **Record screen…** in the tray menu, or Ctrl+Shift+PrtScn: drag an area or click
+     a window and recording starts at once; Enter (or Space) records the whole screen under the pointer;
+   - **Record full screen** in the tray menu.
 5. A small dark bar by the area shows the time, how many details are being hidden, and Stop. A thin red line marks the
    area. Neither shows up in the video (or in screenshots). Drag the bar to move it.
 6. Stop with the bar, the shortcut again, or **Stop recording** in the tray menu. Saving takes a moment (the last frames
@@ -95,9 +101,10 @@ Running OCR and the face detector on every frame is far too slow (a scan of a 10
 
 ## Code
 
-`Recording/` holds the whole plugin. Outside it: `AppSettings` (5 settings), `TrayApp` (menu items, hotkey, tooltip,
-"busy" for updates, stop on exit), `CaptureOverlay.Record.cs` plus two lines in `CaptureOverlay.Input.cs` (picking),
-`SettingsForm.BuildExperimental`, and `PersonalInfo.ScanAsync` (the existing scan, also returning the OCR lines and any
+`Recording/` holds the whole plugin. Outside it: `AppSettings` (6 settings), `TrayApp` (menu items, hotkey, tooltip,
+"busy" for updates, stop on exit, the one-time notification), `CaptureOverlay.Record.cs` (the Record button and picking)
+plus two lines in `CaptureOverlay.Input.cs` and `Toolbar.Insert`, `SettingsForm.BuildExperimental`, and
+`PersonalInfo.ScanAsync` (the existing scan, also returning the OCR lines and any
 face-detection error; `FindAsync` is unchanged for screenshots).
 
 `-p:TestBuild=true` (the `TEST_BUILD` constant) makes a copy for trying things: it never writes the "Start with
@@ -111,7 +118,9 @@ the tray tooltip, and refuses to start while another copy runs. The test copy wa
 
 `tests/LiteShot.Harness`:
 
-- `--recording` (also in the full run): the frame-judging rules on their own; Settings with the experiment off and on;
+- `--recording` (also in the full run): the frame-judging rules on their own; Settings with the experiment off and on
+  (the how-to line and Start recording); the capture screen with no Record button while it's off and one just before
+  Copy and Save while it's on;
   then a 4.4 s synthetic clip (800 × 480, a made-up name, email, a test card number that passes the Luhn check, a
   keyword, an email typed mid-clip, a scroll, a moving box, and an AI-generated face from `Faces/site`) recorded
   through the real recorder, decoded again with Media Foundation and checked frame by frame: OCR reads none of the

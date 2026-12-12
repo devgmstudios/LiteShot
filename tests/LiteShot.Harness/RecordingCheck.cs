@@ -52,14 +52,31 @@ internal static class RecordingCheck
                 form.ShowPageAt(SettingsForm.GeneralPage);
                 Application.DoEvents();
                 var page = form.Controls.OfType<Panel>().First(p => p.Dock == DockStyle.Fill).Controls.OfType<Panel>().First(p => p.Visible);
-                page.AutoScrollPosition = new Point(0, 100000);
+                // Scroll so the Experimental heading is at the top.
+                var heading = page.Controls.OfType<Label>().First(l => l.Text == "Experimental");
+                page.AutoScrollPosition = new Point(0, heading.Top - page.AutoScrollPosition.Y - 8);
                 Application.DoEvents();
                 var rows = new List<string>();
-                void Walk(Control c) { foreach (Control k in c.Controls) { if (k is SettingRow && k.Visible) rows.Add(k.AccessibleName ?? ""); Walk(k); } }
+                var texts = new List<string>();
+                void Walk(Control c)
+                {
+                    foreach (Control k in c.Controls)
+                    {
+                        if (k is SettingRow && k.Visible) rows.Add(k.AccessibleName ?? "");
+                        if (k is Label or PillButton && k.Visible) texts.Add(k.Text);
+                        Walk(k);
+                    }
+                }
                 Walk(page);
-                bool shown = rows.Contains("Record shortcut") && rows.Contains("Blur faces in recordings");
+                bool shown = rows.Contains("Record shortcut") && rows.Contains("Blur faces in recordings") && rows.Contains("Start a recording");
                 check(rows.Contains("Screen recording (test)") && shown == on,
-                    on ? "recording: with the experiment on, Settings shows its shortcut and privacy options" : "recording: with it off, Settings shows only the switch");
+                    on ? "recording: with the experiment on, Settings shows how to start, the shortcut and privacy options" : "recording: with it off, Settings shows only the switch");
+                if (on)
+                {
+                    check(texts.Any(t => t.StartsWith("Press ") && t.Contains("pick an area, then click Record")),
+                        $"recording: Settings says how to start ({texts.FirstOrDefault(t => t.StartsWith("Press ")) ?? "missing"})");
+                    check(texts.Contains("Start recording"), "recording: Settings has a Start recording button");
+                }
                 using var bmp = new Bitmap(form.Width, form.Height);
                 form.DrawToBitmap(bmp, new Rectangle(Point.Empty, form.Size));
                 bmp.Save(Path.Combine(outDir, $"46-settings-recording-{(on ? "on" : "off")}.png"), ImageFormat.Png);
@@ -67,6 +84,50 @@ internal static class RecordingCheck
             }
         }
         finally { settings.ExperimentalRecording = was; }
+
+        // The capture screen: a Record button by Copy and Save while the experiment is on, none while it's off.
+        var virt = SystemInformation.VirtualScreen;
+        using (var desktop = Program.SyntheticDesktop(virt.Size))
+        {
+            bool labels = settings.ButtonLabels, simple = settings.SimpleLook, bright = settings.BrightMode;
+            try
+            {
+                settings.ButtonLabels = settings.SimpleLook = settings.BrightMode = false;
+                foreach (bool on in new[] { false, true })
+                {
+                    settings.ExperimentalRecording = on;
+                    using var o = Program.NewOverlay(desktop, virt, new List<Rectangle>());
+                    var from = new Point(virt.Width / 2 - 420, virt.Height / 2 - 260);
+                    Program.Drag(o, from, new Point(from.X + 840, from.Y + 520));
+                    var actions = Program.Get<LiteShot.Overlay.Toolbar>(o, "actions");
+                    var groups = actions.Groups.Select(g => string.Join("+", g.Buttons.Select(b => b.Name))).ToList();
+                    int at = groups.IndexOf("Record");
+                    if (!on) check(at < 0, "recording: with it off, the capture screen has no Record button");
+                    else
+                    {
+                        check(at >= 0 && at + 1 < groups.Count && groups[at + 1] == "Copy+Save",
+                            $"recording: the capture screen has a Record button just before Copy and Save ({string.Join(" | ", groups)})");
+                        var record = actions.Buttons.FirstOrDefault(b => b.Name == "Record");
+                        check(record != null && record.Bounds.Width > record.Bounds.Height * 2, "recording: the Record button is wide enough for its name");
+                        var sel = Program.Get<Rectangle>(o, "sel");
+                        Program.Snap(o, "48-capture-record-button", Rectangle.Inflate(Rectangle.Union(Rectangle.Round(actions.Bounds), new Rectangle(sel.Right - 300, sel.Bottom - 60, 300, 60)), 24, 24));
+                        settings.ButtonLabels = true;   // with names on, the name goes under the dot, as on every button
+                        using var named = Program.NewOverlay(desktop, virt, new List<Rectangle>());
+                        Program.Drag(named, from, new Point(from.X + 840, from.Y + 520));
+                        var namedActions = Program.Get<LiteShot.Overlay.Toolbar>(named, "actions");
+                        Program.Snap(named, "49-capture-record-button-names", Rectangle.Inflate(Rectangle.Round(namedActions.Bounds), 24, 24));
+                        settings.ButtonLabels = false;
+                    }
+                }
+            }
+            finally
+            {
+                settings.ButtonLabels = labels;
+                settings.SimpleLook = simple;
+                settings.BrightMode = bright;
+                settings.ExperimentalRecording = was;
+            }
+        }
 
         using var face = new Bitmap(Path.Combine(AppContext.BaseDirectory, "Faces", "site", "maya.jpg"));
         var recorder = new ScreenRecorder(new SceneSource(face), Path.Combine(outDir, "unused.mp4"), new RecordingOptions());

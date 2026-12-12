@@ -48,6 +48,7 @@ internal sealed partial class CaptureOverlay
         o.pageMonitor = o.MonitorIndexAt(o.page.Value.Location);
         // A page can't be scrolled again; its own button would only confuse.
         if (o.actions.GroupOf(o.scrollButton) is { } group) o.actions.Groups.Remove(group);
+        if (o.recordButton != null && o.actions.GroupOf(o.recordButton) is { } recordGroup) o.actions.Groups.Remove(recordGroup);
         // Inside the page's top, clear of the toolbars around it.
         o.flashAnchor = new Point(left + Math.Min(pageImage.Width / 3, 240), top + Math.Min(area.Height / 2, 140));
         o.LongFlash(note == null ? "Scroll to see the whole page" : $"{note} · scroll to see the page", o.flashAnchor);

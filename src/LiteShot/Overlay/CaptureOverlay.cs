@@ -105,6 +105,7 @@ internal sealed partial class CaptureOverlay : Form
 
         tools = BuildToolsBar();
         actions = BuildActionsBar();
+        AddRecordButton();
         textBar = BuildTextBar();
         LoadTextDefaults(settings);
 

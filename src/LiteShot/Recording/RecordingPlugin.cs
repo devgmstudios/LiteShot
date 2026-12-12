@@ -1,4 +1,5 @@
 using System.Drawing.Drawing2D;
+using System.Runtime.InteropServices;
 
 namespace LiteShot.Recording;
 
@@ -57,6 +58,64 @@ internal sealed class RecordingPlugin : IDisposable
             old?.Dispose();
         }
     }
+
+    /// <summary>How to start a recording, in one line, with this copy's own keys.</summary>
+    public static string HowTo()
+    {
+        string capture = Settings.HotkeyCapture == Keys.None ? "the tray icon" : HotkeyText.Format(Settings.HotkeyCapture);
+        string start = $"Press {capture}, pick an area, then click Record";
+        return Settings.HotkeyRecord == Keys.None ? start + "." : $"{start}, or press {HotkeyText.Format(Settings.HotkeyRecord)}.";
+    }
+
+    /// <summary>Once, when the experiment is first turned on: how to start a recording. Clicking it starts one.</summary>
+    public void ShowIntro()
+    {
+        if (Settings.RecordingIntroShown) return;
+        Settings.RecordingIntroShown = true;
+        Settings.Save();
+        host.Notify("Screen recording is on", HowTo() + " Click here to start one now.", StartPicking, force: true);
+    }
+
+    /// <summary>Opens the capture screen to pick what to record, once whatever was clicked (Settings, a notification) is gone.</summary>
+    public void StartPicking() => Later(() => host.StartCapture(recordPick: true), 350);
+
+    /// <summary>
+    /// Why the record shortcut may not work on this PC, or null. The shortcuts come through a keyboard hook, so they work
+    /// unless the hook couldn't be installed, another of the app's shortcuts has the same keys, another app has claimed
+    /// them too, or (on Remote Desktop) the PrtScn key never reaches this PC.
+    /// </summary>
+    public static string? ShortcutProblem(bool hooksWork)
+    {
+        var k = Settings.HotkeyRecord;
+        if (k == Keys.None) return "No shortcut set: use the Record button or Start recording.";
+        if (!hooksWork) return "Secure Screenshot couldn't watch the keyboard, so no shortcut works right now. Use the Record button or Start recording.";
+        string? same = k == Settings.HotkeyCapture ? "Capture an area" : k == Settings.HotkeyFullScreen ? "Capture the full screen"
+            : k == Settings.HotkeyLastRegion ? "Capture the last area" : null;
+        if (same != null) return $"\u201C{same}\u201D has the same keys. Pick another shortcut.";
+        if (ClaimedByAnotherApp(k)) return $"Another app also uses {HotkeyText.Format(k)}. If it doesn't start recording, pick another shortcut.";
+        if (SystemInformation.TerminalServerSession && (k & Keys.KeyCode) == Keys.PrintScreen)
+            return "You're on Remote Desktop, which usually keeps PrtScn on the computer you're sitting at. Use Start recording or the Record button, or pick a shortcut without PrtScn.";
+        return null;
+    }
+
+    /// <summary>True when another program has registered these keys as its own hotkey.</summary>
+    static bool ClaimedByAnotherApp(Keys k)
+    {
+        uint mods = 0x4000;   // MOD_NOREPEAT
+        if ((k & Keys.Alt) != 0) mods |= 1;
+        if ((k & Keys.Control) != 0) mods |= 2;
+        if ((k & Keys.Shift) != 0) mods |= 4;
+        const int Probe = 0x5EC0;
+        if (RegisterHotKey(IntPtr.Zero, Probe, mods, (uint)(k & Keys.KeyCode)))
+        {
+            UnregisterHotKey(IntPtr.Zero, Probe);
+            return false;
+        }
+        return Marshal.GetLastWin32Error() == 1409;   // ERROR_HOTKEY_ALREADY_REGISTERED
+    }
+
+    [DllImport("user32.dll", SetLastError = true)] static extern bool RegisterHotKey(IntPtr hwnd, int id, uint modifiers, uint vk);
+    [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr hwnd, int id);
 
     /// <summary>The hotkey to listen for, or none while the plugin is off and nothing is recording.</summary>
     public Keys Hotkey => Enabled || Busy ? Settings.HotkeyRecord : Keys.None;
@@ -167,10 +226,10 @@ internal sealed class RecordingPlugin : IDisposable
         bar?.Close();
     }
 
-    static void Later(Action action)
+    static void Later(Action action, int ms = 220)
     {
         // Like the tray's own items: wait for the menu to close so it isn't in the first frames.
-        var timer = new System.Windows.Forms.Timer { Interval = 220 };
+        var timer = new System.Windows.Forms.Timer { Interval = ms };
         timer.Tick += (_, _) => { timer.Dispose(); action(); };
         timer.Start();
     }

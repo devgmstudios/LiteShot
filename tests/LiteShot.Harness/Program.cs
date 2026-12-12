@@ -481,7 +481,7 @@ internal static class Program
         }
     }
 
-    static CaptureOverlay NewOverlay(Bitmap desktop, Rectangle virt, List<Rectangle> windows)
+    internal static CaptureOverlay NewOverlay(Bitmap desktop, Rectangle virt, List<Rectangle> windows)
     {
         var copy = new Bitmap(desktop.Width, desktop.Height, PixelFormat.Format32bppPArgb);
         using (var g = Graphics.FromImage(copy)) g.DrawImage(desktop, new Rectangle(Point.Empty, desktop.Size), 0, 0, desktop.Width, desktop.Height, GraphicsUnit.Pixel);
@@ -495,7 +495,7 @@ internal static class Program
     static void Up(Control o, Point p) => Invoke(o, "OnMouseUp", new MouseEventArgs(MouseButtons.Left, 1, p.X, p.Y, 0));
     static void Move(Control o, int x, int y) => Invoke(o, "OnMouseMove", new MouseEventArgs(MouseButtons.None, 0, x, y, 0));
 
-    static void Drag(Control o, Point from, Point to)
+    internal static void Drag(Control o, Point from, Point to)
     {
         Down(o, from);
         for (int i = 1; i <= 12; i++)
@@ -527,7 +527,7 @@ internal static class Program
     static void Type(Control o, char c) => Invoke(o, "OnKeyPress", new KeyPressEventArgs(c));
 
     /// <param name="box">A text box on the overlay to draw too: OnPaint leaves child controls out.</param>
-    static void Snap(CaptureOverlay o, string name, Rectangle crop, TextBox? box = null)
+    internal static void Snap(CaptureOverlay o, string name, Rectangle crop, TextBox? box = null)
     {
         var size = o.ClientSize.Width > 0 ? o.Bounds.Size : SystemInformation.VirtualScreen.Size;
         using var full = new Bitmap(size.Width, size.Height, PixelFormat.Format32bppPArgb);
@@ -903,7 +903,7 @@ internal static class Program
     static object? Invoke(object o, string name, params object[] args) =>
         (FindMethod(o.GetType(), name, args.Length) ?? throw new MissingMethodException(name)).Invoke(o, args);
 
-    static T Get<T>(object o, string field) =>
+    internal static T Get<T>(object o, string field) =>
         (T)o.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(o)!;
 
     static void Set(object o, string field, object value) =>

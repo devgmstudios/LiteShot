@@ -7,6 +7,57 @@ namespace LiteShot.Overlay;
 internal sealed partial class CaptureOverlay
 {
     bool pickForRecording;
+    ToolButton? recordButton;
+
+    /// <summary>
+    /// While the experiment is on, a Record button (a red dot and its name) sits by Copy and Save: it records the selected
+    /// area, live, as it is on screen (the annotations aren't part of a recording).
+    /// </summary>
+    void AddRecordButton()
+    {
+        if (!Recording.RecordingPlugin.Enabled) return;
+        string key = AppSettings.Current.HotkeyRecord == Keys.None ? "" : HotkeyText.Format(AppSettings.Current.HotkeyRecord);
+        recordButton = new ToolButton
+        {
+            Tip = "Record this area as a video · personal info and faces blurred",
+            Label = "Record",
+            Shortcut = key.Length > 0 ? key : null,
+            Width = 92,
+            PaintsFullButton = true,
+            CustomPaint = PaintRecordButton,
+            IsEnabled = () => host?.Recording.Busy != true,
+            OnClick = () => StartRecordingPicked(wholeScreen: false),
+        };
+        // Its own group, just before Copy and Save.
+        actions.Insert(Math.Max(0, actions.Groups.Count - 2), recordButton);
+    }
+
+    void PaintRecordButton(Graphics g, RectangleF r, GlassTone tone)
+    {
+        bool enabled = recordButton?.Enabled ?? true;
+        float dot = 11 * S;
+        var red = !enabled ? tone.Disabled : SystemTheme.HighContrast ? SystemColors.Highlight : Color.FromArgb(255, 59, 48);
+        using var fill = new SolidBrush(red);
+        if (actions.LabelFont != null)
+        {
+            // Names are on: the toolbar writes "Record" under the button, so only the dot goes here.
+            g.FillEllipse(fill, r.X + r.Width / 2 - dot / 2, r.Y + r.Height / 2 - dot / 2, dot, dot);
+            return;
+        }
+        using var font = Ui.MakeFont(13.5f * S, semibold: true);
+        var text = Ui.Measure("Record", font);
+        float gap = 7 * S, total = dot + gap + text.Width, x = r.X + (r.Width - total) / 2;
+        g.FillEllipse(fill, x, r.Y + r.Height / 2 - dot / 2, dot, dot);
+        Ui.DrawText(g, "Record", font, enabled ? tone.Glyph : tone.Disabled, new PointF(x + dot + gap, r.Y + (r.Height - text.Height) / 2));
+    }
+
+    /// <summary>The record hotkey while the overlay is open: record the selection, or pick something to record.</summary>
+    public void RecordNow()
+    {
+        if (closing) return;
+        if (hasSel && page == null) StartRecordingPicked(wholeScreen: false);
+        else if (!pickForRecording) PickForRecording();
+    }
 
     /// <summary>Opened by the record hotkey or the tray menu.</summary>
     public void PickForRecording()

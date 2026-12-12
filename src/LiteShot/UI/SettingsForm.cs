@@ -617,13 +617,38 @@ internal sealed class SettingsForm : Form
     void BuildExperimental(Action<Control> add)
     {
         add(Section("Experimental"));
+        bool hooksWork = host?.HotkeysWork ?? true;
+
+        // How to start one, in plain words, and what may stop the shortcut from working on this PC.
+        var howTo = Note(Recording.RecordingPlugin.HowTo());
+        howTo.Height = 34;
+        howTo.ForeColor = theme.Text;
+        var warning = Note("");
+        warning.ForeColor = Color.FromArgb(theme.Dark ? 255 : 196, theme.Dark ? 180 : 92, theme.Dark ? 80 : 0);
+        string? problem = null;
+        void Refresh()
+        {
+            howTo.Text = Recording.RecordingPlugin.HowTo();
+            problem = Recording.RecordingPlugin.ShortcutProblem(hooksWork);
+            warning.Text = problem == null ? "" : "\u26A0 " + problem;
+            warning.Visible = Settings.ExperimentalRecording && problem != null;
+        }
+
+        var startButton = new PillButton(theme, "Start recording", 150, primary: true);
+        startButton.Click += (_, _) =>
+        {
+            if (host == null) return;
+            host.Recording.StartPicking();
+            Close();   // out of the way before the capture screen opens
+        };
         var hotkey = new HotkeyBox(theme) { Hotkey = Settings.HotkeyRecord };
-        hotkey.HotkeyChanged += (_, _) => { Settings.HotkeyRecord = hotkey.Hotkey; Changed(); };
+        hotkey.HotkeyChanged += (_, _) => { Settings.HotkeyRecord = hotkey.Hotkey; Changed(); Refresh(); };
         int[] rates = { 10, 15, 30 };
         var fps = new Segmented(theme, 64, "10", "15", "30") { SelectedIndex = Math.Max(0, Array.IndexOf(rates, Settings.RecordFps)) };
         fps.SelectedChanged += (_, _) => { Settings.RecordFps = rates[fps.SelectedIndex]; Changed(); };
         var options = new Card(theme)
-            .Add(new SettingRow(theme, "Record shortcut", "Pick what to record, then press it again to stop.", hotkey))
+            .Add(new SettingRow(theme, "Start a recording", "Pick an area or a window, then click Record.", startButton))
+            .Add(new SettingRow(theme, "Record shortcut", "Starts and stops a recording. Click it to change.", hotkey))
             .Add(new SettingRow(theme, "Hide personal info in recordings",
                 "Names, emails, phone and card numbers, and your Keywords to hide.",
                 Toggle(Settings.RecordHidePersonalInfo, v => Settings.RecordHidePersonalInfo = v)))
@@ -634,17 +659,26 @@ internal sealed class SettingsForm : Form
             "uploaded. Personal info is checked a few times a second, and anything that changed since is blurred until it has been checked, " +
             "so moving content looks blurry. Saving takes a moment after you stop.");
         note.Height = 88;
-        options.Visible = note.Visible = Settings.ExperimentalRecording;
+
+        void Show(bool on)
+        {
+            howTo.Visible = options.Visible = note.Visible = on;
+            Refresh();
+        }
         add(new Card(theme)
             .Add(new SettingRow(theme, "Screen recording (test)",
-                "Records the screen to MP4 with the same privacy as screenshots. Off by default while it's being tested.",
+                "Records the screen to MP4, with the same privacy as screenshots.",
                 Toggle(Settings.ExperimentalRecording, v =>
                 {
                     Settings.ExperimentalRecording = v;
-                    options.Visible = note.Visible = v;
+                    Show(v);
+                    if (v) host?.Recording.ShowIntro();
                 }))));
+        add(howTo);
+        add(warning);
         add(options);
         add(note);
+        Show(Settings.ExperimentalRecording);
     }
 
     /// <summary>Lays out a stretching field followed by fixed-width buttons.</summary>

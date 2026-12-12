@@ -72,6 +72,8 @@ internal sealed class TrayApp : ApplicationContext
             Notify("Secure Screenshot is running", $"Press {HotkeyText.Format(Settings.HotkeyCapture)} to take a screenshot, or click the tray icon. Change the key under Change shortcuts in the tray menu.", force: true);
         Settings.FirstRunShown = true;
         Settings.Save();
+        // Screen recording turned on in an earlier test copy, before it explained how to start one.
+        if (RecordingPlugin.Enabled) recording.ShowIntro();
     }
 
     static Icon LoadIcon()
@@ -248,6 +250,7 @@ internal sealed class TrayApp : ApplicationContext
         if (overlay != null)
         {
             overlay.Activate();
+            if (recordPick) overlay.RecordNow();
             return;
         }
         var virt = SystemInformation.VirtualScreen;
@@ -271,6 +274,12 @@ internal sealed class TrayApp : ApplicationContext
         if (recordPick) o.PickForRecording();
         ShowOverlay(o);
     }
+
+    /// <summary>Screen recording (experimental), for Settings and the capture overlay.</summary>
+    public RecordingPlugin Recording => recording;
+
+    /// <summary>False when the keyboard hook couldn't be installed, so no global shortcut works.</summary>
+    public bool HotkeysWork => hook.IsInstalled;
 
     /// <summary>Records an area of the screen (physical pixels) that the overlay picked.</summary>
     public void StartRecording(Rectangle screenArea) => recording.Start(screenArea);

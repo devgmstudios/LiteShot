@@ -79,6 +79,8 @@ internal sealed class AppSettings
     public bool RecordHidePersonalInfo { get; set; } = true;
     public bool RecordBlurFaces { get; set; } = true;
     public int RecordFps { get; set; } = 15;
+    /// <summary>The one notification saying how to start a recording has been shown.</summary>
+    public bool RecordingIntroShown { get; set; }
     public bool ShowNotifications { get; set; } = true;
     /// <summary>Off unless the user opts in: check for, download and install updates on its own.</summary>
     public bool AutoUpdate { get; set; }
