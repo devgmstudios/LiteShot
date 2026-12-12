@@ -330,6 +330,7 @@ internal static class RecordingCheck
                 $"recording: ordinary text is readable at the end ({string.Join(" / ", tail.Split('\n').Select(l => l.Trim()).Take(4))} …)");
 
             Sheet(frames, scenes, outDir);
+            Review(outDir, check, path, n);
         }
         finally
         {
@@ -424,6 +425,160 @@ internal static class RecordingCheck
             Application.DoEvents();
             Thread.Sleep(15);
         }
+    }
+
+    // ───────────────────────────── review after Stop ─────────────────────────────
+
+    /// <summary>
+    /// The review window on the clip just recorded: it loads and plays; Keep with a box over the header for the whole clip
+    /// and one over a label from 1 to 2 s puts both into the saved file and leaves nothing in the temp folder; Discard
+    /// leaves no file at all; closing without choosing keeps the recording.
+    /// </summary>
+    static void Review(string outDir, Action<bool, string> check, string recorded, int frameCount)
+    {
+        string folder = Path.Combine(outDir, "kept");
+        if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+        string Temp(string name)
+        {
+            string t = Path.Combine(outDir, name);
+            File.Copy(recorded, t, overwrite: true);
+            return t;
+        }
+        (ReviewForm Form, Func<(string? Path, Exception? Error)?> Result) Open(string temp, string name)
+        {
+            (string?, Exception?)? outcome = null;
+            var form = new ReviewForm(temp, folder, name, ClipSize, Fps, (p, e) => outcome = (p, e))
+            {
+                StartPosition = FormStartPosition.Manual,
+                Location = new Point(-10000, -10000),
+            };
+            form.Show();
+            return (form, () => outcome);
+        }
+        bool Wait(Func<bool> done, double seconds)
+        {
+            var until = DateTime.UtcNow.AddSeconds(seconds);
+            while (!done() && DateTime.UtcNow < until) Pump(TimeSpan.FromMilliseconds(30));
+            return done();
+        }
+
+        // 1. Play, add two boxes, Keep.
+        string temp1 = Temp("review-1.mp4");
+        var (form, result) = Open(temp1, "Recording_kept");
+        check(Wait(() => form.Loaded, 60) && form.FrameCount == frameCount, $"review: the recording loads ({form.FrameCount} of {frameCount} frames)");
+        form.Play();
+        Pump(TimeSpan.FromMilliseconds(800));
+        check(form.Playing && form.Position > TimeSpan.FromMilliseconds(400).Ticks && form.ShownFrame != null,
+            $"review: it plays ({TimeSpan.FromTicks(form.Position).TotalSeconds:F2} s in after 0.8 s)");
+        var header = new Rectangle(20, 8, 220, 48);
+        var label = new Rectangle(26, 244, 110, 30);   // "Codename", before the scroll at 2.4 s
+        form.AddBlur(new RectangleF(header.X / (float)ClipSize.Width, header.Y / (float)ClipSize.Height, header.Width / (float)ClipSize.Width, header.Height / (float)ClipSize.Height));
+        var ranged = form.AddBlur(new RectangleF(label.X / (float)ClipSize.Width, label.Y / (float)ClipSize.Height, label.Width / (float)ClipSize.Width, label.Height / (float)ClipSize.Height));
+        form.Seek(TimeSpan.FromSeconds(1).Ticks);
+        ranged.Start = TimeSpan.FromSeconds(1).Ticks;
+        ranged.End = TimeSpan.FromSeconds(2).Ticks;
+        form.Seek(TimeSpan.FromSeconds(1.5).Ticks);
+        Pump(TimeSpan.FromMilliseconds(100));
+        using (var shot = new Bitmap(form.Width, form.Height))
+        {
+            form.DrawToBitmap(shot, new Rectangle(Point.Empty, form.Size));
+            shot.Save(Path.Combine(outDir, "50-review-window.png"), ImageFormat.Png);
+        }
+        form.Keep();
+        check(Wait(() => result() != null, 120), "review: Keep finishes");
+        var kept = result()?.Path;
+        bool inFolder = kept != null && File.Exists(kept)
+            && string.Equals(Path.GetFullPath(Path.GetDirectoryName(kept)!), Path.GetFullPath(folder), StringComparison.OrdinalIgnoreCase);
+        check(inFolder && !File.Exists(temp1),
+            $"review: Keep saves {Path.GetFileName(kept)} to the folder (in it: {inFolder}) and leaves nothing in the temp folder (gone: {!File.Exists(temp1)})");
+        if (kept != null && File.Exists(kept))
+        {
+            using var before = new Mp4Reader(recorded);
+            using var after = new Mp4Reader(kept);
+            int n = 0, headerLeaks = 0, rangeMissed = 0, rangeSpilled = 0;
+            while (before.Next(out long t) is { } a)
+                using (a)
+                {
+                    using var b = after.Next(out _);
+                    if (b == null) break;
+                    n++;
+                    if (Detail(b, header, 1) > 0.35 * Detail(a, header, 1)) headerLeaks++;
+                    double kept1 = Detail(b, label, 1) / Math.Max(0.01, Detail(a, label, 1));
+                    double sec = t / (double)TimeSpan.TicksPerSecond;
+                    if (sec >= 1.05 && sec <= 1.95 && kept1 > 0.4) rangeMissed++;
+                    if ((sec < 0.9 || (sec > 2.1 && sec < 2.35)) && kept1 < 0.7) rangeSpilled++;
+                }
+            check(n == frameCount, $"review: the kept file has every frame ({n})");
+            check(headerLeaks == 0, $"review: the whole-clip box blurs the header in every frame ({headerLeaks} frames still sharp)");
+            check(rangeMissed == 0 && rangeSpilled == 0, $"review: the 1–2 s box blurs only from 1 to 2 s ({rangeMissed} missed, {rangeSpilled} outside)");
+            using var last = new Mp4Reader(kept);
+            Bitmap? final = null;
+            while (last.Next(out _) is { } f) { final?.Dispose(); final = f; }
+            if (final != null)
+                using (final)
+                {
+                    string text = Task.Run(() => OcrService.RecognizeAsync(final)).GetAwaiter().GetResult();
+                    check(!text.Contains("Invoice 2048") && text.Contains("Codename"), "review: in the saved file the header can't be read, the rest can");
+                    final.Save(Path.Combine(outDir, "51-review-kept-last-frame.png"), ImageFormat.Png);
+                }
+        }
+
+        // 2. Discard: nothing left anywhere.
+        string temp2 = Temp("review-2.mp4");
+        var before2 = Directory.Exists(folder) ? Directory.GetFiles(folder).Length : 0;
+        (form, result) = Open(temp2, "Recording_discarded");
+        Wait(() => form.Loaded, 60);
+        form.Discard();
+        check(Wait(() => result() != null, 30) && result()!.Value.Path == null && !File.Exists(temp2)
+            && (Directory.Exists(folder) ? Directory.GetFiles(folder).Length : 0) == before2, "review: Discard deletes the recording and saves nothing");
+
+        // 3. Trim to 1–3 s: only those frames are kept, and the video starts at 0.
+        string temp4 = Temp("review-4.mp4");
+        (form, result) = Open(temp4, "Recording_trimmed");
+        Wait(() => form.Loaded, 60);
+        form.Seek(TimeSpan.FromSeconds(1).Ticks);
+        form.TrimStartHere();
+        form.Seek(TimeSpan.FromSeconds(3).Ticks);
+        form.TrimEndHere();
+        using (var shot = new Bitmap(form.Width, form.Height))
+        {
+            form.DrawToBitmap(shot, new Rectangle(Point.Empty, form.Size));
+            shot.Save(Path.Combine(outDir, "52-review-trimmed.png"), ImageFormat.Png);
+        }
+        form.Keep();
+        if (Wait(() => result() != null, 120) && result()!.Value.Path is { } trimmed && File.Exists(trimmed))
+        {
+            var times = new List<long>();
+            Bitmap? first = null, original = null;
+            using (var r = new Mp4Reader(recorded))
+                while (r.Next(out long t) is { } f)
+                {
+                    if (t >= TimeSpan.FromSeconds(1).Ticks - TimeSpan.TicksPerSecond / Fps && t <= TimeSpan.FromSeconds(3).Ticks) times.Add(t);
+                    if (original == null && times.Count == 1) original = f; else f.Dispose();
+                }
+            int count = 0;
+            long firstTime = -1, lastTime = 0;
+            using (var r = new Mp4Reader(trimmed))
+                while (r.Next(out long t) is { } f)
+                {
+                    if (count++ == 0) { first = f; firstTime = t; } else f.Dispose();
+                    lastTime = t;
+                }
+            double diff = first != null && original != null ? Difference(first, original, new Rectangle(0, 64, 560, 360)) : 99;
+            // The encoder starts its timeline up to a frame late (reordering), as for any recording.
+            check(Math.Abs(count - times.Count) <= 1 && firstTime >= 0 && firstTime <= TimeSpan.TicksPerSecond / Fps && diff < 4,
+                $"review: trimming to 1–3 s keeps {count} frames (expected {times.Count}), starting at {TimeSpan.FromTicks(firstTime).TotalSeconds:F2} s with the frame from 1 s (difference {diff:F1}), {TimeSpan.FromTicks(lastTime).TotalSeconds:F2} s long");
+            first?.Dispose();
+            original?.Dispose();
+        }
+        else check(false, "review: trimming and keeping finishes");
+
+        // 4. Closing without choosing keeps it.
+        string temp3 = Temp("review-3.mp4");
+        (form, result) = Open(temp3, "Recording_closed");
+        form.Close();
+        check(Wait(() => result() != null, 60) && result()!.Value.Path is { } closed && File.Exists(closed) && !File.Exists(temp3),
+            "review: closing the window without choosing keeps the recording");
     }
 
     /// <summary>Some frames side by side with what was on screen, for looking at.</summary>

@@ -39,7 +39,7 @@ internal sealed record Detection(List<Rectangle> Text, List<Rectangle> Faces, Li
 internal delegate Task<Detection> Detector(Bitmap frame);
 
 internal sealed record RecordingResult(string Path, TimeSpan Duration, int Frames, int Skipped, int Keyframes, int FailedScans,
-    TimeSpan AverageScan, int MostHidden, int BlurredWhole, int PartlyUnchecked);
+    TimeSpan AverageScan, int MostHidden, int BlurredWhole, int PartlyUnchecked, Size FrameSize, int Fps);
 
 /// <summary>
 /// Records a frame source to an H.264 MP4 with personal details blurred, all on this PC. Three threads:
@@ -441,7 +441,8 @@ internal sealed class ScreenRecorder
             return;
         }
         var average = scans == 0 ? TimeSpan.Zero : TimeSpan.FromSeconds(scanTicks / (double)Stopwatch.Frequency / scans);
-        done.TrySetResult(new RecordingResult(path, clock.Elapsed, written, skipped, scans, failedScans, average, mostHidden, blurredWhole, partlyUnchecked));
+        done.TrySetResult(new RecordingResult(path, clock.Elapsed, written, skipped, scans, failedScans, average, mostHidden, blurredWhole,
+            partlyUnchecked, size, options.Fps));
     }
 
     [DllImport("winmm.dll", EntryPoint = "timeBeginPeriod")] static extern uint TimeBeginPeriod(uint ms);

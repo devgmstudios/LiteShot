@@ -15,7 +15,9 @@ internal sealed class RecordingPlugin : IDisposable
 {
     readonly TrayApp host;
     readonly ToolStripMenuItem recordItem, screenItem, stopItem;
+    readonly List<ReviewForm> reviews = new();
     ScreenRecorder? recorder;
+    string? fileName;
     RecordingBar? bar;
     Task? stopping;
     bool starting;
@@ -35,6 +37,7 @@ internal sealed class RecordingPlugin : IDisposable
         stopItem = new ToolStripMenuItem("Stop recording", null, (_, _) => Stop());
         stopItem.Font = new Font(stopItem.Font, FontStyle.Bold);
         foreach (var item in MenuItems) item.Padding = new Padding(4, 5, 4, 5);
+        CleanTempFolder();
     }
 
     public ToolStripItem[] MenuItems => new ToolStripItem[] { stopItem, recordItem, screenItem };
@@ -140,12 +143,15 @@ internal sealed class RecordingPlugin : IDisposable
         }
         starting = true;
         host.RecordingChanged();
-        string path;
+        string path, name;
         try
         {
             await Task.Delay(250);   // the overlay is still fading off the screen
-            Directory.CreateDirectory(Settings.SaveFolder);
-            path = UniquePath(Path.Combine(Settings.SaveFolder, ImageOutput.BuildFileName("Recording_{yyyy-MM-dd_HH-mm-ss}", DateTime.Now) + ".mp4"));
+            // Recorded into the temp folder (blurred, like everything the recorder writes); Keep in review moves it to the
+            // screenshots folder, Discard deletes it.
+            Directory.CreateDirectory(TempFolder);
+            path = Path.Combine(TempFolder, $"recording-{Guid.NewGuid():N}.mp4");
+            name = ImageOutput.BuildFileName("Recording_{yyyy-MM-dd_HH-mm-ss}", DateTime.Now);
             var options = new RecordingOptions
             {
                 HideText = Settings.RecordHidePersonalInfo,
@@ -157,6 +163,7 @@ internal sealed class RecordingPlugin : IDisposable
             var r = new ScreenRecorder(source, path, options);   // owns the source from here on
             await Task.Run(r.Start);
             recorder = r;
+            fileName = name;
             bar = new RecordingBar(area, r, options, Stop);
             r.Changed += () => { try { bar?.BeginInvoke(new Action(() => bar?.UpdateStatus())); } catch (InvalidOperationException) { } };
             bar.Show();
@@ -186,19 +193,11 @@ internal sealed class RecordingPlugin : IDisposable
     {
         bar?.Saving();
         host.RecordingChanged();
+        string name = fileName ?? "Recording";
         try
         {
             var result = await r.StopAsync();
-            string length = result.Duration.TotalHours >= 1 ? result.Duration.ToString(@"h\:mm\:ss") : result.Duration.ToString(@"m\:ss");
-            string what = (Settings.RecordHidePersonalInfo, Settings.RecordBlurFaces) switch
-            {
-                (true, true) => "personal info and faces blurred",
-                (true, false) => "personal info blurred",
-                (false, true) => "faces blurred",
-                _ => "nothing blurred",
-            };
-            host.Notify("Recording saved", $"{Path.GetFileName(result.Path)} · {length}, {what}. Click to show it in the folder.",
-                () => ImageOutput.RevealInExplorer(result.Path), force: true);
+            Review(result, name);
         }
         catch (Exception ex)
         {
@@ -215,14 +214,58 @@ internal sealed class RecordingPlugin : IDisposable
         }
     }
 
-    /// <summary>On exit: finish the file rather than leave half an MP4 that won't play.</summary>
+    /// <summary>Plays the recording back: Keep saves it to the screenshots folder, Discard deletes it.</summary>
+    void Review(RecordingResult result, string name)
+    {
+        var review = new ReviewForm(result.Path, Settings.SaveFolder, name, result.FrameSize, result.Fps, (kept, error) =>
+        {
+            if (kept != null)
+                host.Notify("Recording saved", $"{Path.GetFileName(kept)} — click to show it in the folder.", () => ImageOutput.RevealInExplorer(kept), force: true);
+            else if (error != null) host.Notify("Couldn't remove the recording", error.Message, error: true);
+            else host.Notify("Recording discarded", "Nothing was saved.");
+        });
+        reviews.Add(review);
+        review.FormClosed += (_, _) => reviews.Remove(review);
+        review.Show();
+        review.Activate();
+    }
+
+    /// <summary>Where recordings wait for review: blurred already, and deleted by Discard.</summary>
+    public static string TempFolder => Path.Combine(Path.GetTempPath(), "Secure Screenshot recordings");
+
+    /// <summary>Recordings a crash left waiting for review (they're blurred) go after two days.</summary>
+    static void CleanTempFolder()
+    {
+        try
+        {
+            if (!Directory.Exists(TempFolder)) return;
+            foreach (var f in Directory.GetFiles(TempFolder, "recording-*.mp4"))
+                if (File.GetLastWriteTimeUtc(f) < DateTime.UtcNow.AddDays(-2)) File.Delete(f);
+        }
+        catch { /* best effort */ }
+    }
+
+    /// <summary>On exit: finish the file rather than leave half an MP4 that won't play, and keep what's in review.</summary>
     public void Dispose()
     {
         var r = recorder;
-        if (r == null) return;
-        try { r.StopAsync().Wait(TimeSpan.FromSeconds(15)); }
-        catch { /* logged by the recorder */ }
-        bar?.Close();
+        if (r != null)
+        {
+            try
+            {
+                var result = r.StopAsync().Wait(TimeSpan.FromSeconds(15)) ? r.Completion.Result : null;
+                if (result != null)
+                {
+                    // Not reviewed yet: keep it, as closing the review window would.
+                    Directory.CreateDirectory(Settings.SaveFolder);
+                    string dest = UniquePath(Path.Combine(Settings.SaveFolder, (fileName ?? "Recording") + ".mp4"));
+                    File.Move(result.Path, dest);
+                }
+            }
+            catch { /* logged by the recorder */ }
+            bar?.Close();
+        }
+        foreach (var review in reviews.ToArray()) review.KeepNow();
     }
 
     static void Later(Action action, int ms = 220)
