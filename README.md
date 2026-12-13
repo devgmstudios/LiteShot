@@ -36,6 +36,7 @@ Neither is code-signed yet, so Windows SmartScreen will warn that the publisher 
 | More tools | Ellipse, numbered steps (1, 2, 3…), pixelate for redaction, redo |
 | Blur names automatically | Turn it on under **Settings › Capture**: text that looks like a person's name is blurred as soon as you capture, using the OCR built into Windows, so nothing leaves your PC. Names from many cultures are recognized, whole ("Robles de la Fuente", "Aumalo Jr"), and the page's layout catches the rest: every name in a column headed Name, Customer, Owner and the like, and the remaining rows of a list of people. Ctrl+Z brings the names back; click a blur and press Delete to remove just one |
 | Blur faces | The face button next to Pixelate (or **F**) finds every face in the selection, from large video tiles down to small avatars, side profiles included (their oval also takes in the ear, the back of the head and a beard), and covers each one with an oval of [Shield blur by FacePrivacy.ai](https://faceprivacy.ai). Shield blur keeps the outline and skin tone but can't be sharpened back into the face. Faces are found on your PC with the open-source YuNet detector; nothing is uploaded |
+| Screen recording | Press PrtScn, select an area or a window and click **Record** (or press Ctrl+Shift+PrtScn). Names, emails, phone and card numbers, your keywords and faces are blurred in every frame on your PC before it is written, and anything new on screen stays blurred until it has been checked. Stop opens a review window: trim, blur more with **B**, then Keep (an MP4 in the screenshots folder) or Discard. No sound. How it works: [src/LiteShot/Recording/README.md](src/LiteShot/Recording/README.md) |
 | Editable drawings | With no tool selected, click a drawing to select it, drag to move, Delete to remove, change its color or size |
 | Precision | Pixel loupe with coordinates and hex color (turn it on under **Settings › Capture**; press **C** to copy the color); arrow keys nudge, Shift+arrows resize, Shift draws straight lines and squares |
 | Window capture | Hover a window and click once to capture exactly that window |
@@ -81,7 +82,7 @@ The interface follows the Liquid Glass guidance, translated to Windows:
 | Select a whole monitor | Ctrl+A |
 | Cancel | Esc or right-click |
 
-The global shortcuts (PrtScn, Shift+PrtScn, Ctrl+PrtScn) can be changed under **Settings › Shortcuts**. While Secure Screenshot runs it takes PrtScn over from the Snipping Tool.
+The global shortcuts (PrtScn, Shift+PrtScn, Ctrl+PrtScn) can be changed under **Settings › Shortcuts**, and the record shortcut (Ctrl+Shift+PrtScn) under **Settings › General › Screen recording**. While Secure Screenshot runs it takes PrtScn over from the Snipping Tool.
 
 ## AI setup (SyncNode)
 
