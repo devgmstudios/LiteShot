@@ -59,7 +59,7 @@ internal sealed class AppSettings
     /// The Simple look: solid light (or, in dark mode, dark) toolbars like apps on a Mac, a name on every button, and the
     /// tool that's on in blue. An alternative to the glass and to Bright mode; it shows the names whatever ButtonLabels says.
     /// </summary>
-    public bool SimpleLook { get; set; }
+    public bool SimpleLook { get; set; } = true;
     public bool DetectWindows { get; set; } = true;
     public bool CaptureCursor { get; set; }
     /// <summary>"Hide personal info": blur names, faces, emails, phone and card numbers and <see cref="RedactKeywords"/> on every capture.</summary>
@@ -69,6 +69,21 @@ internal sealed class AppSettings
     public bool AutoBlurNames { get => false; set { if (value) HidePersonalInfo = true; } }
     /// <summary>The user's own words to hide on every capture: client names, project codes and so on.</summary>
     public List<string> RedactKeywords { get; set; } = new();
+    /// <summary>
+    /// Screen recording (see Recording/RecordingPlugin.cs): on unless turned off under Settings › General › Screen
+    /// recording; off, it adds nothing to the capture screen, the tray menu or the hotkeys.
+    /// </summary>
+    public bool ScreenRecording { get; set; } = true;
+    /// <summary>The setting's name while it was a test (test copies only); still read so that choice carries over, never written.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool? ExperimentalRecording { get => null; set { if (value is bool on) ScreenRecording = on; } }
+    [JsonConverter(typeof(JsonStringEnumConverter))] public Keys HotkeyRecord { get; set; } = Keys.Control | Keys.Shift | Keys.PrintScreen;
+    /// <summary>Recordings blur names, emails, phone and card numbers and <see cref="RedactKeywords"/>.</summary>
+    public bool RecordHidePersonalInfo { get; set; } = true;
+    public bool RecordBlurFaces { get; set; } = true;
+    public int RecordFps { get; set; } = 15;
+    /// <summary>The one notification saying how to start a recording has been shown.</summary>
+    public bool RecordingIntroShown { get; set; }
     public bool ShowNotifications { get; set; } = true;
     /// <summary>Off unless the user opts in: check for, download and install updates on its own.</summary>
     public bool AutoUpdate { get; set; }

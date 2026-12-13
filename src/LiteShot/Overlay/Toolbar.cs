@@ -62,6 +62,16 @@ internal sealed class Toolbar
         return this;
     }
 
+    /// <summary>Adds a group of buttons at <paramref name="index"/> (a group that only some captures have).</summary>
+    public Toolbar Insert(int index, params ToolButton[] buttons)
+    {
+        var group = new ToolGroup();
+        group.Buttons.AddRange(buttons);
+        Groups.Insert(Math.Clamp(index, 0, Groups.Count), group);
+        cells = Array.Empty<SizeF>();
+        return this;
+    }
+
     /// <summary>Each button's logical size, in the order of <see cref="Buttons"/>. Labels make a column wider and a row taller.</summary>
     SizeF[] Cells(float s)
     {

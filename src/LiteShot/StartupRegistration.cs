@@ -24,6 +24,7 @@ internal static class StartupRegistration
 
     public static void Set(bool enabled)
     {
+#if !TEST_BUILD   // a test copy never points Windows at itself
         try
         {
             using var key = Registry.CurrentUser.CreateSubKey(RunKey);
@@ -31,16 +32,19 @@ internal static class StartupRegistration
             else key.DeleteValue(ValueName, throwOnMissingValue: false);
         }
         catch { /* policy may block the Run key */ }
+#endif
     }
 
     /// <summary>Keeps the startup entry pointing at this exe, for example after the portable exe was moved.</summary>
     public static void Refresh()
     {
+#if !TEST_BUILD
         try
         {
             using var key = Registry.CurrentUser.OpenSubKey(RunKey);
             if (key?.GetValue(ValueName) is string current && !string.Equals(current, Command, StringComparison.OrdinalIgnoreCase)) Set(true);
         }
         catch { /* best effort */ }
+#endif
     }
 }

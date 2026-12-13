@@ -1,5 +1,6 @@
 using Microsoft.Win32;
 using LiteShot.Overlay;
+using LiteShot.Recording;
 
 namespace LiteShot;
 
@@ -16,6 +17,7 @@ internal sealed class TrayApp : ApplicationContext
     readonly EventWaitHandle captureSignal, exitSignal;
     readonly RegisteredWaitHandle captureWait, exitWait;
     readonly List<PinForm> pins = new();
+    readonly RecordingPlugin recording;
     ToolStripMenuItem captureItem = null!, fullItem = null!, lastItem = null!, scrollItem = null!, recentItem = null!, folderItem = null!, optionsItem = null!, exitItem = null!;
     ToolStripMenuItem shortcutsItem = null!, startupItem = null!, updateItem = null!, clickablePinsItem = null!, closePinsItem = null!;
     CaptureOverlay? overlay;
@@ -30,6 +32,7 @@ internal sealed class TrayApp : ApplicationContext
         invoker.CreateControl();
         hook = new KeyboardHook(invoker);
         hook.Pressed += OnHotkey;
+        recording = new RecordingPlugin(this);
         menu = BuildMenu();
         tray = new NotifyIcon
         {
@@ -67,6 +70,13 @@ internal sealed class TrayApp : ApplicationContext
             Notify("Hotkeys unavailable", "Secure Screenshot couldn't register its keyboard shortcuts. Use the tray icon to take screenshots.", error: true);
         else if (!launchedAtStartup || !Settings.FirstRunShown)
             Notify("Secure Screenshot is running", $"Press {HotkeyText.Format(Settings.HotkeyCapture)} to take a screenshot, or click the tray icon. Change the key under Change shortcuts in the tray menu.", force: true);
+        // Screen recording, once, for someone who had Secure Screenshot before it came: how to start one, after the
+        // notification above has had its turn. Someone new finds the Record button on the capture screen.
+        if (RecordingPlugin.Enabled && !Settings.RecordingIntroShown)
+        {
+            if (Settings.FirstRunShown) recording.ShowIntro("New: screen recording", delayMs: 9000);
+            else Settings.RecordingIntroShown = true;
+        }
         Settings.FirstRunShown = true;
         Settings.Save();
     }
@@ -100,9 +110,11 @@ internal sealed class TrayApp : ApplicationContext
         optionsItem = new ToolStripMenuItem("Settings", null, (_, _) => ShowSettings());
         updateItem = new ToolStripMenuItem("Check for updates", null, (_, _) => UpdateItemClicked()) { Visible = Updater.Configured };
         exitItem = new ToolStripMenuItem("Exit", null, (_, _) => Exit());
+        m.Items.AddRange(new ToolStripItem[] { captureItem, fullItem, lastItem, scrollItem });
+        m.Items.AddRange(recording.MenuItems);   // screen recording: hidden unless turned on in Settings
         m.Items.AddRange(new ToolStripItem[]
         {
-            captureItem, fullItem, lastItem, scrollItem, new ToolStripSeparator(),
+            new ToolStripSeparator(),
             recentItem, folderItem, clickablePinsItem, closePinsItem, new ToolStripSeparator(),
             shortcutsItem, startupItem, optionsItem, updateItem, exitItem,
         });
@@ -135,6 +147,7 @@ internal sealed class TrayApp : ApplicationContext
         Set(fullItem, Icons.Monitor);
         Set(lastItem, Icons.Repeat);
         Set(scrollItem, Icons.ScrollCapture);
+        recording.RefreshMenu(size, color);
         Set(recentItem, Icons.Clock);
         Set(folderItem, Icons.Folder);
         Set(optionsItem, Icons.Gear);
@@ -200,7 +213,7 @@ internal sealed class TrayApp : ApplicationContext
 
     public void ApplySettings()
     {
-        hook.SetHotkeys(Settings.HotkeyCapture, Settings.HotkeyFullScreen, Settings.HotkeyLastRegion);
+        hook.SetHotkeys(Settings.HotkeyCapture, Settings.HotkeyFullScreen, Settings.HotkeyLastRegion, recording.Hotkey);
         captureItem.ShortcutKeyDisplayString = Settings.HotkeyCapture == Keys.None ? "" : HotkeyText.Format(Settings.HotkeyCapture);
         fullItem.ShortcutKeyDisplayString = Settings.HotkeyFullScreen == Keys.None ? "" : HotkeyText.Format(Settings.HotkeyFullScreen);
         lastItem.ShortcutKeyDisplayString = Settings.HotkeyLastRegion == Keys.None ? "" : HotkeyText.Format(Settings.HotkeyLastRegion);
@@ -222,6 +235,7 @@ internal sealed class TrayApp : ApplicationContext
 
     void OnHotkey(Keys keys)
     {
+        if (recording.HandleHotkey(keys)) return;
         if (keys == Settings.HotkeyCapture) StartCapture();
         else if (keys == Settings.HotkeyFullScreen) CaptureFullScreen();
         else if (keys == Settings.HotkeyLastRegion) StartCapture(useLastRegion: true);
@@ -235,12 +249,13 @@ internal sealed class TrayApp : ApplicationContext
         timer.Start();
     }
 
-    public void StartCapture(bool useLastRegion = false, bool scrolling = false)
+    public void StartCapture(bool useLastRegion = false, bool scrolling = false, bool recordPick = false)
     {
         if (scrollCapturing) return;   // the overlay would end up in the frames
         if (overlay != null)
         {
             overlay.Activate();
+            if (recordPick) overlay.RecordNow();
             return;
         }
         var virt = SystemInformation.VirtualScreen;
@@ -261,7 +276,24 @@ internal sealed class TrayApp : ApplicationContext
 
         var o = new CaptureOverlay(this, shot, virt, windows, preselect);
         if (scrolling) o.PickForScrolling();
+        if (recordPick) o.PickForRecording();
         ShowOverlay(o);
+    }
+
+    /// <summary>Screen recording, for Settings and the capture overlay.</summary>
+    public RecordingPlugin Recording => recording;
+
+    /// <summary>False when the keyboard hook couldn't be installed, so no global shortcut works.</summary>
+    public bool HotkeysWork => hook.IsInstalled;
+
+    /// <summary>Records an area of the screen (physical pixels) that the overlay picked.</summary>
+    public void StartRecording(Rectangle screenArea) => recording.Start(screenArea);
+
+    /// <summary>The recording started or stopped: the tray tooltip and hotkeys follow.</summary>
+    public void RecordingChanged()
+    {
+        tray.Text = TrayText();
+        hook.SetHotkeys(Settings.HotkeyCapture, Settings.HotkeyFullScreen, Settings.HotkeyLastRegion, recording.Hotkey);
     }
 
     void ShowOverlay(CaptureOverlay o)
@@ -514,7 +546,7 @@ internal sealed class TrayApp : ApplicationContext
     int uploadsInFlight;
 
     /// <summary>Something is open or on its way; an automatic update never restarts LiteShot in the middle of it.</summary>
-    bool Busy => uploadsInFlight > 0 || Application.OpenForms.Cast<Form>().Any(f => f.Visible);
+    bool Busy => uploadsInFlight > 0 || recording.Busy || Application.OpenForms.Cast<Form>().Any(f => f.Visible);
 
     /// <summary>Records this run's version and, when it's newer than the last one, when LiteShot was updated.</summary>
     static bool NoticeVersion(bool justUpdated)
@@ -535,6 +567,10 @@ internal sealed class TrayApp : ApplicationContext
 
     string TrayText()
     {
+#if TEST_BUILD
+        if (!recording.Busy) return "Secure Screenshot (test copy)";
+#endif
+        if (recording.Busy) return "Secure Screenshot — recording";
         string text = Settings.HotkeyCapture == Keys.None ? "Secure Screenshot" : $"Secure Screenshot — {HotkeyText.Format(Settings.HotkeyCapture)} to capture";
         return Updater.Newer != null ? text + " · update available" : text;
     }
@@ -648,6 +684,7 @@ internal sealed class TrayApp : ApplicationContext
         exitWait.Unregister(null);
         captureSignal.Dispose();
         exitSignal.Dispose();
+        recording.Dispose();
         CloseAllPins();
         overlay?.Close();
         settingsForm?.Close();

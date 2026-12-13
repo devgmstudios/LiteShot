@@ -44,7 +44,11 @@ internal static class Updater
     static string? PublicKeyPem { get; } = ReadPublicKey();
 
     /// <summary>False in builds without a server address or signing key; the settings explain that instead.</summary>
+#if TEST_BUILD
+    public static bool Configured => false;   // a test copy doesn't update itself or count as a copy in use
+#else
     public static bool Configured => Server != null && PublicKeyPem != null;
+#endif
 
     static string? ReadPublicKey()
     {

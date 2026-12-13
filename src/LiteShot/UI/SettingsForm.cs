@@ -181,9 +181,9 @@ internal sealed class SettingsForm : Form
         simple = Toggle(Settings.SimpleLook, v => { Settings.SimpleLook = v; if (v && bright != null) bright.Checked = false; });
         bright = Toggle(Settings.BrightMode, v => { Settings.BrightMode = v; if (v) { names.Checked = true; simple.Checked = false; } });
         add(new Card(theme)
-            .Add(new SettingRow(theme, "Simple look", "Solid toolbars like apps on a Mac, a name on every button, and the tool that's on in blue.", simple))
-            .Add(new SettingRow(theme, "Bright mode", "Solid black toolbars with bigger white icons, and yellow for whatever is turned on.", bright))
-            .Add(new SettingRow(theme, "Button names", "A short name on every toolbar button, so there's no need to hover to see what it does.", names)));
+            .Add(new SettingRow(theme, "Simple look", "Solid toolbars like a Mac's, with a name on every button.", simple))
+            .Add(new SettingRow(theme, "Bright mode", "Black toolbars, bigger icons, and yellow for what's on.", bright))
+            .Add(new SettingRow(theme, "Button names", "A short name on every toolbar button.", names)));
         add(Section("Screenshot"));
         add(new Card(theme)
             .Add(new SettingRow(theme, "Include the mouse pointer", "Draws the pointer into captured screenshots.",
@@ -597,6 +597,8 @@ internal sealed class SettingsForm : Form
         refreshUpdates = ShowUpdateState;
         ShowUpdateState();
 
+        BuildRecording(add);
+
         add(Section("About"));
         var openSettings = new PillButton(theme, "Open folder", 120);
         openSettings.Click += (_, _) => ImageOutput.OpenFolder(AppSettings.Directory);
@@ -606,6 +608,66 @@ internal sealed class SettingsForm : Form
             .Add(new SettingRow(theme, "Uploads", "Encrypted on your PC, kept on file.securescreenshot.com, and deleted when your chosen time is up.", (Control?)null))
             .Add(new SettingRow(theme, "Settings file", AppSettings.Directory, openSettings)));
         return page;
+    }
+
+    /// <summary>
+    /// Screen recording (Recording/RecordingPlugin.cs): on unless turned off here. Its options show while it's on; off,
+    /// it adds nothing to the capture screen, the tray menu or the hotkeys.
+    /// </summary>
+    void BuildRecording(Action<Control> add)
+    {
+        add(Section("Screen recording"));
+        bool hooksWork = host?.HotkeysWork ?? true;
+
+        // Only when something stops the shortcut from working on this PC.
+        var warning = Note("");
+        warning.ForeColor = Color.FromArgb(theme.Dark ? 255 : 196, theme.Dark ? 180 : 92, theme.Dark ? 80 : 0);
+        SettingRow? startRow = null;
+        void Refresh()
+        {
+            var problem = Recording.RecordingPlugin.ShortcutProblem(hooksWork);
+            warning.Text = problem == null ? "" : "\u26A0 " + problem;
+            warning.Visible = Settings.ScreenRecording && problem != null;
+            startRow?.RefreshText();
+        }
+
+        var startButton = new PillButton(theme, "Start recording", 150, primary: true);
+        startButton.Click += (_, _) =>
+        {
+            if (host == null) return;
+            host.Recording.StartPicking();
+            Close();   // out of the way before the capture screen opens
+        };
+        var hotkey = new HotkeyBox(theme) { Hotkey = Settings.HotkeyRecord };
+        hotkey.HotkeyChanged += (_, _) => { Settings.HotkeyRecord = hotkey.Hotkey; Changed(); Refresh(); };
+        startRow = new SettingRow(theme, "Start a recording", Recording.RecordingPlugin.HowTo, startButton);
+        var options = new Card(theme)
+            .Add(startRow)
+            .Add(new SettingRow(theme, "Record shortcut", "Opens the capture screen to record.", hotkey))
+            .Add(new SettingRow(theme, "Hide personal info in recordings", "Names, emails, phone and card numbers, and your Keywords to hide.",
+                Toggle(Settings.RecordHidePersonalInfo, v => Settings.RecordHidePersonalInfo = v)))
+            .Add(new SettingRow(theme, "Blur faces in recordings", $"Covers every face with {Core.ShieldBlur.Credit}.",
+                Toggle(Settings.RecordBlurFaces, v => Settings.RecordBlurFaces = v)));
+        var note = Note("Recordings are saved as MP4 in your screenshots folder after you review them, and nothing is uploaded. " +
+            "Anything that moves looks blurry until it has been checked.");
+
+        void Show(bool on)
+        {
+            options.Visible = note.Visible = on;
+            Refresh();
+        }
+        add(new Card(theme)
+            .Add(new SettingRow(theme, "Record the screen", "Adds a Record button to the capture screen, next to Copy and Save.",
+                Toggle(Settings.ScreenRecording, v =>
+                {
+                    Settings.ScreenRecording = v;
+                    Show(v);
+                    if (v) host?.Recording.ShowIntro();
+                }))));
+        add(warning);
+        add(options);
+        add(note);
+        Show(Settings.ScreenRecording);
     }
 
     /// <summary>Lays out a stretching field followed by fixed-width buttons.</summary>

@@ -28,6 +28,38 @@ internal static class Program
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         if (args.Contains("--live-scroll")) { LiveScrollCheck.Run(outDir, Check); return failures == 0 ? 0 : 1; }
         if (args.Contains("--scroll")) { ScrollingCapture.Run(outDir, Check); return failures == 0 ? 0 : 1; }
+        int stressArg = Array.IndexOf(args, "--review-stress");
+        if (stressArg >= 0 && stressArg + 1 < args.Length)
+        {
+            // Before any window: an exception in a window's code is printed with everything that led to it, as the app
+            // would log it, rather than shown in a dialog.
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+            Application.ThreadException += (_, e) =>
+            {
+                Check(false, $"review: an exception in the window: {e.Exception.GetType().Name}: {e.Exception.Message}");
+                Console.WriteLine(e.Exception.StackTrace);
+                Console.WriteLine("    called from:");
+                Console.WriteLine(Environment.StackTrace);
+            };
+            RecordingCheck.ReviewStress(outDir, Check, args[stressArg + 1], stressArg + 2 < args.Length && int.TryParse(args[stressArg + 2], out int n) ? n : 30);
+            return failures == 0 ? 0 : 1;
+        }
+        if (args.Contains("--recording")) { RecordingCheck.Run(outDir, Check); return failures == 0 ? 0 : 1; }
+        if (args.Contains("--live-recording")) { RecordingCheck.Live(outDir, Check); return failures == 0 ? 0 : 1; }
+        int videoArg = Array.IndexOf(args, "--check-video");
+        if (videoArg >= 0 && videoArg + 1 < args.Length) { TryPageCheck.CheckVideo(args[videoArg + 1], Check); return failures == 0 ? 0 : 1; }
+        int scrollArg = Array.IndexOf(args, "--try-scroll");
+        if (scrollArg >= 0 && scrollArg + 1 < args.Length)
+        {
+            TryPageCheck.Scroll(outDir, Check, args[scrollArg + 1]);
+            return failures == 0 ? 0 : 1;
+        }
+        int tryArg = Array.IndexOf(args, "--try-page");
+        if (tryArg >= 0 && tryArg + 1 < args.Length)
+        {
+            TryPageCheck.Run(outDir, Check, args[tryArg + 1], tryArg + 2 < args.Length ? args[tryArg + 2] : null);
+            return failures == 0 ? 0 : 1;
+        }
         if (args.Contains("--ask")) { AskAiChecks.Run(outDir, Check); return failures == 0 ? 0 : 1; }
         if (args.Contains("--ask-shot"))
         {
@@ -186,6 +218,8 @@ internal static class Program
         // 7d. Privacy (names, faces) and updates.
         int serverArg = Array.IndexOf(args, "--update-server");
         PrivacyAndUpdates.Run(outDir, d => NewOverlay(d, virt, windows), desktop, Check, serverArg >= 0 && serverArg + 1 < args.Length ? args[serverArg + 1] : null);
+        // 7e. Screen recording (experimental): a synthetic clip with personal details, blurred in every frame.
+        RecordingCheck.Run(outDir, Check);
         int forteArg = Array.IndexOf(args, "--fortefile-server");
         Fortefile.Run(Check, forteArg >= 0 && forteArg + 1 < args.Length ? args[forteArg + 1] : null);
 
@@ -477,7 +511,7 @@ internal static class Program
         }
     }
 
-    static CaptureOverlay NewOverlay(Bitmap desktop, Rectangle virt, List<Rectangle> windows)
+    internal static CaptureOverlay NewOverlay(Bitmap desktop, Rectangle virt, List<Rectangle> windows)
     {
         var copy = new Bitmap(desktop.Width, desktop.Height, PixelFormat.Format32bppPArgb);
         using (var g = Graphics.FromImage(copy)) g.DrawImage(desktop, new Rectangle(Point.Empty, desktop.Size), 0, 0, desktop.Width, desktop.Height, GraphicsUnit.Pixel);
@@ -491,7 +525,7 @@ internal static class Program
     static void Up(Control o, Point p) => Invoke(o, "OnMouseUp", new MouseEventArgs(MouseButtons.Left, 1, p.X, p.Y, 0));
     static void Move(Control o, int x, int y) => Invoke(o, "OnMouseMove", new MouseEventArgs(MouseButtons.None, 0, x, y, 0));
 
-    static void Drag(Control o, Point from, Point to)
+    internal static void Drag(Control o, Point from, Point to)
     {
         Down(o, from);
         for (int i = 1; i <= 12; i++)
@@ -523,7 +557,7 @@ internal static class Program
     static void Type(Control o, char c) => Invoke(o, "OnKeyPress", new KeyPressEventArgs(c));
 
     /// <param name="box">A text box on the overlay to draw too: OnPaint leaves child controls out.</param>
-    static void Snap(CaptureOverlay o, string name, Rectangle crop, TextBox? box = null)
+    internal static void Snap(CaptureOverlay o, string name, Rectangle crop, TextBox? box = null)
     {
         var size = o.ClientSize.Width > 0 ? o.Bounds.Size : SystemInformation.VirtualScreen.Size;
         using var full = new Bitmap(size.Width, size.Height, PixelFormat.Format32bppPArgb);
@@ -899,7 +933,7 @@ internal static class Program
     static object? Invoke(object o, string name, params object[] args) =>
         (FindMethod(o.GetType(), name, args.Length) ?? throw new MissingMethodException(name)).Invoke(o, args);
 
-    static T Get<T>(object o, string field) =>
+    internal static T Get<T>(object o, string field) =>
         (T)o.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(o)!;
 
     static void Set(object o, string field, object value) =>
