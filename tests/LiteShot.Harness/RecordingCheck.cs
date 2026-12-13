@@ -57,6 +57,12 @@ internal static class RecordingCheck
         bool second = found.Any(f => f.Area.IntersectsWith(new Rectangle(16, 46, 80, 24)));
         bool room = found.Any(f => f.Area.IntersectsWith(new Rectangle(16, 90, 400, 50)));
         check(first && second && !room, $"a card number wrapped onto the next line is hidden on both lines (first half {first}, second {second}; short numbers left alone: {!room})");
+
+        // Also found on the practice page: an address caught while it's being typed, before its domain is on screen.
+        bool Hides(string text, int word) => PersonalInfo.FindInLine(text.Split(' '), Array.Empty<string>()).Any(s => word >= s.Start && word < s.Start + s.Count);
+        bool typing = Hides("Loop in daniel.reyes@ex", 2) && Hides("reach me at maya@", 3) && Hides("cc jordan.avery@example.c,", 1);
+        bool mentions = !Hides("thanks @maya for this", 1) && !Hides("a @ b", 1) && !Hides("x@ sign", 0);
+        check(typing && mentions, $"an address still being typed is hidden ({typing}); @mentions and a lone @ are not ({mentions})");
     }
 
     // ───────────────────────────── settings and the recording bar ─────────────────────────────

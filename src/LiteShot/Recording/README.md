@@ -108,6 +108,13 @@ Running OCR and the face detector on every frame is far too slow (a scan of a 10
 - Review keeps a compressed preview of every frame in memory (about 100 KB a frame), so a very long recording takes a
   while to load and some memory to review. Re-encoding on Keep runs at roughly real time or faster.
 - Review has no "find faces and personal info again" pass yet: the live pass already ran the same detectors.
+- A box added in review stays where it's drawn: it doesn't follow what's under it. On the practice page the customer
+  record jumps a line up and down as the chat above it types and wraps, so its box has to be drawn over both places.
+- Findings from the next 1.5 s are only blurred where they'll be. If the window moves or the page scrolls just as an
+  address is finished, the frames before show its first part where nothing covers it; a half-typed address
+  ("name.surname@ex") now counts as an email on its own, which covers the usual case.
+- Remote Desktop: while the session is disconnected (not just minimized) Windows lets nothing read the screen, and
+  recording gets black frames.
 - No countdown: recording starts a quarter of a second after the area is picked.
 - On Windows older than 10 version 2004 the bar can't be left out of captures; it's placed outside the area when there's
   room, but over a full screen it would be in the video.
@@ -146,7 +153,7 @@ the tray tooltip, and refuses to start while another copy runs. The test copy wa
 - `--recording` also checks review: the clip loads and plays; a whole-clip box over the header and a box from 1 to 2 s
   land in the kept file at exactly those frames; Discard leaves no file; trimming to 1–3 s keeps exactly those frames;
   closing the window keeps the recording.
-- `--try-page <url> [stills folder]`: the website's practice page (`/try`) in Microsoft Edge (app window, throwaway
+- `--try-page <url> [stills folder]`: the website's practice page (`/try`) in Google Chrome (app window, throwaway
   profile, kept on top), recorded for 14 s with a scroll halfway, reviewed with boxes over the address and account rows
   (which nothing finds on its own), kept, and checked frame by frame with OCR and face detail; then Discard on a copy.
   Shows a browser window for about half a minute; needs the site's dev server.

@@ -19,6 +19,9 @@ internal sealed record PrivacyScan(List<Redaction> Found, List<List<OcrWord>> Li
 internal static class PersonalInfo
 {
     static readonly Regex Email = new(@"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}", RegexOptions.Compiled);
+    // One word that is an address still being typed ("daniel.reyes@ex", "maya@"): at least two letters or digits before
+    // the @, so an @mention isn't one.
+    static readonly Regex PartialEmail = new(@"^(?=(?:[^@]*[A-Za-z0-9]){2})[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]*[,;:]?$", RegexOptions.Compiled);
     // Not inside a longer run of digit groups (a card number), so the boundaries also refuse "digit, space, digit".
     static readonly Regex Phone = new(@"(?<![\w-]|\d\s)(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)|\d{2,4})[\s.-]\d{3,4}[\s.-]\d{3,4}(?![\w-]|\s\d)", RegexOptions.Compiled);
     static readonly Regex Ssn = new(@"(?<!\d)\d{3}-\d{2}-\d{4}(?!\d)", RegexOptions.Compiled);
@@ -81,6 +84,8 @@ internal static class PersonalInfo
         }
 
         foreach (Match m in Email.Matches(line)) Add(m.Index, m.Length);
+        // Half typed: a screen recording catches an address before its end is on screen, and so can a screenshot.
+        for (int i = 0; i < words.Count; i++) if (PartialEmail.IsMatch(words[i])) spans.Add((i, 1));
         foreach (Match m in Phone.Matches(line)) if (Digits(m.Value) is >= 7 and <= 15) Add(m.Index, m.Length);
         foreach (Match m in Ssn.Matches(line)) Add(m.Index, m.Length);
         foreach (Match m in CardLike.Matches(line)) if (Luhn(m.Value)) Add(m.Index, m.Length);

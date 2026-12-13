@@ -12,7 +12,7 @@ namespace LiteShot.Harness;
 /// Screen recording against the website's practice page (/try: AI-generated faces in a video call, made-up names,
 /// emails, phone and test card numbers, a chat that types itself, a scrolling queue), in a real browser on this PC.
 ///   --try-page &lt;url&gt; [stills folder]
-/// Opens the page in Microsoft Edge (app window, a throwaway profile, kept on top), records it for about 14 s through the
+/// Opens the page in Google Chrome (app window, a throwaway profile, kept on top), records it for about 14 s through the
 /// real recorder (scrolling the page halfway), reviews it (plays it, adds blur boxes over the address and account rows,
 /// which aren't found on their own), keeps it and checks the saved file frame by frame; then checks Discard on a copy.
 /// Unblurred frames are only ever in memory. Shows a browser window for about half a minute.
@@ -29,26 +29,29 @@ internal static class TryPageCheck
         ("4242 4242", "a card number"), ("5555 5555", "a card number"), ("822463", "a card number"),
         ("brooks", "a name"), ("reyes", "a name"), ("lindqvist", "a name"), ("natarajan", "a name"), ("okafor", "a name"),
         ("hannah", "a name"), ("priya", "a name"), ("bluefin", "the keyword"),
-        ("harbor lane", "the address (blurred by hand in review)"), ("bf-00412", "the account number (blurred by hand in review)"),
+        ("harbor", "the address (blurred by hand in review)"), ("riverton", "the address (blurred by hand in review)"),
+        ("00412", "the account number (blurred by hand in review)"), ("7781", "the account number (blurred by hand in review)"),
     };
 
     public static void Run(string outDir, Action<bool, string> check, string url, string? stillsDir)
     {
-        string edge = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Microsoft\Edge\Application\msedge.exe");
-        if (!File.Exists(edge)) { check(false, "try page: Microsoft Edge is installed"); return; }
-        string profile = Path.Combine(outDir, "edge-profile");
+        string? chrome = FindChrome();
+        if (chrome == null) { check(false, "try page: Google Chrome is installed"); return; }
+        Console.WriteLine($"    browser: {chrome}");
+        // Its own throwaway profile, so it's a separate Chrome from any the user has open, and closing it closes only this.
+        string profile = Path.Combine(outDir, "chrome-profile");
         int port = 9333;
         var work = Screen.PrimaryScreen!.WorkingArea;
         var bounds = new Rectangle(work.X + 30, work.Y + 30, Math.Min(1560, work.Width - 60), Math.Min(1040, work.Height - 60));
         var already = Windows("Practice page");   // a copy of the page the user has open themselves isn't ours
-        using var browser = Process.Start(new ProcessStartInfo(edge,
+        using var browser = Process.Start(new ProcessStartInfo(chrome,
             $"--app={url} --user-data-dir=\"{profile}\" --remote-debugging-port={port} --no-first-run --no-default-browser-check " +
-            "--disable-features=Translate,msEdgeSidebarV2 --hide-crash-restore-bubble") { UseShellExecute = false })!;
+            "--disable-features=Translate --hide-crash-restore-bubble --disable-sync") { UseShellExecute = false })!;
         IntPtr window = IntPtr.Zero;
         try
         {
             using var cdp = Cdp.Connect(port, TimeSpan.FromSeconds(25));
-            check(cdp != null, "try page: Edge opens the page");
+            check(cdp != null, "try page: Chrome opens the page");
             if (cdp == null) return;
             var until = DateTime.UtcNow.AddSeconds(15);
             while (window == IntPtr.Zero && DateTime.UtcNow < until)
@@ -82,16 +85,39 @@ internal static class TryPageCheck
 
             string recorded = Path.Combine(outDir, "60-try-recording.mp4");
             File.Delete(recorded);
-            var rowsBefore = Rows(cdp, dpr, area.Size);
             var recorder = new ScreenRecorder(new ScreenFrameSource(area), recorded, new RecordingOptions { Keywords = Keywords, Fps = Fps });
+            // The boxes added in review stay where they're drawn, so the window must stay put: note if anyone moves it.
+            // The rows themselves move: the chat above them grows a line and shrinks again as messages are typed, and
+            // the page reflows. Someone drawing the box in review sees that and draws it over all of it; so does this,
+            // from where the rows actually were, every 100 ms.
+            bool moved = false, scrolled = false;
+            Rectangle rowsBefore = Rectangle.Empty, rowsAfter = Rectangle.Empty;
+            void Watch(int ms)
+            {
+                var until = DateTime.UtcNow.AddMilliseconds(ms);
+                while (DateTime.UtcNow < until)
+                {
+                    moved |= ClientArea(window) != area;
+                    var rows = Rows(cdp, dpr, area.Size);
+                    if (!rows.IsEmpty)
+                    {
+                        ref var union = ref scrolled ? ref rowsAfter : ref rowsBefore;
+                        union = union.IsEmpty ? rows : Rectangle.Union(union, rows);
+                    }
+                    Thread.Sleep(100);
+                }
+            }
+            Watch(300);
             recorder.Start();
-            Thread.Sleep(7000);
+            Watch(7000);
             long scrolledAt = recorder.Elapsed.Ticks;
-            cdp.Eval("window.scrollBy(0, 360); 'ok'");
-            Thread.Sleep(300);
-            var rowsAfter = Rows(cdp, dpr, area.Size);
-            Thread.Sleep(6700);
+            // The site scrolls smoothly; the test wants the page where it ends up, at once.
+            cdp.Eval("window.scrollBy({ top: 360, behavior: 'instant' }); 'ok'");
+            scrolled = true;
+            Watch(6700);
             var result = recorder.StopAsync().GetAwaiter().GetResult();
+            check(!moved, "try page: the browser window stayed where it was while recording (if it was moved, the hand-drawn boxes miss; run again without touching it)");
+            Console.WriteLine($"    address and account rows after the scroll: y {rowsAfter.Top}–{rowsAfter.Bottom} over the recording (page reflow included)");
             Console.WriteLine($"    recorded {result.Frames} frames ({result.FrameSize.Width}×{result.FrameSize.Height}) in {result.Duration.TotalSeconds:F1} s; " +
                 $"{result.Keyframes} scans at {result.AverageScan.TotalMilliseconds:F0} ms; {result.BlurredWhole} frames blurred whole, {result.PartlyUnchecked} partly; {result.Skipped} skipped");
             Close(browser, window);
@@ -172,8 +198,8 @@ internal static class TryPageCheck
                 : $"try page: readable in the saved video: {string.Join("; ", leaks.Select(l => $"{l.Key} in {l.Value.Count} of {sampled} frames, first frame {l.Value[0]}"))}");
             check(faceFrames > 0 && faceLeaks == 0, $"try page: the call's faces have lost their features in every frame ({faceLeaks} of {faceFrames} face checks still detailed)");
 
-            // Stills for the website session.
-            var dirs = new[] { outDir, stillsDir }.Where(d => d != null).Distinct().ToList();
+            // Stills for the website session; none if the window moved, since then whatever was behind it is in them.
+            var dirs = new[] { outDir, stillsDir }.Where(d => d != null && !moved).Distinct().ToList();
             foreach (var (index, frame) in stills.Take(3))
                 using (frame)
                     foreach (var d in dirs)
@@ -199,7 +225,7 @@ internal static class TryPageCheck
         finally { Close(browser, window); }
     }
 
-    /// <summary>Closes the test's browser window (Edge may have handed it to another process), then what was started.</summary>
+    /// <summary>Closes the test's browser window, then what was started (its own profile, so never the user's Chrome).</summary>
     static void Close(Process browser, IntPtr window)
     {
         if (window != IntPtr.Zero) PostMessage(window, 0x0010 /* WM_CLOSE */, IntPtr.Zero, IntPtr.Zero);
@@ -229,7 +255,7 @@ internal static class TryPageCheck
     }
 
     /// <summary>
-    /// The customer record's Address and Account rows, in frame pixels. Edge's app window draws its own title bar inside
+    /// The customer record's Address and Account rows, in frame pixels. The browser's app window draws its own title bar inside
     /// the window, so the page starts that far down: whatever the window has beyond the page's height is above it.
     /// </summary>
     static Rectangle Rows(Cdp cdp, double dpr, Size client)
@@ -293,8 +319,24 @@ internal static class TryPageCheck
 
     // ───────────────────────────── the browser window ─────────────────────────────
 
-    /// <summary>Visible Edge windows whose title contains <paramref name="title"/>. Edge hands its windows to another
-    /// process than the one started, so they're found by title and by being new.</summary>
+    /// <summary>Chrome from its App Paths entry (which also covers a copy outside Program Files), else the usual folders.</summary>
+    static string? FindChrome()
+    {
+        foreach (var root in new[] { Microsoft.Win32.Registry.LocalMachine, Microsoft.Win32.Registry.CurrentUser })
+        {
+            using var key = root.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe");
+            if (key?.GetValue(null) is string p && File.Exists(p.Trim('"'))) return p.Trim('"');
+        }
+        foreach (var folder in new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.LocalApplicationData })
+        {
+            string p = Path.Combine(Environment.GetFolderPath(folder), @"Google\Chrome\Application\chrome.exe");
+            if (File.Exists(p)) return p;
+        }
+        return null;
+    }
+
+    /// <summary>Visible Chrome windows whose title contains <paramref name="title"/>. Found by title and by being new,
+    /// since the window may belong to another process than the one started.</summary>
     static List<IntPtr> Windows(string title)
     {
         var found = new List<IntPtr>();
@@ -306,7 +348,7 @@ internal static class TryPageCheck
             GetWindowText(h, text, text.Capacity);
             if (!text.ToString().Contains(title)) return true;
             Native.GetWindowThreadProcessId(h, out uint owner);
-            try { using var p = Process.GetProcessById((int)owner); if (p.ProcessName.Equals("msedge", StringComparison.OrdinalIgnoreCase)) found.Add(h); }
+            try { using var p = Process.GetProcessById((int)owner); if (p.ProcessName.Equals("chrome", StringComparison.OrdinalIgnoreCase)) found.Add(h); }
             catch (ArgumentException) { }
             return true;
         }, IntPtr.Zero);
