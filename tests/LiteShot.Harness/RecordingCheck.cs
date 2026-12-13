@@ -9,7 +9,7 @@ using LiteShot.Recording;
 namespace LiteShot.Harness;
 
 /// <summary>
-/// Screen recording, the experimental plugin. Records a short synthetic clip through the real recorder (OCR, the
+/// Screen recording. Records a short synthetic clip through the real recorder (OCR, the
 /// personal-info rules, the face detector, the blur and Windows' H.264 encoder), decodes the MP4 again and checks that
 /// no frame shows the made-up name, email, card number, keyword or the AI-generated face, while ordinary text stays
 /// readable once the screen is still.
@@ -70,16 +70,25 @@ internal static partial class RecordingCheck
 
     // ───────────────────────────── settings and the recording bar ─────────────────────────────
 
-    /// <summary>Settings › General › Experimental off and on, and the recording bar. Nothing is saved.</summary>
+    /// <summary>Settings › General › Screen recording off and on, and the recording bar. Nothing is saved.</summary>
     static void Visuals(string outDir, Action<bool, string> check)
     {
+        // On by default; a choice made under the old name (test copies) carries over, and the old name isn't written.
+        var options = new System.Text.Json.JsonSerializerOptions { WriteIndented = true };
+        bool byDefault = new AppSettings().ScreenRecording && System.Text.Json.JsonSerializer.Deserialize<AppSettings>("{}", options)!.ScreenRecording;
+        var turnedOff = System.Text.Json.JsonSerializer.Deserialize<AppSettings>("{\"ExperimentalRecording\": false}", options)!;
+        var turnedOn = System.Text.Json.JsonSerializer.Deserialize<AppSettings>("{\"ExperimentalRecording\": true}", options)!;
+        string written = System.Text.Json.JsonSerializer.Serialize(turnedOff, options);
+        check(byDefault && !turnedOff.ScreenRecording && turnedOn.ScreenRecording && !written.Contains("ExperimentalRecording") && written.Contains("\"ScreenRecording\": false"),
+            $"recording: on by default ({byDefault}); a test copy's choice carries over (off {!turnedOff.ScreenRecording}, on {turnedOn.ScreenRecording}) and the old name isn't written");
+
         var settings = AppSettings.Current;
-        bool was = settings.ExperimentalRecording;
+        bool was = settings.ScreenRecording;
         try
         {
             foreach (bool on in new[] { false, true })
             {
-                settings.ExperimentalRecording = on;
+                settings.ScreenRecording = on;
                 using var form = new SettingsForm(null!);
                 form.StartPosition = FormStartPosition.Manual;
                 form.Location = new Point(-10000, -10000);
@@ -87,8 +96,8 @@ internal static partial class RecordingCheck
                 form.ShowPageAt(SettingsForm.GeneralPage);
                 Application.DoEvents();
                 var page = form.Controls.OfType<Panel>().First(p => p.Dock == DockStyle.Fill).Controls.OfType<Panel>().First(p => p.Visible);
-                // Scroll so the Experimental heading is at the top.
-                var heading = page.Controls.OfType<Label>().First(l => l.Text == "Experimental");
+                // Scroll so the Screen recording heading is at the top.
+                var heading = page.Controls.OfType<Label>().First(l => l.Text == "Screen recording");
                 page.AutoScrollPosition = new Point(0, heading.Top - page.AutoScrollPosition.Y - 8);
                 Application.DoEvents();
                 var rows = new List<string>();
@@ -104,8 +113,8 @@ internal static partial class RecordingCheck
                 }
                 Walk(page);
                 bool shown = rows.Contains("Record shortcut") && rows.Contains("Blur faces in recordings") && rows.Contains("Start a recording");
-                check(rows.Contains("Screen recording (test)") && shown == on,
-                    on ? "recording: with the experiment on, Settings shows how to start, the shortcut and privacy options" : "recording: with it off, Settings shows only the switch");
+                check(rows.Contains("Record the screen") && shown == on,
+                    on ? "recording: with it on, Settings shows how to start, the shortcut and privacy options" : "recording: with it off, Settings shows only the switch");
                 if (on)
                 {
                     string howTo = LiteShot.Recording.RecordingPlugin.HowTo();
@@ -118,9 +127,9 @@ internal static partial class RecordingCheck
                 form.Close();
             }
         }
-        finally { settings.ExperimentalRecording = was; }
+        finally { settings.ScreenRecording = was; }
 
-        // The capture screen: a Record button by Copy and Save while the experiment is on, none while it's off.
+        // The capture screen: a Record button by Copy and Save while recording is on, none while it's off.
         var virt = SystemInformation.VirtualScreen;
         using (var desktop = Program.SyntheticDesktop(virt.Size))
         {
@@ -130,7 +139,7 @@ internal static partial class RecordingCheck
                 settings.ButtonLabels = settings.SimpleLook = settings.BrightMode = false;
                 foreach (bool on in new[] { false, true })
                 {
-                    settings.ExperimentalRecording = on;
+                    settings.ScreenRecording = on;
                     using var o = Program.NewOverlay(desktop, virt, new List<Rectangle>());
                     var from = new Point(virt.Width / 2 - 420, virt.Height / 2 - 260);
                     Program.Drag(o, from, new Point(from.X + 840, from.Y + 520));
@@ -167,7 +176,7 @@ internal static partial class RecordingCheck
                 settings.ButtonLabels = labels;
                 settings.SimpleLook = simple;
                 settings.BrightMode = bright;
-                settings.ExperimentalRecording = was;
+                settings.ScreenRecording = was;
             }
         }
 

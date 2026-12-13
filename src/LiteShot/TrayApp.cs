@@ -70,10 +70,15 @@ internal sealed class TrayApp : ApplicationContext
             Notify("Hotkeys unavailable", "Secure Screenshot couldn't register its keyboard shortcuts. Use the tray icon to take screenshots.", error: true);
         else if (!launchedAtStartup || !Settings.FirstRunShown)
             Notify("Secure Screenshot is running", $"Press {HotkeyText.Format(Settings.HotkeyCapture)} to take a screenshot, or click the tray icon. Change the key under Change shortcuts in the tray menu.", force: true);
+        // Screen recording, once, for someone who had Secure Screenshot before it came: how to start one, after the
+        // notification above has had its turn. Someone new finds the Record button on the capture screen.
+        if (RecordingPlugin.Enabled && !Settings.RecordingIntroShown)
+        {
+            if (Settings.FirstRunShown) recording.ShowIntro("New: screen recording", delayMs: 9000);
+            else Settings.RecordingIntroShown = true;
+        }
         Settings.FirstRunShown = true;
         Settings.Save();
-        // Screen recording turned on in an earlier test copy, before it explained how to start one.
-        if (RecordingPlugin.Enabled) recording.ShowIntro();
     }
 
     static Icon LoadIcon()
@@ -275,7 +280,7 @@ internal sealed class TrayApp : ApplicationContext
         ShowOverlay(o);
     }
 
-    /// <summary>Screen recording (experimental), for Settings and the capture overlay.</summary>
+    /// <summary>Screen recording, for Settings and the capture overlay.</summary>
     public RecordingPlugin Recording => recording;
 
     /// <summary>False when the keyboard hook couldn't be installed, so no global shortcut works.</summary>

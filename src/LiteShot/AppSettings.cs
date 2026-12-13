@@ -70,14 +70,13 @@ internal sealed class AppSettings
     /// <summary>The user's own words to hide on every capture: client names, project codes and so on.</summary>
     public List<string> RedactKeywords { get; set; } = new();
     /// <summary>
-    /// Experimental: screen recording (see Recording/RecordingPlugin.cs). Off unless turned on under Settings › General;
-    /// until then it adds nothing to the tray menu and no hotkey.
+    /// Screen recording (see Recording/RecordingPlugin.cs): on unless turned off under Settings › General › Screen
+    /// recording; off, it adds nothing to the capture screen, the tray menu or the hotkeys.
     /// </summary>
-#if TEST_BUILD
-    public bool ExperimentalRecording { get; set; } = true;   // the test copy is for trying it, so it's there from the start
-#else
-    public bool ExperimentalRecording { get; set; }
-#endif
+    public bool ScreenRecording { get; set; } = true;
+    /// <summary>The setting's name while it was a test (test copies only); still read so that choice carries over, never written.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool? ExperimentalRecording { get => null; set { if (value is bool on) ScreenRecording = on; } }
     [JsonConverter(typeof(JsonStringEnumConverter))] public Keys HotkeyRecord { get; set; } = Keys.Control | Keys.Shift | Keys.PrintScreen;
     /// <summary>Recordings blur names, emails, phone and card numbers and <see cref="RedactKeywords"/>.</summary>
     public bool RecordHidePersonalInfo { get; set; } = true;

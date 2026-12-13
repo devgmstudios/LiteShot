@@ -1,7 +1,7 @@
 namespace LiteShot.Overlay;
 
 /// <summary>
-/// Screen recording (experimental, see Recording/RecordingPlugin.cs) works like a screenshot: select an area or click a
+/// Screen recording (see Recording/RecordingPlugin.cs) works like a screenshot: select an area or click a
 /// window, then click Record on the toolbar (next to Copy and Save). Opened from the record shortcut, Settings or the
 /// tray menu, the capture screen says so; nothing starts until Record is clicked (or Enter is pressed).
 /// </summary>
@@ -11,7 +11,7 @@ internal sealed partial class CaptureOverlay
     ToolButton? recordButton;
 
     /// <summary>
-    /// While the experiment is on, a Record button (a red dot and its name) sits by Copy and Save: it records the selected
+    /// While screen recording is on, a Record button (a red dot and its name) sits by Copy and Save: it records the selected
     /// area, live, as it is on screen (the annotations aren't part of a recording).
     /// </summary>
     void AddRecordButton()

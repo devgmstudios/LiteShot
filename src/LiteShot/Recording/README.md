@@ -1,36 +1,34 @@
-# Screen recording (experimental plugin)
+# Screen recording
 
-A test version of screen recording for the Windows app. It records an area, a window or a whole screen to MP4 (H.264),
-with the same privacy as screenshots applied to every frame: names, emails, phone and card numbers, the Keywords to
-hide, and faces (Shield blur). Everything runs on the PC: Windows' own OCR, the YuNet face detector already in the app,
-and Windows' own H.264 encoder through Media Foundation. Nothing is uploaded, and nothing third-party is downloaded or
-bundled. Unblurred frames only ever exist in memory; the file only gets finished, blurred frames.
+Screen recording for the Windows app. It records an area, a window or a whole screen to MP4 (H.264), with the same
+privacy as screenshots applied to every frame: names, emails, phone and card numbers, the Keywords to hide, and faces
+(Shield blur). Everything runs on the PC: Windows' own OCR, the YuNet face detector already in the app, and Windows'
+own H.264 encoder through Media Foundation. Nothing is uploaded, and nothing third-party is downloaded or bundled.
+Unblurred frames only ever exist in memory; the file only gets finished, blurred frames.
 
-It's off by default. Until it's turned on it adds no tray menu items, no hotkey and no UI.
+It's on by default. Settings › General › Screen recording › **Record the screen** turns it off; off, it adds no Record
+button, no tray menu items and no hotkey. Someone who updates from a version without it gets one notification saying
+how to start a recording (a few seconds after the "updated" one); someone new finds the Record button on the capture
+screen.
 
-## Trying it
+## Using it
 
 It works like a screenshot: select first, then click **Record**.
 
-1. Quit the copy of Secure Screenshot that's running (right-click the tray icon, then Exit). Both copies share one
-   "already running" lock, so the test copy can't start while the other one runs; it will say so if you try.
-2. Run the test copy, `SecureScreenshot-RecordingTest.exe` (built with `-p:TestBuild=true`, see below). In the test
-   copy screen recording is on from the start; in a normal build it stays off until Settings › General › Experimental
-   › **Screen recording (test)** turns it on.
-3. Press PrtScn (or click the tray icon), select an area or click a window, then click **Record**: the red dot next to
+1. Press PrtScn (or click the tray icon), select an area or click a window, then click **Record**: the red dot next to
    Copy and Save. It records that area live (annotations aren't part of a recording).
-   Settings › General › Experimental › **Start recording**, **Record screen…** in the tray menu and the record shortcut
-   (Ctrl+Shift+PrtScn) open the same capture screen with a hint, and light up the Record button once something is
-   selected; nothing starts until Record is clicked (or Enter is pressed). **Record full screen** in the tray menu
+   Settings › General › Screen recording › **Start recording**, **Record screen…** in the tray menu and the record
+   shortcut (Ctrl+Shift+PrtScn) open the same capture screen with a hint, and light up the Record button once something
+   is selected; nothing starts until Record is clicked (or Enter is pressed). **Record full screen** in the tray menu
    starts straight away.
-4. A small dark bar by the area shows the time, how many details are being hidden, two switches and Stop. A thin red
+2. A small dark bar by the area shows the time, how many details are being hidden, two switches and Stop. A thin red
    line marks the area. Neither shows up in the video (or in screenshots). Drag the bar to move it.
    - **Faces** turns face blurring off and on; **Text** does the same for names, emails, phone and card numbers and
      the Keywords to hide. Lit with a tick is on. A switch counts from the moment it's clicked: what was already
      recorded keeps what it had (the unblurred picture is never kept, so blur can't be taken off afterwards, only
      added in review). They start as Settings says; switching here doesn't change Settings.
    - With both off nothing is blurred, not even what changed and hasn't been checked yet.
-5. Stop with the bar, the shortcut again, or **Stop recording** in the tray menu. After a moment (the last frames still
+3. Stop with the bar, the shortcut again, or **Stop recording** in the tray menu. After a moment (the last frames still
    have to be checked) the **review window** opens and plays the recording:
    - Play/Pause (Space), the scrubber, arrow keys for single frames; times show tenths of a second.
    - **Trim start (I)** and **Trim end (O)** cut the recording at the frame showing; the cut parts are greyed out.
@@ -44,16 +42,25 @@ It works like a screenshot: select first, then click **Record**.
    writes; recordings a crash left there are deleted after two days.
    Recordings have no sound (there's nothing to mute): adding sound would be its own decision, since spoken names
    can't be blurred.
-6. When you're done: Exit the test copy from its tray icon and start your usual copy again. It puts the "Start with
-   Windows" entry back to itself as it always does (the test copy never touches that entry, and never updates itself).
 
-Settings › General › Experimental also has the shortcut, the two privacy switches, and a warning when the shortcut
+Settings › General › Screen recording also has the shortcut, the two privacy switches, and a warning when the shortcut
 can't work on this PC (no keyboard hook, the same keys as another shortcut, keys another app has claimed, or Remote
 Desktop, which may keep PrtScn keys on the computer you're sitting at). The frame rate is 15 per second
 (`RecordFps` in settings.json; 5 to 30).
 
-The test copy uses the same settings file as the usual copy, so your Keywords to hide carry over. The usual copy
-ignores the new recording settings, and drops them the next time it saves its settings.
+The setting is `ScreenRecording` in settings.json. While recording was a test it was `ExperimentalRecording`; that name
+is still read (so a choice made in a test copy carries over) and never written.
+
+### A test copy
+
+To try a change without touching the installed copy, build a test copy (`-p:TestBuild=true`, see Code below) and run it
+as `SecureScreenshot-RecordingTest.exe`:
+
+1. Quit the copy of Secure Screenshot that's running (right-click the tray icon, then Exit). Both copies share one
+   "already running" lock, so the test copy can't start while the other one runs; it will say so if you try.
+2. Run the test copy. It uses the same settings file, so your Keywords to hide carry over.
+3. When you're done: Exit the test copy from its tray icon and start your usual copy again. It puts the "Start with
+   Windows" entry back to itself as it always does (the test copy never touches that entry, and never updates itself).
 
 ## How it works
 
@@ -153,9 +160,10 @@ Running OCR and the face detector on every frame is far too slow (a scan of a 10
 
 ## Code
 
-`Recording/` holds the whole plugin. Outside it: `AppSettings` (6 settings), `TrayApp` (menu items, hotkey, tooltip,
-"busy" for updates, stop on exit, the one-time notification), `CaptureOverlay.Record.cs` (the Record button and picking)
-plus two lines in `CaptureOverlay.Input.cs` and `Toolbar.Insert`, `SettingsForm.BuildExperimental`, and
+`Recording/` holds all of it; `RecordingPlugin` is the one class the rest of the app talks to. Outside it:
+`AppSettings` (7 settings, and the old setting name), `TrayApp` (menu items, hotkey, tooltip, "busy" for updates, stop
+on exit, the one-time notification), `CaptureOverlay.Record.cs` (the Record button and picking) plus two lines in
+`CaptureOverlay.Input.cs` and `Toolbar.Insert`, `SettingsForm.BuildRecording`, and
 `PersonalInfo.ScanAsync` (the existing scan, also returning the OCR lines and any
 face-detection error; `FindAsync` is unchanged for screenshots).
 
@@ -170,9 +178,9 @@ the tray tooltip, and refuses to start while another copy runs. The test copy wa
 
 `tests/LiteShot.Harness`:
 
-- `--recording` (also in the full run): the frame-judging rules on their own; Settings with the experiment off and on
-  (the how-to line and Start recording); the capture screen with no Record button while it's off and one just before
-  Copy and Save while it's on;
+- `--recording` (also in the full run): the frame-judging rules on their own; the setting (on by default, the old name
+  read and never written); Settings with recording off and on (the how-to line and Start recording); the capture
+  screen with no Record button while it's off and one just before Copy and Save while it's on;
   then a 4.4 s synthetic clip (800 × 480, a made-up name, email, a test card number that passes the Luhn check, a
   keyword, an email typed mid-clip, a scroll, a moving box, and an AI-generated face from `Faces/site`) recorded
   through the real recorder, decoded again with Media Foundation and checked frame by frame: OCR reads none of the

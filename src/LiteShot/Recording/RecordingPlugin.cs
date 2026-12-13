@@ -4,8 +4,8 @@ using System.Runtime.InteropServices;
 namespace LiteShot.Recording;
 
 /// <summary>
-/// Screen recording, kept apart as a plugin: the tray app talks to it through this class only. It's an experiment, off
-/// unless Settings › General › Experimental turns it on; until then it adds no menu items and no hotkey.
+/// Screen recording, kept apart: the tray app talks to it through this class only. It's on unless Settings › General ›
+/// Screen recording turns it off; off, it adds no Record button, no menu items and no hotkey.
 ///
 /// Recording works like a screenshot: pick an area, a window or the screen with the capture overlay, and an MP4 with
 /// names, emails, phone and card numbers, the Keywords to hide and faces blurred is saved to the screenshots folder.
@@ -24,7 +24,7 @@ internal sealed class RecordingPlugin : IDisposable
 
     static AppSettings Settings => AppSettings.Current;
 
-    public static bool Enabled => Settings.ExperimentalRecording;
+    public static bool Enabled => Settings.ScreenRecording;
 
     /// <summary>Recording, starting or still saving.</summary>
     public bool Busy => starting || recorder != null;
@@ -42,7 +42,7 @@ internal sealed class RecordingPlugin : IDisposable
 
     public ToolStripItem[] MenuItems => new ToolStripItem[] { stopItem, recordItem, screenItem };
 
-    /// <summary>The menu items for the current state: none while the plugin is off (unless a recording is still running).</summary>
+    /// <summary>The menu items for the current state: none while recording is turned off (unless one is still running).</summary>
     public void RefreshMenu(int iconSize, Color color)
     {
         stopItem.Visible = Busy;
@@ -69,13 +69,22 @@ internal sealed class RecordingPlugin : IDisposable
         return $"{capture}, select an area, then click Record.";
     }
 
-    /// <summary>Once, when the experiment is first turned on: how to start a recording. Clicking it starts one.</summary>
-    public void ShowIntro()
+    /// <summary>
+    /// Once: how to start a recording (for someone who updated to the version that has it, or turned it back on).
+    /// Clicking it starts one. <paramref name="delayMs"/> lets a notification shown just before it be read first.
+    /// </summary>
+    public void ShowIntro(string title = "Screen recording is on", int delayMs = 0)
     {
         if (Settings.RecordingIntroShown) return;
+        if (delayMs > 0)
+        {
+            Later(() => ShowIntro(title), delayMs);
+            return;
+        }
+        if (!Enabled) return;   // turned off in the meantime
         Settings.RecordingIntroShown = true;
         Settings.Save();
-        host.Notify("Screen recording is on", HowTo() + " Click here to start one now.", StartPicking, force: true);
+        host.Notify(title, HowTo() + " Click here to start one now.", StartPicking, force: true);
     }
 
     /// <summary>Opens the capture screen to pick what to record, once whatever was clicked (Settings, a notification) is gone.</summary>
@@ -119,7 +128,7 @@ internal sealed class RecordingPlugin : IDisposable
     [DllImport("user32.dll", SetLastError = true)] static extern bool RegisterHotKey(IntPtr hwnd, int id, uint modifiers, uint vk);
     [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr hwnd, int id);
 
-    /// <summary>The hotkey to listen for, or none while the plugin is off and nothing is recording.</summary>
+    /// <summary>The hotkey to listen for, or none while recording is turned off and nothing is recording.</summary>
     public Keys Hotkey => Enabled || Busy ? Settings.HotkeyRecord : Keys.None;
 
     /// <summary>The record hotkey starts picking what to record, or stops the recording.</summary>

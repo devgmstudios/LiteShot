@@ -597,7 +597,7 @@ internal sealed class SettingsForm : Form
         refreshUpdates = ShowUpdateState;
         ShowUpdateState();
 
-        BuildExperimental(add);
+        BuildRecording(add);
 
         add(Section("About"));
         var openSettings = new PillButton(theme, "Open folder", 120);
@@ -611,12 +611,12 @@ internal sealed class SettingsForm : Form
     }
 
     /// <summary>
-    /// Experiments that are off until turned on here. Screen recording (Recording/RecordingPlugin.cs): its options only
-    /// show once it's on, and it adds nothing to the tray menu or the hotkeys before that.
+    /// Screen recording (Recording/RecordingPlugin.cs): on unless turned off here. Its options show while it's on; off,
+    /// it adds nothing to the capture screen, the tray menu or the hotkeys.
     /// </summary>
-    void BuildExperimental(Action<Control> add)
+    void BuildRecording(Action<Control> add)
     {
-        add(Section("Experimental"));
+        add(Section("Screen recording"));
         bool hooksWork = host?.HotkeysWork ?? true;
 
         // Only when something stops the shortcut from working on this PC.
@@ -627,7 +627,7 @@ internal sealed class SettingsForm : Form
         {
             var problem = Recording.RecordingPlugin.ShortcutProblem(hooksWork);
             warning.Text = problem == null ? "" : "\u26A0 " + problem;
-            warning.Visible = Settings.ExperimentalRecording && problem != null;
+            warning.Visible = Settings.ScreenRecording && problem != null;
             startRow?.RefreshText();
         }
 
@@ -648,7 +648,7 @@ internal sealed class SettingsForm : Form
                 Toggle(Settings.RecordHidePersonalInfo, v => Settings.RecordHidePersonalInfo = v)))
             .Add(new SettingRow(theme, "Blur faces in recordings", $"Covers every face with {Core.ShieldBlur.Credit}.",
                 Toggle(Settings.RecordBlurFaces, v => Settings.RecordBlurFaces = v)));
-        var note = Note("A test version. Recordings are saved as MP4 in your screenshots folder, and nothing is uploaded. " +
+        var note = Note("Recordings are saved as MP4 in your screenshots folder after you review them, and nothing is uploaded. " +
             "Anything that moves looks blurry until it has been checked.");
 
         void Show(bool on)
@@ -657,17 +657,17 @@ internal sealed class SettingsForm : Form
             Refresh();
         }
         add(new Card(theme)
-            .Add(new SettingRow(theme, "Screen recording (test)", "Adds a Record button to the capture screen, next to Copy and Save.",
-                Toggle(Settings.ExperimentalRecording, v =>
+            .Add(new SettingRow(theme, "Record the screen", "Adds a Record button to the capture screen, next to Copy and Save.",
+                Toggle(Settings.ScreenRecording, v =>
                 {
-                    Settings.ExperimentalRecording = v;
+                    Settings.ScreenRecording = v;
                     Show(v);
                     if (v) host?.Recording.ShowIntro();
                 }))));
         add(warning);
         add(options);
         add(note);
-        Show(Settings.ExperimentalRecording);
+        Show(Settings.ScreenRecording);
     }
 
     /// <summary>Lays out a stretching field followed by fixed-width buttons.</summary>
