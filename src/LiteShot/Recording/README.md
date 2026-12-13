@@ -23,8 +23,13 @@ It works like a screenshot: select first, then click **Record**.
    (Ctrl+Shift+PrtScn) open the same capture screen with a hint, and light up the Record button once something is
    selected; nothing starts until Record is clicked (or Enter is pressed). **Record full screen** in the tray menu
    starts straight away.
-4. A small dark bar by the area shows the time, how many details are being hidden, and Stop. A thin red line marks the
-   area. Neither shows up in the video (or in screenshots). Drag the bar to move it.
+4. A small dark bar by the area shows the time, how many details are being hidden, two switches and Stop. A thin red
+   line marks the area. Neither shows up in the video (or in screenshots). Drag the bar to move it.
+   - **Faces** turns face blurring off and on; **Text** does the same for names, emails, phone and card numbers and
+     the Keywords to hide. Lit with a tick is on. A switch counts from the moment it's clicked: what was already
+     recorded keeps what it had (the unblurred picture is never kept, so blur can't be taken off afterwards, only
+     added in review). They start as Settings says; switching here doesn't change Settings.
+   - With both off nothing is blurred, not even what changed and hasn't been checked yet.
 5. Stop with the bar, the shortcut again, or **Stop recording** in the tray menu. After a moment (the last frames still
    have to be checked) the **review window** opens and plays the recording:
    - Play/Pause (Space), the scrubber, arrow keys for single frames; times show tenths of a second.
@@ -55,26 +60,45 @@ ignores the new recording settings, and drops them the next time it saves its se
 Running OCR and the face detector on every frame is far too slow (a scan of a 1080p frame takes a few hundred ms), so:
 
 - **Capture** (`ScreenFrameSource`): GDI BitBlt of the area, like screenshots, at the chosen frame rate, without the
-  pointer. Each frame is cut into 16 px tiles, each with a 64-bit hash.
+  pointer. Each frame is fingerprinted (`FrameHash`): every pixel row is cut into 16 px strips with a 64-bit hash each,
+  and every 16 × 16 tile gets a hash made from its 16 strips. Tiles tell what changed in place; strips can be lined up
+  at any height, so they tell where things went when they moved.
 - **Keyframes** (`ScreenRecorder`): whenever the detectors are free, the newest frame is scanned with the same code as
   screenshots (`PersonalInfo.ScanAsync`: OCR, the personal-info rules, the Keywords, `FaceFinder`). Scans run back to
   back while the screen changes; a frame identical to the last keyframe reuses its findings instead (a still screen
-  costs almost nothing).
+  costs almost nothing). Text and faces are both always looked for, whatever the switches say, so switching one back
+  on is covered from that moment.
 - **Judging each frame** (`VideoPrivacy`): a frame is held back until the keyframes 1.5 s after it have been scanned,
-  then:
-  - whatever the keyframes either side of it found is blurred;
-  - text found in keyframes from 1 s before to 1.5 s after it is blurred whatever the frame shows there, so an email
-    being typed is hidden before it's long enough to be recognised;
-  - anything found earlier or later stays blurred for as long as the tiles under it are unchanged ("sticky"), which
-    rides out OCR missing a word now and then;
-  - a tile counts as checked only if it's unchanged from one of the two keyframes around the frame, and so are the
-    tiles around it (2 tiles) and every OCR line it belongs to (widened by two line heights each side: whether
+  then, against each keyframe it's judged by:
+  - **moves** first: rows of the frame are looked up in the keyframe (every 4th strip column, every 3rd row), and the
+    vertical shifts that at least 8 rows agree on are how parts of the screen moved: a page scrolling under a fixed
+    header gives two, "not moved" and the scroll. Up to 4 besides "not moved" are followed;
+  - whatever the keyframes either side of it found is blurred **where it is in this frame**: wherever most of the
+    tiles under it fit one of the moves. If it's nowhere to be seen it's kept where it was only if something changed
+    there that no move explains (text being typed); otherwise that spot now shows something else a keyframe checked,
+    and blurring it would only lag behind the scroll (which is what it used to do);
+  - text found in keyframes from 1 s before to 1.5 s after it is blurred the same way, so an email being typed is
+    hidden before it's long enough to be recognised;
+  - anything found earlier or later stays blurred for as long as the frame shows it exactly, moved or not ("sticky"),
+    which rides out OCR missing a word now and then;
+  - a tile counts as checked if it shows what one of the two keyframes around the frame showed, where it was or moved,
+    and no tile around it (2 tiles) is something that keyframe never showed, and no OCR line it belongs to is broken
+    up (partly changed, or partly moved differently; lines are widened by two line heights each side, since whether
     something is a card number depends on its neighbours);
   - everything else is something no detector has seen, and gets a heavy blur (20 px blocks). When more than 55% of the
-    frame is like that (scrolling, switching windows), the whole frame is blurred.
-- **Blur** (`FrameRedactor`): text gets the screenshot blur, faces the Shield blur made once from the keyframe that
-  found them (a face that hasn't changed keeps the same blur, so there aren't many different random blurs of one face
-  to average), unchecked areas the heavy blur. The pointer is drawn on top afterwards.
+    frame is like that (switching windows, scrolling faster than the scans keep up), the whole frame is blurred.
+- **Faces.** YuNet (the face detector screenshots use) runs on every keyframe, a few times a second. A face found is
+  covered with the Shield blur, made once from that keyframe: a face that hasn't changed, or has only scrolled, keeps
+  the same blur in later keyframes, so a video never shows many different random blurs of one face that could be
+  averaged back towards it. Between keyframes a face is blurred wherever the frame still shows it, moved or not. A
+  face that moves by itself (someone shifting in a video call) changes its tiles, so it gets the heavy blur until the
+  next keyframe finds it where it is now; one that appears gets the heavy blur until a keyframe sees it. A face that
+  scrolls half under a header that stays put is too little for YuNet to find, so the blur from a keyframe that saw it
+  whole (up to 8 s before or 1.5 s after) is drawn on the rows that still show it, and not over the header.
+- **Blur** (`FrameRedactor`): text gets the screenshot blur, faces their Shield blur (drawn as far down as they've
+  scrolled), unchecked areas the heavy blur. The pointer is drawn on top afterwards.
+- **Switches**: the bar's Faces and Text switches are kept as a timeline; each frame uses what was on when it was
+  captured, not when it's written (which is a second or two later).
 - **Encoding** (`Mp4Writer`): Media Foundation's sink writer, H.264 High profile, about 0.2 bit per pixel per frame;
   a hardware encoder if Windows offers one, otherwise Microsoft's software encoder. Areas bigger than 3840 × 2160 are
   scaled down to fit.
@@ -84,18 +108,23 @@ Running OCR and the face detector on every frame is far too slow (a scan of a 10
 ### Trade-offs
 
 - **Blur too much rather than too little.** Anything that changed since the last check is blurred until a check has
-  seen it: typing, hover effects, a ticking clock, a playing video and scrolling all look blurry while they move, and
-  scrolling usually blurs the whole frame for a moment. A still screen is sharp again after one check (well under a
-  second for a 1080p screen on a typical PC).
+  seen it: typing, hover effects, a ticking clock and a playing video look blurry while they move. Scrolling is
+  followed (up and down), so only what scrolls into view is blurred until it's checked; scrolling faster than the
+  scans can keep up, sideways scrolling, zooming and smooth-scrolled pages that redraw text slightly differently at
+  each position still blur until they settle. A still screen is sharp again after one check (well under a second for a
+  1080p screen on a typical PC).
 - **Delay and memory.** Frames wait about 1.5 s plus a scan before they're blurred and encoded, so they're held in
   memory: about 250 MB for a 1080p screen at 15 fps. There's a 640 MB cap; past it, frames are written early with only
   what's known so far (still blurred the strict way, just without the head start on half-typed text), and on very
   large screens some frames are skipped.
-- **CPU.** While the screen keeps changing, OCR and face detection run back to back on one core. 30 fps mostly costs
-  encoding and memory, not more scanning.
+- **CPU.** While the screen keeps changing, OCR and face detection run back to back on one core, even with both
+  switches off (so they're ready when switched back on). 30 fps mostly costs encoding and memory, not more scanning.
+  Following moves costs a few milliseconds a frame (looking rows up in each keyframe with findings near it).
 - **Same detection as screenshots, no better.** What a screenshot of a frame wouldn't hide, the video won't either
   (for example a card number OCR misreads). Text typed more slowly than 1.5 s ahead of being recognisable shows its
-  first letters before then. A Shield-blurred face keeps its outline and colours, as in screenshots.
+  first letters before then. A Shield-blurred face keeps its outline and colours, as in screenshots. Something cut off
+  by the edge of the recorded area and never shown whole (half a card number on the last line, the top of a face) isn't
+  found, as in a screenshot of the same area; once it has been seen whole, its blur follows it out of view.
 - **Context the checks can't see.** A tile is trusted when it matches a keyframe and nothing near it or in its line
   changed. A large face pieced together from two different moments (say, a window dragged across it) could in
   principle slip past both keyframes.
@@ -157,6 +186,13 @@ the tray tooltip, and refuses to start while another copy runs. The test copy wa
   profile, kept on top), recorded for 14 s with a scroll halfway, reviewed with boxes over the address and account rows
   (which nothing finds on its own), kept, and checked frame by frame with OCR and face detail; then Discard on a copy.
   Shows a browser window for about half a minute; needs the site's dev server.
+- `--try-scroll <url>`: the practice page in Chrome, scrolled up and down quickly with the mouse wheel (eight notches
+  each way, three times) while recording, once following the scroll and once not. Each video frame is matched to the
+  screen grab it came from and checked with OCR and face detail; leaks are saved next to what the screen showed.
+  2026-12-13: following the scroll, nothing readable and no face with its features in 32 checked frames (111 face
+  checks), 55% of the page left sharp while scrolling against 35% without.
+- `--review-stress <mp4> [rounds]`: the review window's Keep over and over, with exceptions printed rather than shown
+  (Keep once closed the window from a pool thread, which could throw while a control was being created).
 - `--live-recording`: the same scene in a real window, recorded through GDI, with a magenta window that's left out of
   captures placed inside the area; checks no magenta reaches the video. Shows windows on screen for a few seconds and
   needs an unlocked screen.

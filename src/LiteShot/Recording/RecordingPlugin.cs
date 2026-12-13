@@ -164,7 +164,7 @@ internal sealed class RecordingPlugin : IDisposable
             await Task.Run(r.Start);
             recorder = r;
             fileName = name;
-            bar = new RecordingBar(area, r, options, Stop);
+            bar = new RecordingBar(area, r, Stop);
             r.Changed += () => { try { bar?.BeginInvoke(new Action(() => bar?.UpdateStatus())); } catch (InvalidOperationException) { } };
             bar.Show();
             // If it ends on its own (the encoder failed, the disk filled up), say so as if Stop had been pressed.

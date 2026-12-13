@@ -28,10 +28,32 @@ internal static class Program
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         if (args.Contains("--live-scroll")) { LiveScrollCheck.Run(outDir, Check); return failures == 0 ? 0 : 1; }
         if (args.Contains("--scroll")) { ScrollingCapture.Run(outDir, Check); return failures == 0 ? 0 : 1; }
+        int stressArg = Array.IndexOf(args, "--review-stress");
+        if (stressArg >= 0 && stressArg + 1 < args.Length)
+        {
+            // Before any window: an exception in a window's code is printed with everything that led to it, as the app
+            // would log it, rather than shown in a dialog.
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+            Application.ThreadException += (_, e) =>
+            {
+                Check(false, $"review: an exception in the window: {e.Exception.GetType().Name}: {e.Exception.Message}");
+                Console.WriteLine(e.Exception.StackTrace);
+                Console.WriteLine("    called from:");
+                Console.WriteLine(Environment.StackTrace);
+            };
+            RecordingCheck.ReviewStress(outDir, Check, args[stressArg + 1], stressArg + 2 < args.Length && int.TryParse(args[stressArg + 2], out int n) ? n : 30);
+            return failures == 0 ? 0 : 1;
+        }
         if (args.Contains("--recording")) { RecordingCheck.Run(outDir, Check); return failures == 0 ? 0 : 1; }
         if (args.Contains("--live-recording")) { RecordingCheck.Live(outDir, Check); return failures == 0 ? 0 : 1; }
         int videoArg = Array.IndexOf(args, "--check-video");
         if (videoArg >= 0 && videoArg + 1 < args.Length) { TryPageCheck.CheckVideo(args[videoArg + 1], Check); return failures == 0 ? 0 : 1; }
+        int scrollArg = Array.IndexOf(args, "--try-scroll");
+        if (scrollArg >= 0 && scrollArg + 1 < args.Length)
+        {
+            TryPageCheck.Scroll(outDir, Check, args[scrollArg + 1]);
+            return failures == 0 ? 0 : 1;
+        }
         int tryArg = Array.IndexOf(args, "--try-page");
         if (tryArg >= 0 && tryArg + 1 < args.Length)
         {

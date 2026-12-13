@@ -88,7 +88,7 @@ internal sealed class ReviewForm : Form
     long trimStart, trimEnd = long.MaxValue;
     bool Trimmed => trimStart > 0 || trimEnd != long.MaxValue;
 
-    bool decided;
+    bool decided, keeping;
     Task<string>? saving;
     readonly TaskCompletionSource<string?> decision = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -434,15 +434,25 @@ internal sealed class ReviewForm : Form
 
     // ───────────────────────────── keep or discard ─────────────────────────────
 
-    async void Decide(bool keep)
+    // What follows the loading and the saving is posted back to this window's thread rather than awaited: an await
+    // resumes wherever the caller's synchronization context says, and without the window's one it resumed on a pool
+    // thread, whose Close could land while a control was being created and leave the window half disposed.
+
+    void Decide(bool keep)
     {
         if (decided) return;
         decided = true;
+        keeping = keep;
         Pause();
         SetDrawing(false);
         UpdateControls();
         stopLoading = true;
-        try { await loading; } catch { /* reported while loading */ }
+        loading.ContinueWith(_ => Post(() => Decided(keep)), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+    }
+
+    void Decided(bool keep)
+    {
+        if (decision.Task.IsCompleted || saving != null) return;   // KeepNow got there first
         if (!keep)
         {
             Exception? error = null;
@@ -453,32 +463,59 @@ internal sealed class ReviewForm : Form
         }
         statusLabel.Text = blurs.Count == 0 && !Trimmed ? "Saving…" : "Saving your changes…";
         var snapshot = blurs.Select(b => new ManualBlur { Area = b.Area, Start = b.Start, End = b.End }).ToList();
-        var progress = new Progress<double>(p => { if (!IsDisposed) statusLabel.Text = $"Saving your changes… {(int)(p * 100)}%"; });
+        int shownPercent = -1;
+        var progress = new Reporter(p =>
+        {
+            int percent = (int)(p * 100);
+            if (percent == shownPercent) return;
+            shownPercent = percent;
+            Post(() => { if (saving != null && !decision.Task.IsCompleted) statusLabel.Text = $"Saving your changes… {percent}%"; });
+        });
         long from = trimStart, to = trimEnd;
-        saving = Task.Run(() => Save(snapshot, from, to, progress));
-        try
-        {
-            string? path = await saving;
-            Finish(path, null);
-        }
-        catch (Exception ex)
-        {
-            Program.Log(ex);
-            // The blurred recording is still in the temp folder; let them try again.
-            saving = null;
-            decided = false;
-            UpdateControls();
-            statusLabel.Text = $"Couldn't save the recording: {ex.Message}";
-        }
+        var task = Task.Run(() => Save(snapshot, from, to, progress));
+        saving = task;
+        task.ContinueWith(t => Post(() => Saved(t)), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
     }
 
-    /// <summary>Keeps the recording synchronously (Secure Screenshot is quitting).</summary>
+    void Saved(Task<string> task)
+    {
+        if (decision.Task.IsCompleted) return;
+        if (task.IsCompletedSuccessfully)
+        {
+            Finish(task.Result, null);
+            return;
+        }
+        var ex = task.Exception?.GetBaseException() ?? new OperationCanceledException();
+        Program.Log(ex);
+        // The blurred recording is still in the temp folder; let them try again.
+        saving = null;
+        decided = false;
+        UpdateControls();
+        statusLabel.Text = $"Couldn't save the recording: {ex.Message}";
+    }
+
+    sealed class Reporter(Action<double> report) : IProgress<double>
+    {
+        public void Report(double value) => report(value);
+    }
+
+    /// <summary>Keeps the recording synchronously (Secure Screenshot is quitting), or finishes what was chosen.</summary>
     public void KeepNow()
     {
-        if (decided) { try { saving?.Wait(); } catch { } return; }
+        if (decision.Task.IsCompleted) return;
+        if (saving != null) { try { saving.Wait(); } catch { } return; }
+        bool keep = !decided || keeping;
         decided = true;
         stopLoading = true;
         try { loading.Wait(); } catch { }
+        if (!keep)
+        {
+            Exception? error = null;
+            try { DeleteTemp(); }
+            catch (Exception ex) { error = ex; }
+            Finish(null, error);
+            return;
+        }
         try { Finish(Save(blurs.ToList(), trimStart, trimEnd, null), null); }
         catch (Exception ex) { Program.Log(ex); Finish(null, ex); }
     }

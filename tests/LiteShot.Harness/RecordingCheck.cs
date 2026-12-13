@@ -17,7 +17,7 @@ namespace LiteShot.Harness;
 ///   --live-recording   records a window on the real screen through GDI, with a window that's left out of captures
 ///                      sitting inside the area (as the recording bar does over a full screen); shows windows for a few seconds
 /// </summary>
-internal static class RecordingCheck
+internal static partial class RecordingCheck
 {
     static readonly Size ClipSize = new(800, 480);
     const int Fps = 15;
@@ -29,9 +29,12 @@ internal static class RecordingCheck
     public static void Run(string outDir, Action<bool, string> check)
     {
         Logic(check);
+        Moves(check);
         WrappedCard(outDir, check);
         Visuals(outDir, check);
         Clip(outDir, check);
+        ScrollClip(outDir, check);
+        Switches(outDir, check);
     }
 
     /// <summary>
@@ -170,7 +173,7 @@ internal static class RecordingCheck
 
         using var face = new Bitmap(Path.Combine(AppContext.BaseDirectory, "Faces", "site", "maya.jpg"));
         var recorder = new ScreenRecorder(new SceneSource(face), Path.Combine(outDir, "unused.mp4"), new RecordingOptions());
-        using var bar = new RecordingBar(new Rectangle(-10000, -10000, 800, 480), recorder, new RecordingOptions(), () => { });
+        using var bar = new RecordingBar(new Rectangle(-10000, -10000, 800, 480), recorder, () => { });
         bar.Show();
         Application.DoEvents();
         using (var bmp = new Bitmap(bar.Width, bar.Height))
@@ -188,7 +191,7 @@ internal static class RecordingCheck
         var grid = new VideoPrivacy(new Size(160, 96));   // 10 × 6 tiles
         var a = new ulong[grid.Count];
         for (int i = 0; i < a.Length; i++) a[i] = (ulong)i + 1;
-        KeyFrame Key(long index, ulong[] tiles) => new() { Index = index, Time = index * 1000, Tiles = tiles };
+        KeyFrame Key(long index, ulong[] tiles) => new() { Index = index, Time = index * 1000, Hash = tiles };
 
         var before = Key(0, a);
         var after = Key(10, (ulong[])a.Clone());
@@ -235,7 +238,7 @@ internal static class RecordingCheck
 
         // Nothing checked yet, a failed scan, or most of the frame new: blur all of it.
         check(grid.Plan(a, null, null, Array.Empty<KeyFrame>(), Array.Empty<KeyFrame>()).Everything, "recording: with no keyframe yet, the whole frame is blurred");
-        var failed = new KeyFrame { Index = 0, Time = 0, Tiles = a, Failed = true };
+        var failed = new KeyFrame { Index = 0, Time = 0, Hash = a, Failed = true };
         check(grid.Plan(a, failed, null, Array.Empty<KeyFrame>(), new[] { failed }).Everything, "recording: after a failed scan, the whole frame is blurred");
         var scrolled = a.Select(v => v + 5000).ToArray();
         check(grid.Plan(scrolled, before, null, Array.Empty<KeyFrame>(), new[] { before }).Everything, "recording: a frame that's mostly new is blurred whole");
@@ -663,8 +666,10 @@ internal static class RecordingCheck
         var data = b.LockBits(area, ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
         try
         {
-            var bytes = new byte[data.Stride * area.Height];
-            Marshal.Copy(data.Scan0, bytes, 0, bytes.Length);
+            // Row by row: a whole stride from the area's corner would run past the end of the bitmap at its bottom right.
+            int row = area.Width * 4;
+            var bytes = new byte[row * area.Height];
+            for (int y = 0; y < area.Height; y++) Marshal.Copy(data.Scan0 + y * data.Stride, bytes, y * row, row);
             double sum = 0;
             int count = 0;
             int cols = area.Width / cell, rows = area.Height / cell;
@@ -677,7 +682,7 @@ internal static class RecordingCheck
                     for (int y = cy * cell; y < (cy + 1) * cell; y++)
                         for (int x = cx * cell; x < (cx + 1) * cell; x++)
                         {
-                            int o = y * data.Stride + x * 4;
+                            int o = y * row + x * 4;
                             total += (bytes[o] + 2 * bytes[o + 1] + bytes[o + 2]) / 4.0;
                         }
                     mean[cy * cols + cx] = total / (cell * cell);

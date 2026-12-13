@@ -60,7 +60,7 @@ internal sealed class FrameRedactor
                 foreach (var r in plan.Text) Text(g, source, r);
             }
             foreach (var face in plan.Faces)
-                if (face.Patch != null) ShieldBlur.Blend(face.Patch, pixels, stride);
+                if (face.Patch != null) Blend(face.Patch, face.Moved, face.Rows, pixels);
             if (plan.Unsure.Count > 0)
             {
                 using var g = Graphics.FromImage(frame);
@@ -68,6 +68,32 @@ internal sealed class FrameRedactor
             }
         }
         finally { pinOriginal.Free(); }
+    }
+
+    /// <summary>
+    /// A face's Shield blur (source-over, straight alpha, as <see cref="ShieldBlur.Blend"/>), drawn <paramref name="dy"/>
+    /// pixels lower than it was made, for a face that scrolled; whatever falls outside the frame is left out, and so are
+    /// the patch's rows <paramref name="rows"/> leaves out (where something else now covers that part of the face).
+    /// </summary>
+    void Blend(ShieldPatch patch, int dy, bool[]? rows, byte[] bgra)
+    {
+        var a = patch.Area;
+        int stride = size.Width * 4;
+        for (int y = 0; y < a.Height; y++)
+        {
+            int fy = a.Y + y + dy;
+            if (fy < 0 || fy >= size.Height) continue;
+            if (rows != null && (y >= rows.Length || !rows[y])) continue;
+            for (int x = 0; x < a.Width; x++)
+            {
+                int fx = a.X + x;
+                if (fx < 0 || fx >= size.Width) continue;
+                int p = (y * a.Width + x) * 4, o = fy * stride + fx * 4;
+                int alpha = patch.Pixels[p + 3];
+                if (alpha == 0) continue;
+                for (int ch = 0; ch < 3; ch++) bgra[o + ch] = (byte)((patch.Pixels[p + ch] * alpha + bgra[o + ch] * (255 - alpha) + 127) / 255);
+            }
+        }
     }
 
     /// <summary>The blur screenshots use for text: blocks about a third of the line's height, rounded corners.</summary>

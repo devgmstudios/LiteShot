@@ -7,7 +7,10 @@ namespace LiteShot.Recording;
 
 internal sealed class RecordingOptions
 {
-    /// <summary>Hide names, emails, phone and card numbers and <see cref="Keywords"/>, as "Hide personal info" does.</summary>
+    /// <summary>
+    /// Hide names, emails, phone and card numbers and <see cref="Keywords"/>, as "Hide personal info" does: at the
+    /// start. Either can be switched while recording (<see cref="ScreenRecorder.SetPrivacy"/>).
+    /// </summary>
     public bool HideText { get; init; } = true;
     public bool BlurFaces { get; init; } = true;
     public IReadOnlyList<string> Keywords { get; init; } = Array.Empty<string>();
@@ -33,8 +36,8 @@ internal sealed class RecordingOptions
     public bool Private => HideText || BlurFaces;
 }
 
-/// <summary>What the detectors found in one keyframe, in its pixels.</summary>
-internal sealed record Detection(List<Rectangle> Text, List<Rectangle> Faces, List<Rectangle> Lines);
+/// <summary>What the detectors found in one keyframe, in its pixels. <paramref name="FacesFailed"/>: the face detector couldn't run.</summary>
+internal sealed record Detection(List<Rectangle> Text, List<Rectangle> Faces, List<Rectangle> Lines, bool FacesFailed = false);
 
 internal delegate Task<Detection> Detector(Bitmap frame);
 
@@ -43,12 +46,14 @@ internal sealed record RecordingResult(string Path, TimeSpan Duration, int Frame
 
 /// <summary>
 /// Records a frame source to an H.264 MP4 with personal details blurred, all on this PC. Three threads:
-///  • capture grabs frames at the frame rate and hashes their tiles;
+///  • capture grabs frames at the frame rate and fingerprints them (<see cref="FrameHash"/>);
 ///  • whenever the detectors are free, the newest frame becomes a keyframe and is checked with the same OCR,
 ///    personal-info rules and face detector as screenshots (<see cref="PersonalInfo"/>, <see cref="FaceFinder"/>);
 ///  • the writer holds each frame back until a keyframe at or after it has been checked, blurs it as
 ///    <see cref="VideoPrivacy"/> decides, draws the pointer and hands it to the encoder.
-/// Unblurred frames only ever exist in memory; the file gets nothing but finished frames.
+/// Unblurred frames only ever exist in memory; the file gets nothing but finished frames. Text and faces can each be
+/// switched off and on while recording; a switch counts from the frame captured after it. The detectors keep running
+/// either way, so switching back on is covered from that moment.
 /// </summary>
 internal sealed class ScreenRecorder
 {
@@ -56,7 +61,7 @@ internal sealed class ScreenRecorder
     {
         public long Index, Time, Captured;
         public required byte[] Pixels;
-        public ulong[]? Tiles;
+        public required FrameHash Hash;
         public PointerMark? Pointer;
         /// <summary>The writer has it (and blurs it in place); guarded by the recorder's lock.</summary>
         public bool Taken;
@@ -68,11 +73,19 @@ internal sealed class ScreenRecorder
     readonly Detector detect;
     readonly Size size;
     readonly int frameBytes;
-    readonly VideoPrivacy? privacy;
+    /// <summary>Memory a frame waiting to be written takes: its pixels and its strip hashes.</summary>
+    readonly long frameCost;
+    readonly VideoPrivacy privacy;
     readonly object gate = new();
     readonly Queue<Frame> pending = new();
     readonly List<KeyFrame> keyframes = new();
     readonly Stack<byte[]> pool = new();
+    readonly Stack<ulong[]> stripPool = new();
+    /// <summary>From when (frame time) text and faces were hidden or not; the first is the start. Guarded by <see cref="gate"/>.</summary>
+    readonly List<(long Time, bool Text, bool Faces)> switches = new();
+    long origin = -1;
+    int lastText, lastFaces;
+    bool lastFailed, lastFacesFailed;
     readonly AutoResetEvent wake = new(false);
     readonly ManualResetEventSlim opened = new();
     readonly Stopwatch clock = new();
@@ -92,10 +105,20 @@ internal sealed class ScreenRecorder
     public event Action? Changed;
 
     public TimeSpan Elapsed => clock.Elapsed;
-    /// <summary>Personal details found in the newest keyframe.</summary>
-    public int Hidden { get; private set; }
-    /// <summary>The newest keyframe couldn't be checked, so frames around it are blurred whole.</summary>
-    public bool ScanFailing { get; private set; }
+    /// <summary>Personal details found in the newest keyframe, of the kinds being hidden now.</summary>
+    public int Hidden
+    {
+        get { lock (gate) return (switches[^1].Text ? lastText : 0) + (switches[^1].Faces ? lastFaces : 0); }
+    }
+    /// <summary>The newest keyframe couldn't be checked for what's being hidden, so frames around it are blurred whole.</summary>
+    public bool ScanFailing
+    {
+        get { lock (gate) return (switches[^1].Text || switches[^1].Faces) && (lastFailed || (switches[^1].Faces && lastFacesFailed)); }
+    }
+    /// <summary>Personal details in text are being hidden now.</summary>
+    public bool HideText { get { lock (gate) return switches[^1].Text; } }
+    /// <summary>Faces are being blurred now.</summary>
+    public bool BlurFaces { get { lock (gate) return switches[^1].Faces; } }
     public Size FrameSize => size;
 
     public ScreenRecorder(IFrameSource source, string path, RecordingOptions options, Detector? detector = null)
@@ -106,7 +129,27 @@ internal sealed class ScreenRecorder
         detect = detector ?? DefaultDetector(options);
         size = source.Size;
         frameBytes = size.Width * size.Height * 4;
-        if (options.Private) privacy = new VideoPrivacy(size);
+        privacy = new VideoPrivacy(size);
+        frameCost = frameBytes + privacy.StripCount * 8L;
+        switches.Add((0, options.HideText, options.BlurFaces));
+    }
+
+    /// <summary>
+    /// Hides text and blurs faces, or not, from the next frame captured on. Frames already captured keep what was set
+    /// when they were. Callable from any thread.
+    /// </summary>
+    public void SetPrivacy(bool text, bool faces)
+    {
+        lock (gate)
+        {
+            if (switches[^1].Text == text && switches[^1].Faces == faces) return;
+            long start = Volatile.Read(ref origin);
+            long at = start < 0 ? 0 : clock.Elapsed.Ticks - start;
+            // Two switches at the same moment: the later one wins.
+            if (switches.Count > 1 && switches[^1].Time >= at) switches.RemoveAt(switches.Count - 1);
+            switches.Add((Math.Max(at, switches[^1].Time), text, faces));
+        }
+        Changed?.Invoke();
     }
 
     /// <summary>Opens the file and starts recording. Throws if the encoder can't be set up.</summary>
@@ -139,7 +182,7 @@ internal sealed class ScreenRecorder
         TimeBeginPeriod(1);
         try
         {
-            long interval = Stopwatch.Frequency / options.Fps, next = 0, origin = -1;
+            long interval = Stopwatch.Frequency / options.Fps, next = 0;
             while (!stopping && failure == null)
             {
                 long now = clock.ElapsedTicks;
@@ -153,14 +196,16 @@ internal sealed class ScreenRecorder
                 if (pixels == null) { Interlocked.Increment(ref skipped); continue; }
                 source.Grab(pixels, out var pointer);
                 long elapsed = clock.Elapsed.Ticks;
-                if (origin < 0) origin = elapsed;   // the video starts at 0 with the first frame
+                if (origin < 0) lock (gate) origin = elapsed;   // the video starts at 0 with the first frame
+                ulong[]? strips;
+                lock (gate) stripPool.TryPop(out strips);
                 var frame = new Frame
                 {
                     Index = nextIndex++,
                     Time = elapsed - origin,
                     Captured = clock.ElapsedTicks,
                     Pixels = pixels,
-                    Tiles = privacy?.Hash(pixels),
+                    Hash = privacy.Hash(pixels, strips),
                     Pointer = pointer,
                 };
                 lock (gate)
@@ -188,8 +233,8 @@ internal sealed class ScreenRecorder
         lock (gate)
         {
             if (pool.Count > 0) return pool.Pop();
-            if (allocated + frameBytes > Math.Max(options.MaxBufferBytes, frameBytes * 6L)) return null;
-            allocated += frameBytes;
+            if (allocated + frameCost > Math.Max(options.MaxBufferBytes, frameCost * 6L)) return null;
+            allocated += frameCost;
         }
         return new byte[frameBytes];
     }
@@ -199,20 +244,20 @@ internal sealed class ScreenRecorder
     /// <summary>Makes the newest frame a keyframe, unless the detectors are busy or have already seen it.</summary>
     void ScanIfIdle()
     {
-        if (privacy == null) return;
         Bitmap copy;
         long index, time;
-        ulong[] tiles;
+        FrameHash hash;
         lock (gate)
         {
             if (scanning || newest == null || newest.Index <= lastScanned) return;
             lastScanned = newest.Index;
             // The writer blurs frames in place, so one it has taken can't be read any more (and needs no keyframe).
             if (newest.Taken) return;
+            newest.Hash.Kept = true;
             // Nothing changed since the last keyframe: it would find the same, so reuse that instead of scanning again.
-            if (keyframes.Count > 0 && keyframes[^1] is { Failed: false } last && last.Tiles.AsSpan().SequenceEqual(newest.Tiles))
+            if (keyframes.Count > 0 && keyframes[^1] is { Failed: false } last && last.Tiles.AsSpan().SequenceEqual(newest.Hash.Tiles))
             {
-                var same = new KeyFrame { Index = newest.Index, Time = newest.Time, Tiles = newest.Tiles!, Reused = true };
+                var same = new KeyFrame { Index = newest.Index, Time = newest.Time, Hash = newest.Hash, Reused = true, FacesFailed = last.FacesFailed };
                 same.Text.AddRange(last.Text);
                 same.Faces.AddRange(last.Faces);
                 same.Lines.AddRange(last.Lines);
@@ -223,13 +268,13 @@ internal sealed class ScreenRecorder
             scanning = true;
             index = newest.Index;
             time = newest.Time;
-            tiles = newest.Tiles!;
+            hash = newest.Hash;
             try { copy = ToBitmap(newest.Pixels); }
             catch (Exception ex)
             {
                 Program.Log(ex);
                 scanning = false;
-                keyframes.Add(new KeyFrame { Index = index, Time = time, Tiles = tiles, Failed = true });
+                keyframes.Add(new KeyFrame { Index = index, Time = time, Hash = hash, Failed = true });
                 return;
             }
         }
@@ -240,7 +285,7 @@ internal sealed class ScreenRecorder
             try
             {
                 var found = await detect(copy).ConfigureAwait(false);
-                key = new KeyFrame { Index = index, Time = time, Tiles = tiles };
+                key = new KeyFrame { Index = index, Time = time, Hash = hash, FacesFailed = found.FacesFailed };
                 var bounds = new Rectangle(Point.Empty, size);
                 foreach (var r in found.Text)
                 {
@@ -254,10 +299,9 @@ internal sealed class ScreenRecorder
                 {
                     var area = Rectangle.Intersect(face, bounds);
                     if (area.Width < 2 || area.Height < 2) continue;
-                    // Shield blur is random. A face that hasn't changed keeps the blur it had, so a video never shows
-                    // many different blurs of one face that could be averaged back towards it.
-                    var same = previous?.Faces.FirstOrDefault(f => Overlap(f.Area, area) > 0.7f
-                        && privacy!.SameUnder(previous.Tiles, tiles, Rectangle.Union(f.Area, area)));
+                    // Shield blur is random. A face that hasn't changed (or only scrolled) keeps the blur it had, so a
+                    // video never shows many different blurs of one face that could be averaged back towards it.
+                    var same = previous == null ? null : privacy.SameFace(hash, previous, area);
                     if (same != null) { key.Faces.Add(same); continue; }
                     var patch = BitmapPixels.Read(copy, (bgra, stride) =>
                         ShieldBlur.Render(bgra, copy.Width, copy.Height, stride, area, ShieldShape.Ellipse, ShieldBlur.DefaultStrength));
@@ -268,7 +312,7 @@ internal sealed class ScreenRecorder
             catch (Exception ex)
             {
                 Program.Log(ex);
-                key = new KeyFrame { Index = index, Time = time, Tiles = tiles, Failed = true };
+                key = new KeyFrame { Index = index, Time = time, Hash = hash, Failed = true };
             }
             finally { copy.Dispose(); }
             Interlocked.Add(ref scanTicks, Stopwatch.GetTimestamp() - started);
@@ -279,8 +323,10 @@ internal sealed class ScreenRecorder
                 scanning = false;
                 scans++;
                 if (key.Failed) failedScans++;
-                Hidden = key.Hidden;
-                ScanFailing = key.Failed;
+                lastText = key.Text.Count;
+                lastFaces = key.Faces.Count;
+                lastFailed = key.Failed;
+                lastFacesFailed = key.FacesFailed;
                 mostHidden = Math.Max(mostHidden, key.Hidden);
                 tail = captureDone;
             }
@@ -289,12 +335,6 @@ internal sealed class ScreenRecorder
             // While capturing, the next frame starts the next scan; after the last one, this does.
             if (tail) ScanIfIdle();
         });
-    }
-
-    static float Overlap(Rectangle a, Rectangle b)
-    {
-        var i = Rectangle.Intersect(a, b);
-        return i.IsEmpty ? 0 : (float)i.Width * i.Height / Math.Max(1, Math.Max(a.Width * a.Height, b.Width * b.Height));
     }
 
     Bitmap ToBitmap(byte[] pixels)
@@ -319,23 +359,26 @@ internal sealed class ScreenRecorder
         return bitmap;
     }
 
-    /// <summary>The default detectors: the ones screenshots use.</summary>
-    static Detector DefaultDetector(RecordingOptions o) => async frame =>
+    /// <summary>
+    /// The default detectors: the ones screenshots use. Both always run, whatever is switched on, so switching text or
+    /// faces back on mid-recording is covered from that moment.
+    /// </summary>
+    static Detector DefaultDetector(RecordingOptions o)
+    {
+        int logged = 0;
+        return async frame =>
     {
         var text = new List<Rectangle>();
         var faces = new List<Rectangle>();
         var lines = new List<Rectangle>();
-        if (o.HideText)
-        {
-            var scan = await PersonalInfo.ScanAsync(frame, o.Keywords, o.BlurFaces).ConfigureAwait(false);
-            // A face detector that fails mustn't pass for one that found nothing.
-            if (o.BlurFaces && scan.FaceError != null) throw scan.FaceError;
-            foreach (var r in scan.Found) (r.Face ? faces : text).Add(r.Area);
-            foreach (var line in scan.Lines) if (Band(line, frame.Size) is { IsEmpty: false } band) lines.Add(band);
-        }
-        else if (o.BlurFaces) faces.AddRange(await FaceFinder.FindAsync(frame).ConfigureAwait(false));
-        return new Detection(text, faces, lines);
+        var scan = await PersonalInfo.ScanAsync(frame, o.Keywords, faces: true).ConfigureAwait(false);
+        foreach (var r in scan.Found) (r.Face ? faces : text).Add(r.Area);
+        foreach (var line in scan.Lines) if (Band(line, frame.Size) is { IsEmpty: false } band) lines.Add(band);
+        // A face detector that fails mustn't pass for one that found nothing: noted, and counted while faces are blurred.
+        if (scan.FaceError != null && Interlocked.Exchange(ref logged, 1) == 0) Program.Log(scan.FaceError);
+        return new Detection(text, faces, lines, FacesFailed: scan.FaceError != null);
     };
+    }
 
     /// <summary>A line of text and the words that could sit either side of it: two line heights left and right.</summary>
     internal static Rectangle Band(IReadOnlyList<OcrWord> line, Size image)
@@ -369,7 +412,12 @@ internal sealed class ScreenRecorder
                     redactor.Apply(frame.Pixels, plan, frame.Pointer);
                     mp4.Write(frame.Pixels, size.Width * 4, frame.Time, duration);
                     written++;
-                    lock (gate) pool.Push(frame.Pixels);
+                    lock (gate)
+                    {
+                        pool.Push(frame.Pixels);
+                        // A keyframe made from this frame keeps its strips; otherwise the next frame can have them.
+                        if (!frame.Hash.Kept && frame.Hash.Strips != null) stripPool.Push(frame.Hash.Strips);
+                    }
                 }
                 if (failure != null) break;
                 lock (gate)
@@ -395,16 +443,11 @@ internal sealed class ScreenRecorder
         plan = RedactionPlan.None;
         KeyFrame? before = null, after = null;
         List<KeyFrame> held, nearby;
+        bool text, faces;
         lock (gate)
         {
             if (pending.Count == 0) return false;
             var f = pending.Peek();
-            if (privacy == null)
-            {
-                frame = pending.Dequeue();
-                frame.Taken = true;
-                return true;
-            }
             after = keyframes.FirstOrDefault(k => k.Index >= f.Index);
             // Wait for the keyframes a little ahead too: what they find is hidden in this frame already (text being typed).
             bool seenAhead = keyframes.Count > 0 && keyframes[^1].Time >= f.Time + options.Lookahead.Ticks;
@@ -413,7 +456,7 @@ internal sealed class ScreenRecorder
                 long waited = clock.ElapsedTicks - f.Captured;
                 bool noMoreScans = captureDone && !scanning && (newest == null || lastScanned >= newest.Index);
                 bool tooLong = waited > options.MaxDelay.TotalSeconds * Stopwatch.Frequency;
-                bool full = pool.Count == 0 && allocated + frameBytes > Math.Max(options.MaxBufferBytes, frameBytes * 6L) && pending.Count > 2;
+                bool full = pool.Count == 0 && allocated + frameCost > Math.Max(options.MaxBufferBytes, frameCost * 6L) && pending.Count > 2;
                 if (!noMoreScans && !tooLong && !full) return false;
             }
             before = keyframes.LastOrDefault(k => k.Index <= f.Index);
@@ -422,10 +465,12 @@ internal sealed class ScreenRecorder
             nearby = keyframes.Where(k => Math.Abs(k.Time - f.Time) <= window).ToList();
             // Keyframes that can't matter to any later frame are dropped (keep the one before, for the frames after it).
             keyframes.RemoveAll(k => k.Time < f.Time - window && k != before);
+            // What was switched on when this frame was captured.
+            (_, text, faces) = switches.Last(s => s.Time <= f.Time);
             frame = pending.Dequeue();
             frame.Taken = true;
         }
-        plan = privacy.Plan(frame.Tiles!, before, after, held, nearby);
+        plan = privacy.Plan(frame.Hash, before, after, held, nearby, text, faces);
         if (plan.Everything) blurredWhole++;
         else if (plan.Unsure.Count > 0) partlyUnchecked++;
         return true;
