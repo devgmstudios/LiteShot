@@ -530,6 +530,10 @@ footer { padding: 90px 0 40px; color: var(--text-3); font-size: 0.9rem; }
 .easy:has(input[value="glass"]:checked) .look-glass,
 .easy:has(input[value="names"]:checked) .look-names,
 .easy:has(input[value="bright"]:checked) .look-bright { opacity: 1; }
+/* Screen recording on the home page: the Easy to see card, with one picture and two links. */
+.rec .easy-stage { background: #f3f3f5; }
+.rec .easy-stage img { opacity: 1; }
+.rec-links { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 20px 0 0; }
 /* Without :has, show the Bright mode picture and hide the switch that couldn't work. */
 @supports not selector(:has(*)) { .easy .look-bright { opacity: 1; } .seg { display: none; } }
 /* Phones: the switch spans the card in three equal parts, and the picture sits right under it. */
@@ -538,6 +542,7 @@ footer { padding: 90px 0 40px; color: var(--text-3); font-size: 0.9rem; }
   .easy-copy { display: contents; }
   .easy-stage { order: 1; margin-bottom: 26px; }
   .easy-list { order: 2; }
+  .rec-links { order: 3; }
 }
 @media (max-width: 560px) {
   .seg { margin: 20px 0 18px; }
@@ -565,7 +570,7 @@ footer { padding: 90px 0 40px; color: var(--text-3); font-size: 0.9rem; }
 .glass-frame img { height: auto; }
 
 /* Shared look for keys written into text. */
-.tile kbd, .link-step kbd, .how-text kbd, .pcard kbd, .dcard kbd {
+.tile kbd, .link-step kbd, .how-text kbd, .pcard kbd, .dcard kbd, .easy-list kbd {
   display: inline-block; min-width: 1.7em; padding: 2px 7px; border-radius: 7px; text-align: center; vertical-align: 1px;
   font: 650 0.76rem/1.35 var(--font); color: var(--text); background: var(--key);
   box-shadow: inset 0 -1px 0 var(--key-side), 0 1px 0 var(--key-side);
@@ -703,6 +708,8 @@ footer { padding: 90px 0 40px; color: var(--text-3); font-size: 0.9rem; }
 }
 .try-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 24px; }
 .try-note { color: var(--text-2); font-size: 0.93rem; }
+.try-record { margin: 18px 0 0; max-width: 72ch; color: var(--text-2); }
+.try-record b { color: var(--text); }
 .try-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; align-items: start; }
 .try-grid + .try-grid { margin-top: 18px; }
 @media (max-width: 960px) { .try-grid { grid-template-columns: 1fr; } }

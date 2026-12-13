@@ -30,7 +30,7 @@
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v=d0bd0fb7">
   <link rel="icon" type="image/png" sizes="256x256" href="/img/icon-256.png?v=932ee1c4">
   <link rel="manifest" href="/site.webmanifest">
-  <link rel="stylesheet" href="/styles.css?v=8f7282bc">
+  <link rel="stylesheet" href="/styles.css?v=d0d33cae">
   <script src="/boot.js?v=33760c98"></script>
   <script src="/app.js?v=c4829125" defer></script>
   <script type="application/ld+json">
@@ -64,7 +64,7 @@
         "name": "Secure Screenshot",
         "alternateName": "LiteShot",
         "url": "https://securescreenshot.com/",
-        "description": "Free, open-source screenshot tool that blurs names, emails, phone and card numbers, and faces automatically, on your PC, before anyone sees them.",
+        "description": "Free, open-source screenshot tool that blurs names, emails, phone and card numbers, and faces automatically, on your PC, before anyone sees them. On Windows it also records the screen with the same blurring.",
         "applicationCategory": "BusinessApplication",
         "applicationSubCategory": "Screenshot and redaction tool",
         "operatingSystem": "Windows 10, Windows 11, macOS 14",
@@ -106,6 +106,14 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "Yes, in beta: a native app for macOS 14 and later, on Apple silicon and Intel. It has nearly everything the Windows app has and keeps itself up to date. Get it from the download page."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can it record my screen?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes, on Windows. Select an area and click Record, or press Ctrl Shift PrtScn. Every frame is blurred the same way a screenshot is, and you watch it back before you keep it as an MP4. It doesn't record sound, and the Mac beta can't record yet."
             }
           },
           {
@@ -319,6 +327,26 @@
       </article>
     </section>
 
+    <!-- Screen recording (Windows 1.3.0): the same privacy as screenshots, on every frame. -->
+    <section id="record" class="wrap">
+      <div class="easy rec glass reveal">
+        <div class="easy-copy">
+          <p class="kicker">New on Windows</p>
+          <h2>Record your screen. Privately.</h2>
+          <p class="section-lede">Select an area and click Record. Names, emails, phone and card numbers, your keywords and faces are blurred in every frame, on your PC, before the video is saved.</p>
+          <ul class="easy-list">
+            <li><svg class="icon"><use href="/icons.svg?v=9b7f81e5#i-check"/></svg><span><b>Blurred as it records</b>Anything new on screen stays blurred until it has been checked, so a scroll or a new message doesn't slip through.</span></li>
+            <li><svg class="icon"><use href="/icons.svg?v=9b7f81e5#i-check"/></svg><span><b>Review, then keep</b>Play it back, trim the ends and blur anything else with <kbd>B</kbd>. Keep saves an MP4; Discard deletes it.</span></li>
+            <li><svg class="icon"><use href="/icons.svg?v=9b7f81e5#i-check"/></svg><span><b>Nothing uploaded</b>Windows' own text recognition and video encoder do the work. No sound is recorded.</span></li>
+          </ul>
+          <p class="rec-links"><a class="see-all" href="/try">Try it on the practice page →</a><a class="see-all" href="/guides/blur-a-screen-recording">How to record →</a></p>
+        </div>
+        <figure class="easy-stage rec-stage">
+          <img src="/img/shots/record-review.webp?v=0d982b3d" srcset="/img/shots/record-review-640.webp?v=4fda730d 640w, /img/shots/record-review.webp?v=0d982b3d 1400w" sizes="(max-width: 1080px) 92vw, 640px" alt="Secure Screenshot's review window after a recording of a video call and a chat: every face and every name, email, phone and card number is blurred, and a dashed box marks an extra blur. Underneath are Play, a scrubber, Blur an area, Discard and Keep." width="1400" height="1125" loading="lazy">
+        </figure>
+      </div>
+    </section>
+
     <!-- Who it's for: the teams that send screenshots of other people's details, each with its own guide. -->
     <section id="who" class="wrap">
       <p class="kicker">Who it's for</p>
@@ -371,7 +399,7 @@
 
     <!-- 4. The newest tools: find it, ask about it. -->
     <section id="new" class="wrap">
-      <p class="kicker">New</p>
+      <p class="kicker">Text and AI</p>
       <h2>Find it. Ask about it.</h2>
       <p class="section-lede">Two tools for screens full of text: one finds a word for you, the other answers questions about the whole screenshot.</p>
       <div class="duo">
@@ -442,6 +470,7 @@
       <div class="faq">
         <details class="glass"><summary>Is it free?</summary><p>Yes, and open source under the MIT license: no account, no trial, no ads. The AI features use your own SyncNode key, so you pay SyncNode and the model's provider only for what you use.</p></details>
         <details class="glass"><summary>Is there a Mac version?</summary><p>Yes, in beta: a native app for macOS 14 and later, on Apple silicon and Intel. It has nearly everything the Windows app has and keeps itself up to date. Get it from the <a href="/download#mac">download page</a>.</p></details>
+        <details class="glass"><summary>Can it record my screen?</summary><p>Yes, on Windows. Select an area and click <b>Record</b>, or press <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>PrtScn</kbd>. Every frame is blurred the same way a screenshot is, and you watch it back before you keep it as an MP4. It doesn't record sound, and the Mac beta can't record yet. <a href="/guides/blur-a-screen-recording">How to record</a>.</p></details>
         <details class="glass"><summary>Can our IT or compliance team review it?</summary><p>Yes. Every line is on <a href="https://github.com/devgmstudios/LiteShot">GitHub</a> under the MIT license. The installer sets Secure Screenshot up for one user without administrator rights, updates are signed by Devgm, LLC and install automatically only if someone turns that on, and the <a href="/privacy">privacy page</a> lists everything the app sends. More on the <a href="/compliance">compliance page</a>.</p></details>
         <details class="glass"><summary>Does Secure Screenshot upload my screenshots?</summary><p>Only when you press Upload, Share or one of the AI tools. Name and face blurring, text recognition and Find run on your PC, and uploads are encrypted before they leave it. The one exception is Search similar images: Google has to see the picture, so that upload isn't encrypted and is deleted after an hour.</p></details>
         <details class="glass"><summary>Who can open my links?</summary><p>Anyone you send the link to, until it expires. The decryption key is the part after the # in the link; browsers never send it to the server, so the server only ever stores scrambled data.</p></details>
