@@ -11,8 +11,8 @@ internal sealed partial class CaptureOverlay
     ToolButton? recordButton;
 
     /// <summary>
-    /// While screen recording is on, a Record button (a red dot and its name) sits by Copy and Save: it records the selected
-    /// area, live, as it is on screen (the annotations aren't part of a recording).
+    /// While screen recording is on, a Record button (a red dot in a ring, the same size as the other icons) sits by Copy and
+    /// Save: it records the selected area, live, as it is on screen (the annotations aren't part of a recording).
     /// </summary>
     void AddRecordButton()
     {
@@ -23,8 +23,6 @@ internal sealed partial class CaptureOverlay
             Tip = "Record this area as a video · personal info and faces blurred",
             Label = "Record",
             Shortcut = key.Length > 0 ? key : null,
-            Width = 92,
-            PaintsFullButton = true,
             CustomPaint = PaintRecordButton,
             IsEnabled = () => host?.Recording.Busy != true,
             IsActive = () => pickForRecording && hasSel,   // opened to record: the button to click is lit
@@ -34,23 +32,22 @@ internal sealed partial class CaptureOverlay
         actions.Insert(Math.Max(0, actions.Groups.Count - 2), recordButton);
     }
 
+    /// <summary>The record icon in the usual icon square: a ring drawn like the other icons, with a red dot inside.</summary>
     void PaintRecordButton(Graphics g, RectangleF r, GlassTone tone)
     {
         bool enabled = recordButton?.Enabled ?? true;
-        float dot = 11 * S;
         var red = !enabled ? tone.Disabled : SystemTheme.HighContrast ? SystemColors.Highlight : Color.FromArgb(255, 59, 48);
-        using var fill = new SolidBrush(red);
-        if (actions.LabelFont != null)
-        {
-            // Names are on: the toolbar writes "Record" under the button, so only the dot goes here.
-            g.FillEllipse(fill, r.X + r.Width / 2 - dot / 2, r.Y + r.Height / 2 - dot / 2, dot, dot);
-            return;
-        }
-        using var font = Ui.MakeFont(13.5f * S, semibold: true);
-        var text = Ui.Measure("Record", font);
-        float gap = 7 * S, total = dot + gap + text.Width, x = r.X + (r.Width - total) / 2;
-        g.FillEllipse(fill, x, r.Y + r.Height / 2 - dot / 2, dot, dot);
-        Ui.DrawText(g, "Record", font, enabled ? tone.Glyph : tone.Disabled, new PointF(x + dot + gap, r.Y + (r.Height - text.Height) / 2));
+        var state = g.Save();
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+        // On the icons' 24-unit grid: a ring 18 across and a dot 10 across.
+        float unit = r.Width / 24f, cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2;
+        var ring = !enabled ? tone.Disabled : recordButton?.Active == true ? tone.OnGlyph : tone.Glyph;
+        using (var pen = new Pen(ring, (tone.Bright ? 2.3f : 1.8f) * unit))
+            g.DrawEllipse(pen, cx - 9 * unit, cy - 9 * unit, 18 * unit, 18 * unit);
+        using (var fill = new SolidBrush(red))
+            g.FillEllipse(fill, cx - 5 * unit, cy - 5 * unit, 10 * unit, 10 * unit);
+        g.Restore(state);
     }
 
     /// <summary>The record shortcut while the capture screen is open: record the selection, or say how to pick one.</summary>

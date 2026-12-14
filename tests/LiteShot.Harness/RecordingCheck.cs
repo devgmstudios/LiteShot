@@ -152,7 +152,9 @@ internal static partial class RecordingCheck
                         check(at >= 0 && at + 1 < groups.Count && groups[at + 1] == "Copy+Save",
                             $"recording: the capture screen has a Record button just before Copy and Save ({string.Join(" | ", groups)})");
                         var record = actions.Buttons.FirstOrDefault(b => b.Name == "Record");
-                        check(record != null && record.Bounds.Width > record.Bounds.Height * 2, "recording: the Record button is wide enough for its name");
+                        var copy = actions.Buttons.FirstOrDefault(b => b.Name == "Copy");
+                        check(record != null && copy != null && record.Bounds.Size == copy.Bounds.Size,
+                            $"recording: the Record button is the same size as Copy ({record?.Bounds.Size} vs {copy?.Bounds.Size})");
                         var sel = Program.Get<Rectangle>(o, "sel");
                         Program.Snap(o, "48-capture-record-button", Rectangle.Inflate(Rectangle.Union(Rectangle.Round(actions.Bounds), new Rectangle(sel.Right - 300, sel.Bottom - 60, 300, 60)), 24, 24));
                         // The Simple look (the default): the name goes under the dot, as on every button. Opened to record,
