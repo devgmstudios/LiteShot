@@ -1,0 +1,14 @@
+[package]
+name = "shot-faces"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+rayon = "1.12.0"
+shot-core = { version = "0.1.0", path = "../shot-core" }
+tract-onnx = "0.23.11"
+
+[dev-dependencies]
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png"] }
