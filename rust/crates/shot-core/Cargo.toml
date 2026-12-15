@@ -8,7 +8,9 @@ publish.workspace = true
 [dependencies]
 aes = "0.9.4"
 fancy-regex = "0.21.0"
+fast_image_resize = "6.2.0"
 getrandom = "0.4.4"
+png = "0.18.1"
 regex = "1.13.2"
 sha2 = "0.11.3"
 zeroize = "1.9.2"
