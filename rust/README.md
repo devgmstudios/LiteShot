@@ -113,8 +113,13 @@ Not measured yet: live screen capture. Shells started inside the Claude app can'
 - **OCR misses some labels.** In the video call, Windows OCR doesn't read "Priya Nair" (grey text on the dark people
   list) or the white "Tom Becker" label on a video tile, so neither app blurs them. The name rules would catch them
   (both names are in the lists). Worth trying: a second OCR pass on a contrast-stretched copy of dark areas.
-- **ONNX Runtime telemetry.** Microsoft's builds have it on unless the app turns it off; the C# app doesn't
-  (`OrtEnv.Instance().DisableTelemetryEvents()`). The Rust port does.
+- **ONNX Runtime telemetry.** Microsoft's Windows builds log usage events (version, CPU, GPU and driver, run timings;
+  never images) unless the app turns them off; the C# app 1.3.1 doesn't (fixed on branch `ort-telemetry-off`). Turning
+  them off once isn't enough: ONNX Runtime turns them back on whenever an ETW listener attaches, so both apps now turn
+  them off before every session and run. Measured with an ETW trace of provider `3a26b1ff-7484-7484-7484-15261f42614d`
+  over the C# harness face checks: 564 events in 1.3.1, 4 with the fix, and 210 with a single call when the listener
+  attached mid-run. The 4 that remain are ONNX Runtime's start-up events (version, CPU, memory, GPU and driver), sent
+  while it starts and before any app can switch it off.
 
 ## Milestones
 

@@ -179,7 +179,23 @@ mod onnx_runtime {
             Ok(Self { env, idle: Mutex::new(Vec::new()) })
         }
 
+        /// ONNX Runtime turns its telemetry back on whenever an ETW listener (such as Windows' diagnostic data service)
+        /// attaches to its provider, so it's turned off again before every session and every run; it only sets a flag.
+        /// The four start-up events it sends while the environment is made can't be stopped from here.
+        fn telemetry_off(&self) {
+            use ort::AsPointer;
+            let api = ort::api();
+            // SAFETY: `env` is a live environment for as long as `self`; a non-null status is ours to release.
+            unsafe {
+                let status = (api.DisableTelemetryEvents)(self.env.ptr());
+                if !status.0.is_null() {
+                    (api.ReleaseStatus)(status.0);
+                }
+            }
+        }
+
         fn session(&self) -> TractResult<Session> {
+            self.telemetry_off();
             if let Some(s) = self.idle.lock().unwrap().pop() {
                 return Ok(s);
             }
@@ -205,6 +221,7 @@ mod onnx_runtime {
             let mut session = self.session()?;
             let result = (|| {
                 let input = Tensor::from_array(([1usize, 3, ph, pw], data)).map_err(msg)?;
+                self.telemetry_off();
                 let outputs = session.run(ort::inputs![input]).map_err(msg)?;
                 let mut slices = [[&[][..]; 4]; 3];
                 for (k, step) in STRIDES.iter().enumerate() {
