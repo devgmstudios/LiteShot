@@ -5,8 +5,8 @@ using Windows.Media.FaceAnalysis;
 namespace LiteShot;
 
 /// <summary>
-/// Finds faces on this PC, nothing uploaded: with YuNet (LiteShot.Core, on ONNX Runtime), or with the face detector
-/// built into Windows if ONNX Runtime can't load (it needs the Visual C++ runtime).
+/// Finds faces on this PC, nothing uploaded: with YuNet (LiteShot.Core, on tract in liteshot_yunet.dll), or with the
+/// face detector built into Windows if that can't load.
 /// </summary>
 internal static class FaceFinder
 {
@@ -32,13 +32,19 @@ internal static class FaceFinder
         }
     }
 
-    /// <summary>Ovals around each face in <paramref name="image"/>, a little bigger than the face.</summary>
+    /// <summary>
+    /// Ovals around each face in <paramref name="image"/>, a little bigger than the face. With YuNet the pixels are copied
+    /// before this returns and the search runs on the thread pool, so the caller may use the image again meanwhile (Hide
+    /// personal info reads its text at the same time).
+    /// </summary>
     public static async Task<List<Rectangle>> FindAsync(Bitmap image)
     {
         if (YuNet.Value is { } yunet)
         {
-            var faces = BitmapPixels.Read(image, (bgra, stride) => yunet.Detect(bgra, image.Width, image.Height, stride));
-            return faces.Select(f => OvalFor(f, image.Size)).Where(r => !r.IsEmpty).ToList();
+            var size = image.Size;
+            var (pixels, stride) = BitmapPixels.Read(image, (bgra, stride) => (bgra.ToArray(), stride));
+            var faces = await Task.Run(() => yunet.Detect(pixels, size.Width, size.Height, stride)).ConfigureAwait(false);
+            return faces.Select(f => OvalFor(f, size)).Where(r => !r.IsEmpty).ToList();
         }
         if (!WindowsSupported) throw new NotSupportedException("Face detection isn't available on this PC.");
         return await WindowsFindAsync(image).ConfigureAwait(false);

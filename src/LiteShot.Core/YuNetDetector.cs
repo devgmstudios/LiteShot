@@ -1,5 +1,7 @@
 using System.Drawing;
-using Microsoft.ML.OnnxRuntime;
+using System.Runtime.InteropServices;
+using System.Text;
+using Microsoft.Win32.SafeHandles;
 
 namespace LiteShot.Core;
 
@@ -19,28 +21,22 @@ public readonly record struct DetectedFace(RectangleF Box, float Score, FaceLand
 public readonly record struct FaceLandmarks(PointF RightEye, PointF LeftEye, PointF Nose, PointF MouthRight, PointF MouthLeft);
 
 /// <summary>
-/// YuNet (Shiqi Yu et al., OpenCV Zoo, MIT license): a 230 KB face detector, run on the CPU with ONNX Runtime, nothing
-/// uploaded. Decoding follows OpenCV's FaceDetectorYN. Safe to use from several threads at once.
+/// YuNet (Shiqi Yu et al., OpenCV Zoo, MIT license): a 230 KB face detector, run on the CPU, nothing uploaded and
+/// nothing reported. The network runs on tract, a pure-Rust ONNX engine, in liteshot_yunet.dll (native\yunet); this
+/// class plans the passes and decodes the faces, following OpenCV's FaceDetectorYN. Safe to use from several threads
+/// at once.
 /// </summary>
 public sealed class YuNetDetector : IDisposable
 {
     static readonly int[] Strides = [8, 16, 32];
-    readonly InferenceSession session;
-    readonly string input;
+    readonly EngineHandle engine;
 
     public YuNetDetector() : this(LoadModel()) { }
 
     public YuNetDetector(byte[] model)
     {
-        // Two threads per run; Detect runs several tiles side by side.
-        using var options = new SessionOptions
-        {
-            GraphOptimizationLevel = GraphOptimizationLevel.ORT_ENABLE_ALL,
-            InterOpNumThreads = 1,
-            IntraOpNumThreads = 2,
-        };
-        session = new InferenceSession(model, options);
-        input = session.InputNames[0];
+        engine = Native.yunet_new(model, (nuint)model.Length);
+        if (engine.IsInvalid) throw new InvalidOperationException($"YuNet didn't load: {Native.LastError()}");
     }
 
     static byte[] LoadModel()
@@ -57,7 +53,7 @@ public sealed class YuNetDetector : IDisposable
     /// the image is searched at full size, in overlapping tiles so a huge multi-monitor capture is never shrunk; again
     /// at twice the size for faces under about 20 px (avatars, thumbnails), skipping blank areas; and at a quarter, a
     /// sixteenth… while a face filling the image could be bigger than YuNet sees. The passes run in parallel and are
-    /// merged at the end, so a crowded page of small faces costs about 0.1 s and a 5120 px capture about 0.4 s.
+    /// merged at the end, so (on 8 cores) a crowded page of small faces costs about 0.3 s and a 5120 px capture about 1.3 s.
     /// Side profiles score lower than faces seen from the front, so a weaker face whose landmarks say it's turned
     /// sideways is kept too, once YuNet finds it again in a mirrored copy of that spot (see <see cref="Confirmed"/>).
     /// </summary>
@@ -80,7 +76,9 @@ public sealed class YuNetDetector : IDisposable
 
         // The passes run side by side, so each reads from its own copy of the pixels rather than the caller's span.
         var pixels = bgra[..(stride * height)].ToArray();
-        var parallel = new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount / 2, 1, 8) };
+        // Each pass runs on one core. Each one in flight holds its own working memory (about 45 MB for a 1440 px tile),
+        // so at most 8 at once.
+        var parallel = new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 1, 8) };
         var found = new List<(DetectedFace Face, bool Weak)>[passes.Count];
         Parallel.For(0, passes.Count, parallel, i => found[i] = Run(pixels, width, height, stride, passes[i]));
 
@@ -175,21 +173,22 @@ public sealed class YuNetDetector : IDisposable
         var data = new float[3 * plane];
         Pixels.ToPlanes(bgra, width, height, stride, window, sw, sh, data, pw, plane);
 
-        using var tensor = OrtValue.CreateTensorValueFromMemory(data, new long[] { 1, 3, ph, pw });
-        using var runOptions = new RunOptions();
-        using var outputs = session.Run(runOptions, new[] { input }, new[] { tensor }, session.OutputNames);
-        var named = new Dictionary<string, OrtValue>();
-        for (int i = 0; i < session.OutputNames.Count; i++) named[session.OutputNames[i]] = outputs[i];
+        // For each stride, with n anchors: cls (n), obj (n), bbox (4n) and kps (10n).
+        var outputs = new float[Strides.Sum(step => pw / step * (ph / step) * 16)];
+        if (Native.yunet_run(engine, data, (nuint)pw, (nuint)ph, outputs, (nuint)outputs.Length) != 0)
+            throw new InvalidOperationException($"YuNet failed: {Native.LastError()}");
 
         var faces = new List<DetectedFace>();
         float kx = (float)window.Width / sw, ky = (float)window.Height / sh;
+        int at = 0;
         foreach (int step in Strides)
         {
-            int cols = pw / step, rows = ph / step;
-            var cls = named[$"cls_{step}"].GetTensorDataAsSpan<float>();
-            var obj = named[$"obj_{step}"].GetTensorDataAsSpan<float>();
-            var box = named[$"bbox_{step}"].GetTensorDataAsSpan<float>();
-            var kps = named[$"kps_{step}"].GetTensorDataAsSpan<float>();
+            int cols = pw / step, rows = ph / step, anchors = cols * rows;
+            var cls = outputs.AsSpan(at, anchors);
+            var obj = outputs.AsSpan(at + anchors, anchors);
+            var box = outputs.AsSpan(at + 2 * anchors, 4 * anchors);
+            var kps = outputs.AsSpan(at + 6 * anchors, 10 * anchors);
+            at += 16 * anchors;
             for (int r = 0; r < rows; r++)
                 for (int c = 0; c < cols; c++)
                 {
@@ -227,5 +226,34 @@ public sealed class YuNetDetector : IDisposable
         return kept;
     }
 
-    public void Dispose() => session.Dispose();
+    public void Dispose() => engine.Dispose();
+
+    sealed class EngineHandle : SafeHandleZeroOrMinusOneIsInvalid
+    {
+        public EngineHandle() : base(ownsHandle: true) { }
+        protected override bool ReleaseHandle()
+        {
+            Native.yunet_free(handle);
+            return true;
+        }
+    }
+
+    // liteshot_yunet.dll: see native/yunet/src/lib.rs.
+    static class Native
+    {
+        const string Dll = "liteshot_yunet";
+
+        [DllImport(Dll)] public static extern EngineHandle yunet_new(byte[] model, nuint length);
+        [DllImport(Dll)] public static extern int yunet_run(EngineHandle engine, float[] planes, nuint pw, nuint ph, [Out] float[] output, nuint outputLength);
+        [DllImport(Dll)] public static extern void yunet_free(IntPtr engine);
+        [DllImport(Dll)] static extern nuint yunet_last_error(byte[] buffer, nuint capacity);
+
+        /// <summary>Why the last call on this thread failed.</summary>
+        public static string LastError()
+        {
+            var buffer = new byte[1024];
+            int n = (int)Math.Min(yunet_last_error(buffer, (nuint)buffer.Length), (nuint)buffer.Length);
+            return Encoding.UTF8.GetString(buffer, 0, n);
+        }
+    }
 }

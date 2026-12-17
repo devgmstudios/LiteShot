@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The parts of LiteShot that don't depend on Windows: Shield blur and the YuNet face detector. Plain net8.0, so a
-       macOS build can reference this project unchanged. Pixels cross the boundary as 32-bit BGRA rows. -->
+  <!-- The parts of LiteShot that don't depend on Windows: Shield blur and the YuNet face detector. Plain net8.0; the
+       face detector's native engine is built for Windows only. Pixels cross the boundary as 32-bit BGRA rows. -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
@@ -19,8 +19,22 @@
     <EmbeddedResource Include="Models\face_detection_yunet_2026may.onnx" LogicalName="LiteShot.Core.yunet.onnx" />
   </ItemGroup>
 
-  <ItemGroup>
-    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.31.0" />
+  <!-- The network runs on tract, a pure-Rust ONNX engine with nothing that reports usage, built from native\yunet into
+       liteshot_yunet.dll (Windows; needs Rust and Visual Studio's C++ tools). Single-file publishing bundles it into
+       the exe like any native library. -->
+  <PropertyGroup Condition="'$(OS)' == 'Windows_NT'">
+    <YuNetDir>$(MSBuildThisFileDirectory)..\..\native\yunet\</YuNetDir>
+    <YuNetDll>$(YuNetDir)target\release\liteshot_yunet.dll</YuNetDll>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(OS)' == 'Windows_NT'">
+    <YuNetSource Include="$(YuNetDir)src\**\*.rs;$(YuNetDir)Cargo.toml;$(YuNetDir)Cargo.lock;$(YuNetDir).cargo\config.toml" />
+    <None Include="$(YuNetDll)" Link="liteshot_yunet.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
+
+  <Target Name="BuildYuNet" BeforeTargets="BeforeBuild" Condition="'$(OS)' == 'Windows_NT'" Inputs="@(YuNetSource)" Outputs="$(YuNetDll)">
+    <!-- From the crate's folder, so cargo reads its .cargo\config.toml (static C runtime). -->
+    <Exec Command="&quot;$(MSBuildThisFileDirectory)..\..\native\cargo-msvc.cmd&quot; build --release --locked" WorkingDirectory="$(YuNetDir)" />
+  </Target>
 
 </Project>

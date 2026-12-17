@@ -1,0 +1,20 @@
+[package]
+name = "liteshot-yunet"
+version = "1.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "YuNet face detection on tract (pure Rust) for Secure Screenshot's Windows app"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+tract-onnx = "=0.23.11"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+# Panics are caught at the C boundary and reported as errors, so the app falls back instead of closing.
+panic = "unwind"

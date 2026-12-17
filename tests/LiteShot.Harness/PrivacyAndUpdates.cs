@@ -475,7 +475,7 @@ internal static class PrivacyAndUpdates
     /// </summary>
     internal static void Faces(string outDir, Action<bool, string> check)
     {
-        check(FaceFinder.UsingYuNet, "the YuNet face detector loads (ONNX Runtime)");
+        check(FaceFinder.UsingYuNet, "the YuNet face detector loads (tract, liteshot_yunet.dll)");
         if (!FaceFinder.UsingYuNet) return;
         using var yunet = new YuNetDetector();
         List<DetectedFace> Detect(Bitmap b) => BitmapPixels.Read(b, (bgra, stride) => yunet.Detect(bgra, b.Width, b.Height, stride));

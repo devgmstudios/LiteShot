@@ -38,6 +38,9 @@ internal static class PersonalInfo
     {
         var found = new List<Redaction>();
         Exception? faceError = null;
+        // YuNet looks for faces while OCR reads the text (FaceFinder copies the pixels first). Windows' own face detector,
+        // the fallback, reads the image as it goes, so it waits for OCR.
+        var faceSearch = faces && FaceFinder.UsingYuNet ? FaceFinder.FindAsync(image) : null;
         var lines = await OcrService.RecognizeWordsAsync(image).ConfigureAwait(false);
         void Add(IReadOnlyList<OcrWord> line, int start, int count)
         {
@@ -54,7 +57,7 @@ internal static class PersonalInfo
         {
             try
             {
-                foreach (var face in await FaceFinder.FindAsync(image).ConfigureAwait(false)) found.Add(new Redaction(face, true));
+                foreach (var face in await (faceSearch ?? FaceFinder.FindAsync(image)).ConfigureAwait(false)) found.Add(new Redaction(face, true));
             }
             catch (Exception ex) { faceError = ex; /* text is still hidden; faces can be blurred with F */ }
         }
