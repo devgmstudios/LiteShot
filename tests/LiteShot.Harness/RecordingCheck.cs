@@ -19,7 +19,7 @@ namespace LiteShot.Harness;
 /// </summary>
 internal static partial class RecordingCheck
 {
-    static readonly Size ClipSize = new(800, 480);
+    internal static readonly Size ClipSize = new(800, 480);
     const int Fps = 15;
     const double Length = 4.4;   // seconds; still from 3.0 s on
 

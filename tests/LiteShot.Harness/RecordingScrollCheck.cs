@@ -156,14 +156,14 @@ internal static partial class RecordingCheck
                 if (boxes.Count > 0) Scene.FaceInPhoto = Rectangle.Inflate(boxes[0], -boxes[0].Width / 5, -boxes[0].Height / 5);
             }
 
-        (double Clear, int Checked, List<string> Leaks, int Frames, RecordingResult? Result) Run(bool follow, string file)
+        (double Clear, int Checked, List<string> Leaks, int Frames, RecordingResult? Result) Run(bool follow, string file, double speed = 1, Size? size = null)
         {
             VideoPrivacy.FollowMoves = follow;
             try
             {
                 string path = Path.Combine(outDir, file);
                 File.Delete(path);
-                var source = new InboxSource(face);
+                var source = new InboxSource(face, speed, size);
                 var recorder = new ScreenRecorder(source, path, new RecordingOptions { Fps = Fps });
                 recorder.Start();
                 Thread.Sleep(TimeSpan.FromSeconds(InboxScene.Length));
@@ -194,7 +194,7 @@ internal static partial class RecordingCheck
                             total++;
                             if (Detail(decoded, p, 1) >= 0.8 * Detail(original, p, 1)) clear++;
                         }
-                        if (follow && i % 10 == 5) decoded.Save(Path.Combine(outDir, $"52-scroll-frame-{i:000}.png"), ImageFormat.Png);
+                        if (follow && speed == 1 && i % 10 == 5) decoded.Save(Path.Combine(outDir, $"52-scroll-frame-{i:000}.png"), ImageFormat.Png);
                     }
                 return (total == 0 ? 0 : clear / (double)total, total, leaks, n, result);
             }
@@ -213,16 +213,31 @@ internal static partial class RecordingCheck
         check(with.Leaks.Count == 0, with.Leaks.Count == 0
             ? $"recording: scrolling up and down quickly, no frame shows a name, email, card or phone number, or the face ({with.Frames} frames)"
             : $"recording: scrolling quickly, {with.Leaks.Count} leaks, first: {string.Join("; ", with.Leaks.Take(4))}");
-        var without = Run(follow: false, "51-scroll-not-followed.mp4");
-        Console.WriteLine($"    ordinary lines left sharp while scrolling: {with.Clear:P0} of {with.Checked} following the scroll, " +
-            $"{without.Clear:P0} of {without.Checked} without");
-        check(with.Clear >= without.Clear + 0.10,
-            $"recording: following the scroll leaves ordinary lines sharp more often ({with.Clear:P0} against {without.Clear:P0})");
+        // A full-HD screen scrolled three times as fast (2250 px a second): still nothing readable, and following the scroll is
+        // what keeps the lines in between sharp (on the small clip, scans are now quick enough that even not following does).
+        var fullHd = new Size(1920, 1080);
+        var fast = Run(follow: true, "50-scroll-fast.mp4", speed: 3, size: fullHd);
+        if (fast.Result is not { } f) return;
+        Console.WriteLine($"    fast scrolling clip: {f.Frames} frames, {f.Keyframes} keyframes at {f.AverageScan.TotalMilliseconds:F0} ms, " +
+            $"{f.BlurredWhole} blurred whole, {f.PartlyUnchecked} partly, {f.Skipped} skipped");
+        check(fast.Leaks.Count == 0, fast.Leaks.Count == 0
+            ? $"recording: a full-HD screen scrolling three times as fast, no frame shows a name, email, card or phone number, or the face ({fast.Frames} frames)"
+            : $"recording: scrolling fast, {fast.Leaks.Count} leaks, first: {string.Join("; ", fast.Leaks.Take(4))}");
+        var without = Run(follow: false, "51-scroll-not-followed.mp4", speed: 3, size: fullHd);
+        Console.WriteLine($"    ordinary lines left sharp: {with.Clear:P0} of {with.Checked} scrolling at 750 px/s; full HD at 2250 px/s, " +
+            $"{fast.Clear:P0} of {fast.Checked} following the scroll, {without.Clear:P0} of {without.Checked} without");
+        check(fast.Clear >= without.Clear + 0.10,
+            $"recording: scrolling fast, following the scroll leaves ordinary lines sharp more often ({fast.Clear:P0} against {without.Clear:P0})");
     }
 
     /// <summary>A support inbox: fixed header, then 40 rows that scroll up and down 600 px, back and forth, until 4 s.</summary>
-    sealed record InboxScene(double Time, Bitmap Face)
+    /// <summary>
+    /// <paramref name="Speed"/> 1 scrolls 750 px a second; 3 is a quick flick of the wheel, faster than scans used to keep
+    /// up with. <paramref name="View"/> is the recorded area (ClipSize unless given).
+    /// </summary>
+    sealed record InboxScene(double Time, Bitmap Face, double Speed = 1, Size? View = null)
     {
+        Size ClipSize => View ?? RecordingCheck.ClipSize;
         public const double Length = 4.6;
         const int Top = 64, RowHeight = 40;
         static readonly string[] Names = { "Jordan Avery", "Riley Chen", "Morgan Patel", "Casey Novak", "Jamie Ortiz", "Drew Larsen", "Robin Hale", "Alex Moreno", "Sam Whitley", "Avery Quinn" };
@@ -233,7 +248,7 @@ internal static partial class RecordingCheck
         {
             get
             {
-                double t = Math.Min(Time, 4.0), phase = t % 1.6 / 1.6;
+                double t = Math.Min(Time, 4.0), cycle = 1.6 / Speed, phase = t % cycle / cycle;
                 return (int)Math.Round((phase < 0.5 ? phase * 2 : 2 - phase * 2) * 600);
             }
         }
@@ -307,23 +322,24 @@ internal static partial class RecordingCheck
     sealed class InboxSource : IFrameSource
     {
         readonly Bitmap face;
+        readonly double speed;
         readonly Stopwatch clock = new();
         public List<InboxScene> Scenes { get; } = new();
-        public Size Size => ClipSize;
+        public Size Size { get; }
 
-        public InboxSource(Bitmap face) => this.face = face;
+        public InboxSource(Bitmap face, double speed = 1, Size? size = null) => (this.face, this.speed, Size) = (face, speed, size ?? ClipSize);
 
         public void Grab(byte[] bgra, out PointerMark? pointer)
         {
             pointer = null;
             if (!clock.IsRunning) clock.Start();
-            var scene = new InboxScene(clock.Elapsed.TotalSeconds, face);
+            var scene = new InboxScene(clock.Elapsed.TotalSeconds, face, speed, Size);
             lock (Scenes) Scenes.Add(scene);
             using var bmp = scene.Draw(out _, out _);
-            var data = bmp.LockBits(new Rectangle(Point.Empty, ClipSize), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+            var data = bmp.LockBits(new Rectangle(Point.Empty, Size), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
             try
             {
-                for (int y = 0; y < ClipSize.Height; y++) Marshal.Copy(data.Scan0 + y * data.Stride, bgra, y * ClipSize.Width * 4, ClipSize.Width * 4);
+                for (int y = 0; y < Size.Height; y++) Marshal.Copy(data.Scan0 + y * data.Stride, bgra, y * Size.Width * 4, Size.Width * 4);
             }
             finally { bmp.UnlockBits(data); }
         }

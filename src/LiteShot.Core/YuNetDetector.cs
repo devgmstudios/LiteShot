@@ -22,7 +22,7 @@ public readonly record struct FaceLandmarks(PointF RightEye, PointF LeftEye, Poi
 
 /// <summary>
 /// YuNet (Shiqi Yu et al., OpenCV Zoo, MIT license): a 230 KB face detector, run on the CPU, nothing uploaded and
-/// nothing reported. The network runs on tract, a pure-Rust ONNX engine, in liteshot_yunet.dll (native\yunet); this
+/// nothing reported. The network runs on OpenCV 5's DNN engine, in liteshot_yunet.dll (native\yunet); this
 /// class plans the passes and decodes the faces, following OpenCV's FaceDetectorYN. Safe to use from several threads
 /// at once.
 /// </summary>
@@ -53,7 +53,7 @@ public sealed class YuNetDetector : IDisposable
     /// the image is searched at full size, in overlapping tiles so a huge multi-monitor capture is never shrunk; again
     /// at twice the size for faces under about 20 px (avatars, thumbnails), skipping blank areas; and at a quarter, a
     /// sixteenth… while a face filling the image could be bigger than YuNet sees. The passes run in parallel and are
-    /// merged at the end, so (on 8 cores) a crowded page of small faces costs about 0.3 s and a 5120 px capture about 1.3 s.
+    /// merged at the end, so (on 8 cores) a crowded page of small faces costs about 0.1 s and a 5120 px capture about 0.5 s.
     /// Side profiles score lower than faces seen from the front, so a weaker face whose landmarks say it's turned
     /// sideways is kept too, once YuNet finds it again in a mirrored copy of that spot (see <see cref="Confirmed"/>).
     /// </summary>
@@ -238,7 +238,7 @@ public sealed class YuNetDetector : IDisposable
         }
     }
 
-    // liteshot_yunet.dll: see native/yunet/src/lib.rs.
+    // liteshot_yunet.dll: see native/yunet/yunet.cpp.
     static class Native
     {
         const string Dll = "liteshot_yunet";

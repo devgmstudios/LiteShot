@@ -5,7 +5,7 @@ using Windows.Media.FaceAnalysis;
 namespace LiteShot;
 
 /// <summary>
-/// Finds faces on this PC, nothing uploaded: with YuNet (LiteShot.Core, on tract in liteshot_yunet.dll), or with the
+/// Finds faces on this PC, nothing uploaded: with YuNet (LiteShot.Core, on OpenCV in liteshot_yunet.dll), or with the
 /// face detector built into Windows if that can't load.
 /// </summary>
 internal static class FaceFinder

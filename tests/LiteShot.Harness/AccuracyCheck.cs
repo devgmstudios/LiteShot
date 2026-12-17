@@ -14,8 +14,8 @@ namespace LiteShot.Harness;
 /// every word OCR reads and everything Hide personal info finds, with how long each took. Given a record made earlier,
 /// any difference fails: a speed-up has to find exactly the same things.
 ///   --accuracy OUT.json [--corpus DIR] [--baseline BASE.json]
-/// A picture whose pixels differ from the baseline's (the face checks Shield-blur with fresh random noise) is reported
-/// and left out of the comparison.
+/// A picture whose pixels differ from the baseline's is reported and left out of the comparison: the face checks Shield-blur
+/// with fresh random noise, and lay some scenes out around the faces YuNet found (their own checks have answer keys).
 /// </summary>
 internal static class AccuracyCheck
 {
@@ -84,7 +84,7 @@ internal static class AccuracyCheck
         {
             var n = now.FirstOrDefault(p => p.Name == b.Name);
             if (n == null) { check(false, $"accuracy: {b.Name} is missing"); continue; }
-            if (n.Pixels != b.Pixels) { Console.WriteLine($"    {b.Name}: different pixels from the baseline (random noise), not compared"); continue; }
+            if (n.Pixels != b.Pixels) { Console.WriteLine($"    {b.Name}: different pixels from the baseline (random noise, or a scene laid out from detected faces), not compared"); continue; }
             compared++;
 
             // Faces: each one again, its box within 1 px and its score within 0.01, and nothing new.

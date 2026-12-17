@@ -10,7 +10,7 @@ Press **PrtScn**, drag over an area (or click a window), annotate, then copy, sa
 
 ## Build and install
 
-You need the .NET 8 SDK, [Rust](https://rustup.rs) and Visual Studio's C++ build tools ("Desktop development with C++"): the face detector's engine, `native/yunet`, is Rust, and the build compiles it into `liteshot_yunet.dll`, which is bundled into the exe.
+You need the .NET 8 SDK, Visual Studio's C++ build tools ("Desktop development with C++", with its CMake) and git: the face detector's engine, `native/yunet`, runs on [OpenCV](https://opencv.org) 5, and the first build fetches OpenCV's source and compiles just the parts it needs (several minutes) into `liteshot_yunet.dll`, which is bundled into the exe.
 
 ```bash
 powershell -ExecutionPolicy Bypass -File build.ps1
@@ -181,7 +181,7 @@ Third-party parts:
 
 - **Shield blur by [FacePrivacy.ai](https://faceprivacy.ai)**, version 4.2.1, ported to C# in `src/LiteShot.Core/ShieldBlur.cs` from the reference implementation and [technical note FP-TN-01](https://faceprivacy.ai/research/shield-blur/). Shield Blur License 1.0 (MIT with attribution), © 2026 UnFind LLC.
 - **YuNet** face detector by Shiqi Yu, from the [OpenCV Zoo](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet). MIT license, included in `src/LiteShot.Core/Models`.
-- **[tract](https://github.com/sonos/tract)** by Sonos, a pure-Rust ONNX engine, which runs YuNet (`native/yunet`, built into `liteshot_yunet.dll`). MIT or Apache 2.0, as are its Rust dependencies (one, foldhash, is Zlib).
+- **[OpenCV](https://opencv.org)** 5.1, whose DNN engine runs YuNet (`native/yunet`, built into `liteshot_yunet.dll` without ONNX Runtime, OpenVINO or Intel IPP). Apache 2.0; the parts of it included bring Protocol Buffers (BSD 3-clause), FLANN (BSD) and zlib (zlib license).
 - **[Open English WordNet](https://github.com/globalwordnet/english-wordnet)** 2025 by the Open English Wordnet team, derived from **Princeton WordNet**, for Find on screen's related words (`tools/related-words/build.py` makes the table). CC BY 4.0 and the WordNet License, included in `src/LiteShot/Words`.
 
 Secure Screenshot is an independent project and isn't affiliated with Lightshot or Skillbrains.

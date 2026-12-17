@@ -19,22 +19,22 @@
     <EmbeddedResource Include="Models\face_detection_yunet_2026may.onnx" LogicalName="LiteShot.Core.yunet.onnx" />
   </ItemGroup>
 
-  <!-- The network runs on tract, a pure-Rust ONNX engine with nothing that reports usage, built from native\yunet into
-       liteshot_yunet.dll (Windows; needs Rust and Visual Studio's C++ tools). Single-file publishing bundles it into
-       the exe like any native library. -->
+  <!-- The network runs on OpenCV 5's DNN engine, built from source with nothing that reports usage, into
+       liteshot_yunet.dll by native\yunet\build.cmd (Windows; needs Visual Studio's C++ tools with CMake, and git: the
+       first build fetches and builds OpenCV, several minutes). Single-file publishing bundles the DLL into the exe like
+       any native library. -->
   <PropertyGroup Condition="'$(OS)' == 'Windows_NT'">
     <YuNetDir>$(MSBuildThisFileDirectory)..\..\native\yunet\</YuNetDir>
-    <YuNetDll>$(YuNetDir)target\release\liteshot_yunet.dll</YuNetDll>
+    <YuNetDll>$(YuNetDir)build\liteshot_yunet.dll</YuNetDll>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(OS)' == 'Windows_NT'">
-    <YuNetSource Include="$(YuNetDir)src\**\*.rs;$(YuNetDir)Cargo.toml;$(YuNetDir)Cargo.lock;$(YuNetDir).cargo\config.toml" />
+    <YuNetSource Include="$(YuNetDir)yunet.cpp;$(YuNetDir)CMakeLists.txt;$(YuNetDir)build.cmd" />
     <None Include="$(YuNetDll)" Link="liteshot_yunet.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 
   <Target Name="BuildYuNet" BeforeTargets="BeforeBuild" Condition="'$(OS)' == 'Windows_NT'" Inputs="@(YuNetSource)" Outputs="$(YuNetDll)">
-    <!-- From the crate's folder, so cargo reads its .cargo\config.toml (static C runtime). -->
-    <Exec Command="&quot;$(MSBuildThisFileDirectory)..\..\native\cargo-msvc.cmd&quot; build --release --locked" WorkingDirectory="$(YuNetDir)" />
+    <Exec Command="&quot;$(YuNetDir)build.cmd&quot;" />
   </Target>
 
 </Project>
