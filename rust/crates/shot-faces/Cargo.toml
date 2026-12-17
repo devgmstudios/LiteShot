@@ -6,7 +6,6 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-ort = { version = "2.0.0-rc.15", default-features = false, features = ["load-dynamic", "std"], optional = true }
 rayon = "1.12.0"
 shot-core = { version = "0.1.0", path = "../shot-core" }
 tract-onnx = "0.23.11"
@@ -14,5 +13,3 @@ tract-onnx = "0.23.11"
 [dev-dependencies]
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png"] }
 
-[features]
-ort = ["dep:ort"]

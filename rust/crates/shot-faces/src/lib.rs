@@ -2,9 +2,9 @@
 //! of the C# app's LiteShot.Core/YuNetDetector.cs; decoding follows OpenCV's FaceDetectorYN. Safe to use from several
 //! threads at once.
 //!
-//! Two engines run the model, with the same results. ONNX Runtime (the `ort` feature, Microsoft's DLL, telemetry off)
-//! is about three times faster and, set up as here, needs less memory at its peak; tract, a pure-Rust ONNX engine
-//! compiled into the program, needs nothing beside it, so it's the fallback when the DLL can't be loaded.
+//! The model runs on tract, a pure-Rust ONNX engine compiled into the program: nothing beside it, and no code that
+//! reports usage to anyone. (Microsoft's ONNX Runtime was about three times faster, but its builds report usage to
+//! Microsoft unless switched off, so it isn't used: rust/README.md.)
 
 use rayon::prelude::*;
 use shot_core::geom::{PointF, Rect, RectF};
@@ -74,13 +74,9 @@ type Plan = Arc<TypedRunnableModel>; // into_runnable() gives the Arc
 
 // How many passes run at once. Each pass in flight holds its own intermediate tensors (about 45 MB for a 1440 px tile),
 // so this decides the peak memory. Measured on a 2560 × 1440 capture with 32 cores (rust/README.md):
-// - tract runs a pass on one core: 8 at once took 520 ms and 390 MB at peak, all 32 took 480 ms and 810 MB.
-//   (Spreading a pass over the cores with tract's multithread-mm was slower, and crashed when passes nested.)
-// - ONNX Runtime spreads a pass over several cores: 2 passes of 8 threads took 160 ms and 255 MB; 8 passes of 2
-//   threads (the C# app's way) 140 ms and 860 MB.
-const TRACT_PASSES: usize = 8;
-#[cfg(feature = "ort")]
-const ORT_PASSES: usize = 2;
+// tract runs a pass on one core: 8 at once took 520 ms and 390 MB at peak, all 32 took 480 ms and 810 MB. (Spreading
+// a pass over the cores with tract's multithread-mm was slower, and crashed when passes nested.)
+const PASSES_AT_ONCE: usize = 8;
 
 pub struct YuNet {
     engine: Engine,
@@ -88,22 +84,18 @@ pub struct YuNet {
     passes: rayon::ThreadPool,
 }
 
-/// What runs the model: tract (compiled in) or, with the `ort` feature, ONNX Runtime from a DLL.
-enum Engine {
-    Tract {
-        model: InferenceModel,
-        /// For each stride: where its cls, obj, bbox and kps outputs are in the model's outputs.
-        outputs: [[usize; 4]; 3],
-        /// One optimised plan per padded input size: tiles of one capture all share one, and so do the frames of a
-        /// recording.
-        plans: Mutex<HashMap<(usize, usize), Plan>>,
-    },
-    #[cfg(feature = "ort")]
-    Ort(onnx_runtime::OrtEngine),
+/// The model on tract.
+struct Engine {
+    model: InferenceModel,
+    /// For each stride: where its cls, obj, bbox and kps outputs are in the model's outputs.
+    outputs: [[usize; 4]; 3],
+    /// One optimised plan per padded input size: tiles of one capture all share one, and so do the frames of a
+    /// recording.
+    plans: Mutex<HashMap<(usize, usize), Plan>>,
 }
 
 impl Engine {
-    fn tract() -> TractResult<Self> {
+    fn new() -> TractResult<Self> {
         let model = tract_onnx::onnx().model_for_read(&mut std::io::Cursor::new(MODEL))?;
         let names: Vec<String> = model
             .output_outlets()?
@@ -117,127 +109,36 @@ impl Engine {
                 outputs[k][j] = find(format!("{kind}_{step}"))?;
             }
         }
-        Ok(Engine::Tract { model, outputs, plans: Mutex::new(HashMap::new()) })
+        Ok(Engine { model, outputs, plans: Mutex::new(HashMap::new()) })
     }
 
     /// Runs the model on `data` (BGR planes, pw × ph) and hands its outputs to `f`.
     fn infer<R>(&self, data: Vec<f32>, pw: usize, ph: usize, f: impl FnOnce([[&[f32]; 4]; 3]) -> R) -> TractResult<R> {
-        match self {
-            Engine::Tract { model, outputs: at, plans } => {
-                let plan = {
-                    let cached = plans.lock().unwrap().get(&(pw, ph)).cloned();
-                    match cached {
-                        Some(p) => p,
-                        None => {
-                            let p = model.clone().with_input_fact(0, f32::fact([1, 3, ph, pw]).into())?.into_optimized()?.into_runnable()?;
-                            plans.lock().unwrap().insert((pw, ph), p.clone());
-                            p
-                        }
-                    }
-                };
-                let input = Tensor::from_shape(&[1, 3, ph, pw], &data)?;
-                drop(data);
-                let outputs = plan.run(tvec!(input.into()))?;
-                let mut slices = [[&[][..]; 4]; 3];
-                for k in 0..3 {
-                    for j in 0..4 {
-                        slices[k][j] = floats(&outputs[at[k][j]])?;
-                    }
+        let plan = {
+            let cached = self.plans.lock().unwrap().get(&(pw, ph)).cloned();
+            match cached {
+                Some(p) => p,
+                None => {
+                    let p = self.model.clone().with_input_fact(0, f32::fact([1, 3, ph, pw]).into())?.into_optimized()?.into_runnable()?;
+                    self.plans.lock().unwrap().insert((pw, ph), p.clone());
+                    p
                 }
-                Ok(f(slices))
             }
-            #[cfg(feature = "ort")]
-            Engine::Ort(engine) => engine.infer(data, pw, ph, f),
+        };
+        let input = Tensor::from_shape(&[1, 3, ph, pw], &data)?;
+        drop(data);
+        let outputs = plan.run(tvec!(input.into()))?;
+        let mut slices = [[&[][..]; 4]; 3];
+        for k in 0..3 {
+            for j in 0..4 {
+                slices[k][j] = floats(&outputs[self.outputs[k][j]])?;
+            }
         }
+        Ok(f(slices))
     }
 }
 
 const OUTPUT_KINDS: [&str; 4] = ["cls", "obj", "bbox", "kps"];
-
-#[cfg(feature = "ort")]
-mod onnx_runtime {
-    //! ONNX Runtime, loaded from Microsoft's DLL (as the C# app uses it), with its telemetry off. ort's `run` needs
-    //! a session to itself, so there's one per pass running at once, kept for the next capture.
-    use super::{MODEL, OUTPUT_KINDS, STRIDES};
-    use ort::session::{Session, builder::GraphOptimizationLevel};
-    use ort::value::Tensor;
-    use std::sync::Mutex;
-    use tract_onnx::prelude::{TractError, TractResult};
-
-    fn msg(e: impl std::fmt::Display) -> TractError {
-        TractError::msg(e.to_string())
-    }
-
-    pub struct OrtEngine {
-        env: ort::environment::Environment,
-        idle: Mutex<Vec<Session>>,
-    }
-
-    impl OrtEngine {
-        pub fn new(dll: &std::path::Path) -> TractResult<Self> {
-            let env = ort::init_from(dll).map_err(msg)?.with_name("secure-screenshot").with_telemetry(false).build().map_err(msg)?;
-            Ok(Self { env, idle: Mutex::new(Vec::new()) })
-        }
-
-        /// ONNX Runtime turns its telemetry back on whenever an ETW listener (such as Windows' diagnostic data service)
-        /// attaches to its provider, so it's turned off again before every session and every run; it only sets a flag.
-        /// The four start-up events it sends while the environment is made can't be stopped from here.
-        fn telemetry_off(&self) {
-            use ort::AsPointer;
-            let api = ort::api();
-            // SAFETY: `env` is a live environment for as long as `self`; a non-null status is ours to release.
-            unsafe {
-                let status = (api.DisableTelemetryEvents)(self.env.ptr());
-                if !status.0.is_null() {
-                    (api.ReleaseStatus)(status.0);
-                }
-            }
-        }
-
-        fn session(&self) -> TractResult<Session> {
-            self.telemetry_off();
-            if let Some(s) = self.idle.lock().unwrap().pop() {
-                return Ok(s);
-            }
-            // Half the cores (at most 8) for each of the two passes at once. Memory patterns plan a run's buffers for
-            // one input size; tiles come in several sizes, so they only add memory (860 MB at peak against 640 MB).
-            let cores = std::thread::available_parallelism().map_or(4, |n| n.get());
-            let threads = (cores / super::ORT_PASSES).clamp(1, 8);
-            Session::builder(&self.env)
-                .map_err(msg)?
-                .with_optimization_level(GraphOptimizationLevel::All)
-                .map_err(msg)?
-                .with_intra_threads(threads)
-                .map_err(msg)?
-                .with_inter_threads(1)
-                .map_err(msg)?
-                .with_memory_pattern(false)
-                .map_err(msg)?
-                .commit_from_memory(MODEL)
-                .map_err(msg)
-        }
-
-        pub fn infer<R>(&self, data: Vec<f32>, pw: usize, ph: usize, f: impl FnOnce([[&[f32]; 4]; 3]) -> R) -> TractResult<R> {
-            let mut session = self.session()?;
-            let result = (|| {
-                let input = Tensor::from_array(([1usize, 3, ph, pw], data)).map_err(msg)?;
-                self.telemetry_off();
-                let outputs = session.run(ort::inputs![input]).map_err(msg)?;
-                let mut slices = [[&[][..]; 4]; 3];
-                for (k, step) in STRIDES.iter().enumerate() {
-                    for (j, kind) in OUTPUT_KINDS.iter().enumerate() {
-                        let name = format!("{kind}_{step}");
-                        let value = outputs.get(&name).ok_or_else(|| msg(format!("YuNet has no output {name}")))?;
-                        slices[k][j] = value.try_extract_tensor::<f32>().map_err(msg)?.1;
-                    }
-                }
-                Ok(f(slices))
-            })();
-            self.idle.lock().unwrap().push(session);
-            result
-        }
-    }
-}
 
 #[derive(Clone, Copy)]
 struct Pass {
@@ -252,33 +153,10 @@ struct Pass {
 impl YuNet {
     /// YuNet on tract, compiled into the program.
     pub fn new() -> TractResult<Self> {
-        Self::with_engine(Engine::tract()?)
-    }
-
-    /// YuNet on ONNX Runtime, loaded from `dll` (onnxruntime.dll, or libonnxruntime.dylib on a Mac).
-    #[cfg(feature = "ort")]
-    pub fn with_onnx_runtime(dll: &std::path::Path) -> TractResult<Self> {
-        Self::with_engine(Engine::Ort(onnx_runtime::OrtEngine::new(dll)?))
-    }
-
-    /// Which engine runs the model: "tract" or "ONNX Runtime".
-    pub fn engine_name(&self) -> &'static str {
-        match self.engine {
-            Engine::Tract { .. } => "tract",
-            #[cfg(feature = "ort")]
-            Engine::Ort(_) => "ONNX Runtime",
-        }
-    }
-
-    fn with_engine(engine: Engine) -> TractResult<Self> {
-        let at_once = match engine {
-            Engine::Tract { .. } => TRACT_PASSES,
-            #[cfg(feature = "ort")]
-            Engine::Ort(_) => ORT_PASSES,
-        };
+        let engine = Engine::new()?;
         let cores = std::thread::available_parallelism().map_or(4, |n| n.get());
         let passes = rayon::ThreadPoolBuilder::new()
-            .num_threads(at_once.min(cores))
+            .num_threads(PASSES_AT_ONCE.min(cores))
             .thread_name(|i| format!("yunet-pass-{i}"))
             .build()
             .map_err(|e| TractError::msg(e.to_string()))?;

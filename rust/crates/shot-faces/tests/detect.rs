@@ -9,14 +9,7 @@ use std::path::PathBuf;
 use std::sync::LazyLock;
 use std::time::Instant;
 
-// tract, or ONNX Runtime when YUNET_ORT_DLL names its DLL (in a build with the `ort` feature): both must pass.
-static YUNET: LazyLock<YuNet> = LazyLock::new(|| {
-    #[cfg(feature = "ort")]
-    if let Ok(dll) = std::env::var("YUNET_ORT_DLL") {
-        return YuNet::with_onnx_runtime(std::path::Path::new(&dll)).expect("ONNX Runtime loads");
-    }
-    YuNet::new().expect("YuNet loads")
-});
+static YUNET: LazyLock<YuNet> = LazyLock::new(|| YuNet::new().expect("YuNet loads"));
 
 fn faces_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../tests/LiteShot.Harness/Faces")

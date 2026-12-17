@@ -11,7 +11,3 @@ shot-core = { version = "0.1.0", path = "../shot-core" }
 shot-faces = { version = "0.1.0", path = "../shot-faces" }
 shot-platform = { version = "0.1.0", path = "../shot-platform" }
 
-[features]
-default = ["ort"]
-# Face detection on ONNX Runtime (a DLL) as well as tract, for comparing: --ort PATH\onnxruntime.dll
-ort = ["shot-faces/ort"]

@@ -5,8 +5,7 @@
 //!   secure-screenshot hide IN OUT                          hide personal info in a picture
 //!   secure-screenshot ocr IN                               print the text OCR reads
 //! Options: --keyword WORD (repeatable) also hides WORD; --repeat N runs it N times (later runs show the warm speed).
-//! Faces are found with ONNX Runtime when onnxruntime.dll is beside this program or given with --ort DLL, else with
-//! tract; --tract forces tract. For measuring: --skip-ocr, --skip-faces.
+//! For measuring: --skip-ocr, --skip-faces.
 
 use shot_core::blur;
 use shot_core::image::Bgra;
@@ -27,23 +26,18 @@ struct Options {
     /// For measuring: leave out OCR or the face detector.
     skip_ocr: bool,
     skip_faces: bool,
-    /// Face detection on ONNX Runtime from this DLL instead of tract (built with the `ort` feature).
-    ort: Option<PathBuf>,
-    tract: bool,
 }
 
 fn parse() -> Result<Options, String> {
     let mut args = std::env::args().skip(1);
     let command = args.next().ok_or_else(usage)?;
-    let mut o = Options { command, files: Vec::new(), out: None, hide: false, copy: false, repeat: 1, keywords: Vec::new(), skip_ocr: false, skip_faces: false, ort: None, tract: false };
+    let mut o = Options { command, files: Vec::new(), out: None, hide: false, copy: false, repeat: 1, keywords: Vec::new(), skip_ocr: false, skip_faces: false };
     while let Some(a) = args.next() {
         match a.as_str() {
             "--hide" => o.hide = true,
             "--copy" => o.copy = true,
             "--skip-ocr" => o.skip_ocr = true,
             "--skip-faces" => o.skip_faces = true,
-            "--tract" => o.tract = true,
-            "--ort" => o.ort = Some(args.next().ok_or("--ort needs the path of onnxruntime.dll")?.into()),
             "-o" | "--out" => o.out = Some(args.next().ok_or("-o needs a file")?.into()),
             "--keyword" => o.keywords.push(args.next().ok_or("--keyword needs a word")?),
             "--repeat" => o.repeat = args.next().and_then(|n| n.parse().ok()).filter(|&n| n > 0).ok_or("--repeat needs a number")?,
@@ -57,7 +51,7 @@ fn parse() -> Result<Options, String> {
 
 fn usage() -> String {
     "usage:\n  secure-screenshot capture [--hide] [--copy] [-o FILE]\n  secure-screenshot hide IN OUT\n  secure-screenshot ocr IN\n\
-     options: --keyword WORD, --repeat N, --ort DLL, --tract, --skip-ocr, --skip-faces"
+     options: --keyword WORD, --repeat N, --skip-ocr, --skip-faces"
         .into()
 }
 
@@ -95,8 +89,7 @@ fn run(o: &Options) -> shot_platform::Result<()> {
         "hide" => {
             let [input, output] = &o.files[..] else { return Err("hide needs IN and OUT".into()) };
             let img = timed("load", || load(input))?;
-            let yunet = timed("model", || model(o))?;
-            println!("{:<24} {}", "face engine", yunet.engine_name());
+            let yunet = timed("model", || model())?;
             for _ in 0..o.repeat {
                 let out = hide(&img, o, &yunet)?;
                 save(&out, output)?;
@@ -104,7 +97,7 @@ fn run(o: &Options) -> shot_platform::Result<()> {
             Ok(())
         }
         "capture" => {
-            let yunet = if o.hide { Some(timed("model", || model(o))?) } else { None };
+            let yunet = if o.hide { Some(timed("model", || model())?) } else { None };
             for _ in 0..o.repeat {
                 let area = shot_platform::virtual_screen();
                 let img = timed(&format!("capture {}x{}", area.w, area.h), || shot_platform::capture(area))?;
@@ -157,24 +150,8 @@ fn hide(img: &Bgra, o: &Options, yunet: &YuNet) -> shot_platform::Result<Bgra> {
     Ok(timed(&format!("blur ({})", found.len()), || blur::apply(img, &found)))
 }
 
-/// The face detector: on ONNX Runtime when its DLL is given with --ort or sits beside this program, else on tract.
-/// --tract forces tract.
-fn model(o: &Options) -> shot_platform::Result<YuNet> {
-    #[cfg(feature = "ort")]
-    if !o.tract {
-        let beside = std::env::current_exe().ok().map(|exe| exe.with_file_name("onnxruntime.dll")).filter(|p| p.exists());
-        if let Some(dll) = o.ort.clone().or(beside) {
-            match YuNet::with_onnx_runtime(&dll) {
-                Ok(y) => return Ok(y),
-                Err(e) if o.ort.is_some() => return Err(e.to_string().into()),
-                Err(e) => eprintln!("ONNX Runtime didn't load ({e}); using tract"),
-            }
-        }
-    }
-    #[cfg(not(feature = "ort"))]
-    if o.ort.is_some() {
-        return Err("--ort needs a build with the `ort` feature".into());
-    }
+/// The face detector, on tract.
+fn model() -> shot_platform::Result<YuNet> {
     YuNet::new().map_err(|e| e.to_string().into())
 }
 
