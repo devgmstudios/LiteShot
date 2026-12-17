@@ -24,6 +24,25 @@ internal static class Program
         if (linkArg >= 0) { Fortefile.PrintLink(args[linkArg + 1], args[linkArg + 2]); return 0; }
         if (args.Contains("--live")) { Application.SetHighDpiMode(HighDpiMode.PerMonitorV2); LiveCaptureCheck.Run(outDir); return 0; }
         if (args.Contains("--faces")) { PrivacyAndUpdates.Faces(outDir, Check); return failures == 0 ? 0 : 1; }
+        // The Rust port's comparison (Bench.cs): per-monitor DPI first, as the app sets it, so captures are physical pixels.
+        if (args.Contains("--bench-scenes")) { Application.SetHighDpiMode(HighDpiMode.PerMonitorV2); Bench.Scenes(outDir, Check); return failures == 0 ? 0 : 1; }
+        int accuracyArg = Array.IndexOf(args, "--accuracy");
+        if (accuracyArg >= 0 && accuracyArg + 1 < args.Length)
+        {
+            string? Option(string name) { int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
+            Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+            AccuracyCheck.Run(outDir, args[accuracyArg + 1], Option("--corpus"), Option("--baseline"), Check);
+            return failures == 0 ? 0 : 1;
+        }
+        int ocrStagesArg = Array.IndexOf(args, "--ocr-stages");
+        if (ocrStagesArg >= 0 && ocrStagesArg + 1 < args.Length) { Bench.OcrStages(args[ocrStagesArg + 1]); return 0; }
+        int benchArg = Array.IndexOf(args, "--bench");
+        if (benchArg >= 0 && benchArg + 2 < args.Length)
+        {
+            Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+            Bench.Run(args[benchArg + 1], args[benchArg + 2], benchArg + 3 < args.Length && int.TryParse(args[benchArg + 3], out int times) ? times : 1);
+            return 0;
+        }
         if (args.Contains("--names")) { PrivacyAndUpdates.NamesInTable(outDir, Check); PrivacyAndUpdates.NamesInFeed(outDir, Check); return failures == 0 ? 0 : 1; }
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         if (args.Contains("--live-scroll")) { LiveScrollCheck.Run(outDir, Check); return failures == 0 ? 0 : 1; }

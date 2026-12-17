@@ -473,12 +473,19 @@ internal static class PrivacyAndUpdates
     /// YuNet finds every face in a video call screenshot (a large speaker, tiles, small avatars) and none in text;
     /// Shield blur covers each one, changes nothing outside the ovals, and leaves no face for YuNet to find.
     /// </summary>
+    /// <summary>When set, collects a copy of every picture <see cref="Faces"/> hands YuNet (AccuracyCheck).</summary>
+    internal static List<Bitmap>? Seen;
+
     internal static void Faces(string outDir, Action<bool, string> check)
     {
         check(FaceFinder.UsingYuNet, "the YuNet face detector loads (tract, liteshot_yunet.dll)");
         if (!FaceFinder.UsingYuNet) return;
         using var yunet = new YuNetDetector();
-        List<DetectedFace> Detect(Bitmap b) => BitmapPixels.Read(b, (bgra, stride) => yunet.Detect(bgra, b.Width, b.Height, stride));
+        List<DetectedFace> Detect(Bitmap b)
+        {
+            Seen?.Add((Bitmap)b.Clone());
+            return BitmapPixels.Read(b, (bgra, stride) => yunet.Detect(bgra, b.Width, b.Height, stride));
+        }
 
         using var none = new Bitmap(600, 400, PixelFormat.Format32bppArgb);
         using (var g = Graphics.FromImage(none)) g.Clear(Color.FromArgb(240, 240, 240));

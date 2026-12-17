@@ -1,4 +1,8 @@
+using System.Buffers;
 using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.WindowsRuntime;
 using Windows.Graphics.Imaging;
 using Windows.Media.Ocr;
 
@@ -43,22 +47,75 @@ internal static class OcrService
         return Math.Min(scale, Math.Min(max / src.Width, max / src.Height));
     }
 
-    /// <summary>Converts to a WinRT bitmap (BGRA, or <paramref name="format"/>) for the Windows imaging APIs.</summary>
-    public static async Task<SoftwareBitmap> ToSoftwareBitmapAsync(Bitmap src, float scale, BitmapPixelFormat format = BitmapPixelFormat.Bgra8)
+    /// <summary>
+    /// Converts to a WinRT bitmap (BGRA, or <paramref name="format"/>) for the Windows imaging APIs: resized as
+    /// <see cref="Resize"/> does, then flattened onto white as <see cref="ImageOutput.ToPng"/> does. These are exactly the
+    /// pixels it used to get through a PNG (a 24-bit PNG is lossless), made faster: no PNG, the flattening done on every
+    /// core from a table GDI+ itself filled in, and the buffer reused. The harness checks the result against the PNG round
+    /// trip byte for byte (AccuracyCheck).
+    /// </summary>
+    public static Task<SoftwareBitmap> ToSoftwareBitmapAsync(Bitmap src, float scale, BitmapPixelFormat format = BitmapPixelFormat.Bgra8)
     {
-        byte[] png;
-        using (var prepared = Resize(src, scale)) png = ImageOutput.ToPng(prepared);
-        using var stream = new MemoryStream(png);
-        var decoder = await BitmapDecoder.CreateAsync(stream.AsRandomAccessStream());
-        var bitmap = await decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied);
-        if (format == BitmapPixelFormat.Bgra8) return bitmap;
-        using (bitmap) return SoftwareBitmap.Convert(bitmap, format);
+        var (w, h) = SizeFor(src, scale);
+        int length = w * h * 4;
+        var bgra = ArrayPool<byte>.Shared.Rent(length);
+        try
+        {
+            using (var resized = Resize(src, scale)) Flatten(resized, bgra);
+            var bitmap = SoftwareBitmap.CreateCopyFromBuffer(bgra.AsBuffer(0, length), BitmapPixelFormat.Bgra8, w, h, BitmapAlphaMode.Premultiplied);
+            if (format == BitmapPixelFormat.Bgra8) return Task.FromResult(bitmap);
+            using (bitmap) return Task.FromResult(SoftwareBitmap.Convert(bitmap, format));
+        }
+        finally { ArrayPool<byte>.Shared.Return(bgra); }
     }
 
-    static Bitmap Resize(Bitmap src, float scale)
+    // What ImageOutput.ToRgb (GDI+ drawing onto white) makes of colour value c at alpha a: OverWhite[a * 256 + c]. Each
+    // channel is blended on its own, so one grey ramp per alpha gives every case. Filled in by GDI+ itself, once.
+    static readonly Lazy<byte[]> OverWhite = new(() =>
     {
-        int w = Math.Max(1, (int)(src.Width * scale)), h = Math.Max(1, (int)(src.Height * scale));
-        var bmp = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        using var ramp = new Bitmap(256, 256, PixelFormat.Format32bppArgb);
+        for (int a = 0; a < 256; a++)
+            for (int c = 0; c < 256; c++) ramp.SetPixel(c, a, Color.FromArgb(a, c, c, c));
+        using var flat = ImageOutput.ToRgb(ramp);
+        var table = new byte[256 * 256];
+        for (int a = 0; a < 256; a++)
+            for (int c = 0; c < 256; c++) table[a * 256 + c] = flat.GetPixel(c, a).B;
+        return table;
+    });
+
+    // Flattens a 32-bit ARGB image onto white into `bgra` (alpha 255), as ImageOutput.ToRgb would, rows in parallel.
+    static unsafe void Flatten(Bitmap img, byte[] bgra)
+    {
+        int w = img.Width, h = img.Height;
+        var table = OverWhite.Value;
+        var data = img.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+        try
+        {
+            byte* scan0 = (byte*)data.Scan0;
+            int stride = data.Stride;
+            Parallel.For(0, h, y =>
+            {
+                byte* row = scan0 + (long)y * stride;
+                int o = y * w * 4;
+                for (int x = 0; x < w; x++, row += 4, o += 4)
+                {
+                    int a = row[3];
+                    if (a == 255) { bgra[o] = row[0]; bgra[o + 1] = row[1]; bgra[o + 2] = row[2]; }
+                    else { int t = a << 8; bgra[o] = table[t + row[0]]; bgra[o + 1] = table[t + row[1]]; bgra[o + 2] = table[t + row[2]]; }
+                    bgra[o + 3] = 255;
+                }
+            });
+        }
+        finally { img.UnlockBits(data); }
+    }
+
+    static (int W, int H) SizeFor(Bitmap src, float scale) => (Math.Max(1, (int)(src.Width * scale)), Math.Max(1, (int)(src.Height * scale)));
+
+    /// <summary>The image resized for OCR (GDI+, high-quality bicubic).</summary>
+    internal static Bitmap Resize(Bitmap src, float scale)
+    {
+        var (w, h) = SizeFor(src, scale);
+        var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
         using var g = Graphics.FromImage(bmp);
         g.InterpolationMode = scale == 1f ? InterpolationMode.NearestNeighbor : InterpolationMode.HighQualityBicubic;
         g.PixelOffsetMode = PixelOffsetMode.HighQuality;

@@ -87,7 +87,7 @@ internal static class ImageOutput
     }
 
     /// <summary>Screenshots are opaque; dropping the alpha channel keeps files smaller.</summary>
-    static Bitmap ToRgb(Bitmap img)
+    internal static Bitmap ToRgb(Bitmap img)
     {
         var flat = new Bitmap(img.Width, img.Height, PixelFormat.Format24bppRgb);
         flat.SetResolution(96, 96);
