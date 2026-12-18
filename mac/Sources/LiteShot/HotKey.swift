@@ -5,7 +5,7 @@ final class HotKey {
     private static var action: (() -> Void)?
     private var ref: EventHotKeyRef?
 
-    /// ⌘⇧9 by default, Lightshot's Mac shortcut, so the muscle memory carries over.
+    /// ⌘⇧9 by default.
     init(keyCode: UInt32 = UInt32(kVK_ANSI_9), modifiers: UInt32 = UInt32(cmdKey | shiftKey), action: @escaping () -> Void) {
         HotKey.action = action
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))

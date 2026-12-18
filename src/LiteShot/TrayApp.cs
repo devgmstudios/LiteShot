@@ -45,7 +45,7 @@ internal sealed class TrayApp : ApplicationContext
         tray.BalloonTipClicked += (_, _) => { var action = balloonClick; balloonClick = null; action?.Invoke(); };
         tray.BalloonTipClosed += (_, _) => balloonClick = null;
 
-        // A second launch of LiteShot.exe signals this event, and we take a screenshot — Lightshot behaves the same.
+        // A second launch of LiteShot.exe signals this event, and we take a screenshot.
         captureSignal = new EventWaitHandle(false, EventResetMode.AutoReset, Program.CaptureEventName);
         captureWait = ThreadPool.RegisterWaitForSingleObject(captureSignal, (_, _) => invoker.BeginInvoke(() => StartCapture()), null, -1, false);
         exitSignal = new EventWaitHandle(false, EventResetMode.AutoReset, Program.ExitEventName);
@@ -54,7 +54,7 @@ internal sealed class TrayApp : ApplicationContext
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
         updateTimer.Tick += (_, _) => UpdateTick();
         Updater.CleanUp();
-        // Like Lightshot, LiteShot starts with Windows unless the user turns it off (tray menu or Settings).
+        // LiteShot starts with Windows unless the user turns it off (tray menu or Settings).
         if (!Settings.FirstRunShown) StartupRegistration.Set(true);
         else StartupRegistration.Refresh();
         bool updated = NoticeVersion(justUpdated);

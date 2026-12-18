@@ -136,7 +136,7 @@ final class OverlayView: NSView {
     /// Where the Find button is, for anchoring the find bar under it.
     var findButtonFrame: CGRect { actions.buttonFrames.count > 1 && actions.buttonFrames[1].count > 2 ? actions.buttonFrames[1][2] : actions.frame }
 
-    /// Lightshot's layout: tools to the right of the selection (bottom-aligned), actions below it (right-aligned).
+    /// The layout: tools to the right of the selection (bottom-aligned), actions below it (right-aligned).
     func layoutBars() {
         guard let sel = selection else { return }
         let look = ToolbarLook.current

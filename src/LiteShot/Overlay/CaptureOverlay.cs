@@ -478,7 +478,7 @@ internal sealed partial class CaptureOverlay : Form
         return Rectangle.Empty;
     }
 
-    /// <summary>Lightshot's layout: tools to the right of the selection (bottom-aligned), actions below it (right-aligned).</summary>
+    /// <summary>The layout: tools to the right of the selection (bottom-aligned), actions below it (right-aligned).</summary>
     void LayoutChrome()
     {
         var mon = MonitorAt(Center(sel));

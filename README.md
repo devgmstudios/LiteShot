@@ -21,17 +21,15 @@ This produces, in `dist\`:
 - `SecureScreenshot-Setup-<version>.msi`: the installer. It installs for the current user without administrator rights (to `%LocalAppData%\Programs\LiteShot`), adds a Start menu shortcut, starts Secure Screenshot with Windows, closes a running copy before upgrading, and is listed under Devgm, LLC in Apps & features.
 - `LiteShot.exe`: the same app as a portable, self-contained exe; no .NET install needed.
 
-Neither is code-signed yet, so Windows SmartScreen will warn that the publisher is unknown. With a code-signing certificate in your certificate store, `build.ps1 -CertThumbprint <sha1>` signs both. Launching Secure Screenshot again while it runs starts a capture, like Lightshot; `LiteShot.exe --exit` closes the running copy.
+Neither is code-signed yet, so Windows SmartScreen will warn that the publisher is unknown. With a code-signing certificate in your certificate store, `build.ps1 -CertThumbprint <sha1>` signs both. Launching Secure Screenshot again while it runs starts a capture; `LiteShot.exe --exit` closes the running copy.
 
-## What carries over from Lightshot
+## Features
 
 - PrtScn opens a frozen, dimmed copy of every monitor; drag to select, resize with handles, drag inside to move
 - Size label at the top-left; tools to the right of the selection, actions below it
 - Pen, line, arrow, rectangle, marker, text, color, undo
 - Upload with the link copied, share to social networks, search similar images, print, copy, save
 - Tray icon: left-click captures, right-click for the menu; Shift+PrtScn saves the full screen instantly
-
-## What's better
 
 | | |
 |---|---|
