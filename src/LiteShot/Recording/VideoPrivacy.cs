@@ -341,18 +341,18 @@ internal sealed class VideoPrivacy
         {
             if (text)
                 foreach (var r in m.Key.Text)
-                    if (Place(m, r, textAlways) is { } dy && seen.Add(Offset(r, dy))) plan.Text.Add(Offset(r, dy));
+                    foreach (int dy in Place(m, r, textAlways))
+                        if (seen.Add(Offset(r, dy))) plan.Text.Add(Offset(r, dy));
             if (faces)
                 foreach (var f in m.Key.Faces)
                 {
-                    if (Place(m, f.Area, facesAlways) is { } dy)
-                    {
+                    var places = Place(m, f.Area, facesAlways);
+                    foreach (int dy in places)
                         if (seen.Add(Offset(f.Area, dy))) plan.Faces.Add(f.Shifted(dy));
-                    }
                     // Not all of it where it should be: part of it may have gone under a header that stays put, and the
                     // keyframes either side, seeing only a slice, couldn't tell it was a face. The rows still showing it
                     // exactly are covered; nothing is drawn over what's in front of it.
-                    else if (!facesAlways && Showing(m, f) is { } part && seen.Add(Offset(f.Area, part.Dy)))
+                    if (places.Count == 0 && !facesAlways && Showing(m, f) is { } part && seen.Add(Offset(f.Area, part.Dy)))
                         plan.Faces.Add(f.Shifted(part.Dy) with { Rows = part.Rows });
                 }
         }
@@ -371,15 +371,18 @@ internal sealed class VideoPrivacy
     }
 
     /// <summary>
-    /// How far a keyframe's finding has moved to be where it is in this frame, or null if it isn't in it. Wherever
-    /// most of what's under it fits (all of it, unless <paramref name="always"/>). A finding that's nowhere to be seen
-    /// but <paramref name="always"/> is kept where it was if something changed there that no move explains while what's
-    /// around it stayed put: text being typed, say. Otherwise its spot shows something else, and blurring it would only
-    /// lag behind the scroll.
+    /// How far a keyframe's finding has moved to be where this frame shows it: every move that puts it where some of what's
+    /// under it, with detail, is what the keyframe had under the finding (all of it, unless <paramref name="always"/>).
+    /// Each is covered. Where the page repeats itself (one card number on several rows, the same avatar down a list), more
+    /// than one move fits, and the real one isn't always the one that fits best: a line half under a header that stays
+    /// put has fewer tiles left to match than a copy of it lower down. Empty if it isn't in this frame. A finding that's
+    /// nowhere to be seen but <paramref name="always"/> is kept where it was if something changed there that no move
+    /// explains while what's around it stayed put: text being typed, say. Otherwise its spot shows something else, and
+    /// blurring it would only lag behind the scroll.
     /// </summary>
-    int? Place(Against m, Rectangle r, bool always)
+    List<int> Place(Against m, Rectangle r, bool always)
     {
-        int best = -1, bestScore = 0;
+        var places = new List<int>();
         for (int i = 0; i < m.Moves.Length; i++)
         {
             var (x0, y0, x1, y1) = TilesOf(Offset(r, m.Moves[i]));
@@ -394,17 +397,16 @@ internal sealed class VideoPrivacy
                     else { all = false; if (!always) break; }
                 }
             if (!always && !all) continue;
-            if (score > bestScore) { bestScore = score; best = i; }
+            if (score > 0) places.Add(m.Moves[i]);
         }
-        if (best >= 0) return m.Moves[best];
-        if (!always) return null;
+        if (places.Count > 0 || !always) return places;
         var (a0, b0, a1, b1) = TilesOf(r);
-        if (a1 < a0) return null;
+        if (a1 < a0) return places;
         bool changed = false;
         for (int y = b0; y <= b1 && !changed; y++)
             for (int x = a0; x <= a1 && !changed; x++)
                 changed = !m.FitsAny(y * Cols + x);
-        if (!changed) return null;
+        if (!changed) return places;
         // …but only where what's around it hasn't moved since that keyframe: text being typed sits still in its field.
         // Around a finding that scrolled out of sight everything moved, and keeping it would leave a blur behind.
         int ring = 0, still = 0;
@@ -417,7 +419,8 @@ internal sealed class VideoPrivacy
                 ring++;
                 if (m.Fits(t, 0)) still++;
             }
-        return ring == 0 || still * 2 >= ring ? 0 : null;
+        if (ring == 0 || still * 2 >= ring) places.Add(0);
+        return places;
     }
 
     /// <summary>

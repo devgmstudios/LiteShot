@@ -436,6 +436,9 @@ internal sealed class ScreenRecorder
         }
     }
 
+    /// <summary>Tests only: each frame's index, the keyframes it was judged against, and what was blurred.</summary>
+    internal static Action<long, KeyFrame?, KeyFrame?, List<KeyFrame>, RedactionPlan>? Judged;
+
     /// <summary>The oldest frame, once it can be judged, and what to blur in it.</summary>
     bool TryTake(out Frame frame, out RedactionPlan plan)
     {
@@ -471,6 +474,7 @@ internal sealed class ScreenRecorder
             frame.Taken = true;
         }
         plan = privacy.Plan(frame.Hash, before, after, held, nearby, text, faces);
+        Judged?.Invoke(frame.Index, before, after, held, plan);
         if (plan.Everything) blurredWhole++;
         else if (plan.Unsure.Count > 0) partlyUnchecked++;
         return true;

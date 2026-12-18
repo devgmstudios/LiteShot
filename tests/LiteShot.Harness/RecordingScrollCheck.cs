@@ -77,6 +77,25 @@ internal static partial class RecordingCheck
         check(shown != null && firstShown == 32 && rowsShown == faceArea.Height - 32,
             $"recording: a face half under a header that stays put is blurred where it shows, not over the header " +
             $"(rows {firstShown} on, {rowsShown} of {faceArea.Height}; header ends at 32)");
+        // The same line twice on a page (one card number on several rows), a keyframe finding it, then the page scrolled so
+        // the first copy is half under the header. Both copies are blurred: the copy lower down fits better (all of it
+        // shows), and covering only the best fit left the half under the header readable.
+        using var twice = TallPage(new Size(view.Width, 900));
+        using (var g = Graphics.FromImage(twice))
+        using (var row = twice.Clone(new Rectangle(0, 100, view.Width, 20), twice.PixelFormat))
+            g.DrawImage(row, new Rectangle(0, 180, view.Width, 20));
+        FrameHash Twice(int scroll)
+        {
+            using var shot = View(twice, scroll, view, header: 32);
+            return grid.Hash(Pixels(shot));
+        }
+        var line = new Rectangle(6, 102, 220, 18);
+        var sawIt = new KeyFrame { Index = 50, Time = 50_000, Hash = Twice(0) };
+        sawIt.Text.Add(line);
+        var scrolled = grid.Plan(Twice(80), sawIt, null, new[] { sawIt }, new[] { sawIt });
+        check(scrolled.Text.Contains(Shift(line, -80)) && scrolled.Text.Contains(line),
+            $"recording: a line that's on the page twice is blurred where it's half under a header too, not only on the copy " +
+            $"that shows whole (text at {string.Join(", ", scrolled.Text.Select(t => t.Y))}; half under the header at {line.Y - 80})");
         var gone = grid.Plan(Frame(260), new KeyFrame { Index = 40, Time = 40_000, Hash = Frame(260) }, null, new[] { k0 }, new[] { k0 });
         check(gone.Faces.Count == 0, $"recording: …and once it has gone under the header entirely, there's no blur left ({gone.Faces.Count})");
         // A page that scrolled past anything either keyframe showed is still blurred hard.
@@ -164,6 +183,15 @@ internal static partial class RecordingCheck
                 string path = Path.Combine(outDir, file);
                 File.Delete(path);
                 var source = new InboxSource(face, speed, size);
+                var judged = new Dictionary<long, string>();
+                ScreenRecorder.Judged = (i, before, after, held, plan) =>
+                {
+                    int Scroll(long n) { lock (source.Scenes) return n < source.Scenes.Count ? source.Scenes[(int)n].Scroll : -1; }
+                    string K(KeyFrame? k) => k == null ? "none" : $"#{k.Index} (scroll {Scroll(k.Index)}) text at [{string.Join(" ", k.Text.Select(r => $"{r.Y}-{r.Bottom}"))}]";
+                    lock (judged)
+                        judged[i] = $"before {K(before)}, after {K(after)}, held {string.Join(", ", held.Select(h => $"#{h.Index} ({Scroll(h.Index)})"))}; " +
+                            $"blurred text at [{string.Join(" ", plan.Text.Select(r => $"{r.Y}-{r.Bottom}"))}], unsure {plan.Unsure.Count}, everything {plan.Everything}";
+                };
                 var recorder = new ScreenRecorder(source, path, new RecordingOptions { Fps = Fps });
                 recorder.Start();
                 Thread.Sleep(TimeSpan.FromSeconds(InboxScene.Length));
@@ -186,7 +214,20 @@ internal static partial class RecordingCheck
                                 if (text.Contains(s.Tell)) leaks.Add($"frame {i} ({scenes[i].Time:F2} s): OCR reads \"{s.Tell}\" ({s.Label})");
                                 int cell = s.Label == "face" ? 4 : 1;
                                 double kept = Detail(decoded, s.Area, cell) / Math.Max(1, Detail(original, s.Area, cell));
-                                if (kept > 0.45) leaks.Add($"frame {i} ({scenes[i].Time:F2} s): the {s.Label} keeps {kept:P0} of its detail");
+                                if (kept > 0.45)
+                                {
+                                    leaks.Add($"frame {i} ({scenes[i].Time:F2} s): the {s.Label} keeps {kept:P0} of its detail");
+                                    lock (judged)
+                                        Console.WriteLine($"    LEAK frame {i}, scroll {scenes[i].Scroll}, {s.Label} at {s.Area.Y}-{s.Area.Bottom}: " +
+                                            (judged.TryGetValue(i, out var why) ? why : "not judged"));
+                                    // How the move finder lines this frame up with frames at other scrolls.
+                                    var grid = new VideoPrivacy(scenes[i].View ?? ClipSize);
+                                    FrameHash HashOf(InboxScene sc) { using var bmp = sc.Draw(out _, out _); return grid.Hash(Pixels(bmp)); }
+                                    var nowHash = HashOf(scenes[i]);
+                                    foreach (int k in new[] { i - 15, i - 12, i - 9, i - 6, i - 3, i + 3 }.Where(k => k >= 0 && k < scenes.Count))
+                                        Console.WriteLine($"      vs frame {k} (scroll {scenes[k].Scroll}, expected move {scenes[k].Scroll - scenes[i].Scroll}): " +
+                                            $"moves found {string.Join(" ", grid.Moves(nowHash, HashOf(scenes[k])))}");
+                                }
                             }
                         }
                         foreach (var p in plain)
@@ -203,7 +244,7 @@ internal static partial class RecordingCheck
                 check(false, $"recording: the scrolling clip records ({ex.GetType().Name}: {ex.Message})");
                 return (0, 0, new List<string>(), 0, null);
             }
-            finally { VideoPrivacy.FollowMoves = true; }
+            finally { VideoPrivacy.FollowMoves = true; ScreenRecorder.Judged = null; }
         }
 
         var with = Run(follow: true, "50-scroll.mp4");

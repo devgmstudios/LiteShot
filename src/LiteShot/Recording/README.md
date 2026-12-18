@@ -80,8 +80,11 @@ Running OCR and the face detector on every frame is far too slow (a scan of a 10
   - **moves** first: rows of the frame are looked up in the keyframe (every 4th strip column, every 3rd row), and the
     vertical shifts that at least 8 rows agree on are how parts of the screen moved: a page scrolling under a fixed
     header gives two, "not moved" and the scroll. Up to 4 besides "not moved" are followed;
-  - whatever the keyframes either side of it found is blurred **where it is in this frame**: wherever most of the
-    tiles under it fit one of the moves. If it's nowhere to be seen it's kept where it was only if something changed
+  - whatever the keyframes either side of it found is blurred **where it is in this frame**: everywhere the tiles
+    under it, moved by one of the moves, show what the keyframe had there. Every such place, not just the best fit: a
+    page can show the same thing twice (one test card number on several rows, the same avatar down a list), and a line
+    half under a header that stays put has fewer tiles left to match than a whole copy of it further down, so covering
+    only the best fit once left that half readable. If it's nowhere to be seen it's kept where it was only if something changed
     there that no move explains (text being typed); otherwise that spot now shows something else a keyframe checked,
     and blurring it would only lag behind the scroll (which is what it used to do);
   - text found in keyframes from 1 s before to 1.5 s after it is blurred the same way, so an email being typed is
@@ -187,6 +190,12 @@ the tray tooltip, and refuses to start while another copy runs. The test copy wa
   details, each one's area keeps at most a small share of its detail, a still face keeps the same blur, and ordinary
   text is readable once the screen is still. Writes `41-recording.mp4` and `42-recording-frames.png` (frames next to
   what was on screen).
+- `--recording` also scrolls a support inbox (fixed header, 40 rows) up and down through the real recorder: an
+  800 × 480 clip at 750 px a second, and a full-HD one at 2250 px a second (a quick flick of the wheel), each checked
+  frame by frame for readable details, and the full-HD one again without following the scroll, which must leave
+  clearly fewer ordinary lines sharp. Text that OCR can't read while it's flush against the header (Windows OCR skips
+  it) is still covered from keyframes that saw it lower down. 2026-12-18: no leaks in four runs; 97% of ordinary lines
+  sharp at 2250 px/s following the scroll against 42–44% without.
 - `--recording` also checks review: the clip loads and plays; a whole-clip box over the header and a box from 1 to 2 s
   land in the kept file at exactly those frames; Discard leaves no file; trimming to 1–3 s keeps exactly those frames;
   closing the window keeps the recording.
