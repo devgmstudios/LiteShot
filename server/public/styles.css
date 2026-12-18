@@ -17,6 +17,8 @@
 
   --glass: #ffffff;
   --glass-strong: #f3f3f5;
+  --btn-soft: #ececf0;
+  --btn-soft-hover: #e1e1e6;
   --glass-border: rgba(0, 0, 0, 0.08);
   --hairline: rgba(0, 0, 0, 0.07);
   --shadow: rgba(0, 0, 0, 0.08);
@@ -48,6 +50,8 @@
 
     --glass: #1b1b1f;
     --glass-strong: #242428;
+    --btn-soft: #2a2a2f;
+    --btn-soft-hover: #34343a;
     --glass-border: rgba(255, 255, 255, 0.09);
     --hairline: rgba(255, 255, 255, 0.08);
     --shadow: rgba(0, 0, 0, 0.4);
@@ -318,6 +322,9 @@ h2 { font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.04; letter-spacing: -0.
 .dl-head p { margin: 0; color: var(--text-2); }
 .tag-rec { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em; padding: 3px 9px; border-radius: 99px; color: var(--accent-ink); background: var(--accent); }
 .dl-card .btn { justify-self: start; }
+/* On a white card a glass button is white too: grey, so it reads as a button. */
+.dl-card .btn-glass { background: var(--btn-soft); }
+.dl-card .btn-glass:hover { background: var(--btn-soft-hover); }
 .dl-mac { grid-column: 1 / -1; }
 .dl-note { margin: 0; color: var(--text-2); font-size: 0.93rem; }
 .tag-beta { display: inline-block; margin-left: 6px; padding: 2px 9px; border-radius: 999px; vertical-align: 4px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em; color: var(--accent-ink); background: var(--accent); }
