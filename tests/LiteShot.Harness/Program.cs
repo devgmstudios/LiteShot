@@ -34,6 +34,8 @@ internal static class Program
             AccuracyCheck.Run(outDir, args[accuracyArg + 1], Option("--corpus"), Option("--baseline"), Check);
             return failures == 0 ? 0 : 1;
         }
+        int scanArg = Array.IndexOf(args, "--scan");
+        if (scanArg >= 0 && scanArg + 1 < args.Length) { Bench.Scan(args[scanArg + 1], scanArg + 2 < args.Length ? args[scanArg + 2] : null); return 0; }
         int ocrStagesArg = Array.IndexOf(args, "--ocr-stages");
         if (ocrStagesArg >= 0 && ocrStagesArg + 1 < args.Length) { Bench.OcrStages(args[ocrStagesArg + 1]); return 0; }
         int benchArg = Array.IndexOf(args, "--bench");
@@ -43,6 +45,7 @@ internal static class Program
             Bench.Run(args[benchArg + 1], args[benchArg + 2], benchArg + 3 < args.Length && int.TryParse(args[benchArg + 3], out int times) ? times : 1);
             return 0;
         }
+        if (args.Contains("--emails")) { EmailListCheck.Run(outDir, Check); return failures == 0 ? 0 : 1; }
         if (args.Contains("--names")) { PrivacyAndUpdates.NamesInTable(outDir, Check); PrivacyAndUpdates.NamesInFeed(outDir, Check); return failures == 0 ? 0 : 1; }
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         if (args.Contains("--live-scroll")) { LiveScrollCheck.Run(outDir, Check); return failures == 0 ? 0 : 1; }

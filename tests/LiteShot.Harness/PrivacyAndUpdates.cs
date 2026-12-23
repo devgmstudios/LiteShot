@@ -21,6 +21,7 @@ internal static class PrivacyAndUpdates
         PersonalOnScreen(outDir, check);
         NamesInTable(outDir, check);
         NamesInFeed(outDir, check);
+        EmailListCheck.Run(outDir, check);
         UsageCount(check);
         NamesOnScreen(outDir, newOverlay, desktop, check);
         BlurBrush(outDir, newOverlay, desktop, check);

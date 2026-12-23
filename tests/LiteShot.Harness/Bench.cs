@@ -90,6 +90,60 @@ internal static class Bench
         });
     }
 
+    /// <summary>
+    /// What Hide personal info reads and finds in one picture, as the app runs it: every OCR line with each word's box,
+    /// then each finding with the words under it. With <paramref name="output"/>, also writes the picture blurred.
+    /// </summary>
+    public static void Scan(string input, string? output)
+    {
+        Console.OutputEncoding = System.Text.Encoding.UTF8;
+        using var img = Load(input);
+        var clock = Stopwatch.StartNew();
+        long firstPage = -1;
+        PersonalInfo.Looked = readings =>
+        {
+            if (firstPage >= 0) Console.WriteLine($"second look's OCR {clock.ElapsedMilliseconds - firstPage} ms");
+            foreach (var (area, words) in readings) Console.WriteLine($"second look {area}: {string.Join(' ', words.Select(w => w.Text))}");
+        };
+        int pages = 0;
+        if (output != null)
+            SecondLook.Pages = (gray, w, h) =>
+            {
+                if (firstPage < 0) firstPage = clock.ElapsedMilliseconds;
+                using var page = new Bitmap(w, h, PixelFormat.Format24bppRgb);
+                var data = page.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, PixelFormat.Format24bppRgb);
+                var row = new byte[data.Stride];
+                for (int y = 0; y < h; y++)
+                {
+                    for (int x = 0; x < w; x++) row[x * 3] = row[x * 3 + 1] = row[x * 3 + 2] = gray[y * w + x];
+                    System.Runtime.InteropServices.Marshal.Copy(row, 0, data.Scan0 + y * data.Stride, data.Stride);
+                }
+                page.UnlockBits(data);
+                page.Save(Path.ChangeExtension(output, $".look{pages++}.png"), ImageFormat.Png);
+            };
+        var sw = Stopwatch.StartNew();
+        var scan = PersonalInfo.ScanAsync(img, Array.Empty<string>(), faces: true).GetAwaiter().GetResult();
+        SecondLook.Pages = null;
+        Console.WriteLine($"scan {sw.ElapsedMilliseconds} ms");
+        PersonalInfo.Looked = null;
+        foreach (var line in scan.Lines)
+            Console.WriteLine(string.Join("  ", line.Select(w => $"{w.Text} [{w.Bounds.X:F0},{w.Bounds.Y:F0} {w.Bounds.Width:F0}x{w.Bounds.Height:F0}]")));
+        Console.WriteLine($"{scan.Found.Count} found:");
+        foreach (var r in scan.Found)
+        {
+            var under = scan.Lines.SelectMany(l => l).Where(w => Rectangle.Round(w.Bounds).IntersectsWith(r.Area)).Select(w => w.Text);
+            Console.WriteLine($"  {(r.Face ? "face" : "text")} {r.Area}  {string.Join(' ', under)}");
+        }
+        if (output == null) return;
+        using var copy = (Bitmap)img.Clone();
+        using (var g = Graphics.FromImage(copy))
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            foreach (var r in scan.Found) PersonalInfo.BlurFor(r).Draw(g, img);
+        }
+        copy.Save(output, ImageFormat.Png);
+    }
+
     /// <summary>Where OCR's time goes, stage by stage, at the scale OCR picks.</summary>
     public static void OcrStages(string input)
     {

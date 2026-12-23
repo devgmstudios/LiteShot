@@ -39,6 +39,23 @@ internal static class OcrService
             (float)w.BoundingRect.Width / scale, (float)w.BoundingRect.Height / scale))).ToList()).ToList();
     }
 
+    /// <summary>Every line as its words in a grey picture (one byte a pixel), read as it is, at its own size.</summary>
+    public static async Task<List<List<OcrWord>>> RecognizeGrayAsync(byte[] gray, int width, int height)
+    {
+        var engine = CreateEngine();
+        var bgra = new byte[width * height * 4];
+        for (int i = 0; i < gray.Length; i++)
+        {
+            byte v = gray[i];
+            bgra[i * 4] = bgra[i * 4 + 1] = bgra[i * 4 + 2] = v;
+            bgra[i * 4 + 3] = 255;
+        }
+        using var bitmap = SoftwareBitmap.CreateCopyFromBuffer(bgra.AsBuffer(), BitmapPixelFormat.Bgra8, width, height, BitmapAlphaMode.Premultiplied);
+        var result = await engine.RecognizeAsync(bitmap);
+        return result.Lines.Select(l => l.Words.Select(w => new OcrWord(w.Text, new RectangleF(
+            (float)w.BoundingRect.X, (float)w.BoundingRect.Y, (float)w.BoundingRect.Width, (float)w.BoundingRect.Height))).ToList()).ToList();
+    }
+
     /// <summary>The engine is most accurate on larger glyphs, and screen text at 100% scale is small, so upscale.</summary>
     static float UpscaleFor(Bitmap src)
     {
