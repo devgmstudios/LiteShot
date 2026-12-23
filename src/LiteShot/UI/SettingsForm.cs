@@ -203,7 +203,7 @@ internal sealed class SettingsForm : Form
         faceprivacy.Click += (_, _) => ImageOutput.OpenUrl(Core.ShieldBlur.CreditUrl);
         add(new Card(theme)
             .Add(new SettingRow(theme, "Hide personal info",
-                "Blurs names, faces, emails, phone and card numbers. H toggles it in the editor.",
+                "Blurs names, faces, emails, phone and card numbers and IP addresses. H toggles it in the editor.",
                 Toggle(Settings.HidePersonalInfo, v => Settings.HidePersonalInfo = v)))
             .Add(new SettingRow(theme, "Keywords to hide", "Also hidden on every capture, separated by commas: client names, project codes…", keywords, wide: true))
             .Add(new SettingRow(theme, "Blur faces",
@@ -644,7 +644,7 @@ internal sealed class SettingsForm : Form
         var options = new Card(theme)
             .Add(startRow)
             .Add(new SettingRow(theme, "Record shortcut", "Opens the capture screen to record.", hotkey))
-            .Add(new SettingRow(theme, "Hide personal info in recordings", "Names, emails, phone and card numbers, and your Keywords to hide.",
+            .Add(new SettingRow(theme, "Hide personal info in recordings", "Names, emails, phone and card numbers, IP addresses and your Keywords to hide.",
                 Toggle(Settings.RecordHidePersonalInfo, v => Settings.RecordHidePersonalInfo = v)))
             .Add(new SettingRow(theme, "Blur faces in recordings", $"Covers every face with {Core.ShieldBlur.Credit}.",
                 Toggle(Settings.RecordBlurFaces, v => Settings.RecordBlurFaces = v)));

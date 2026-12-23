@@ -62,7 +62,7 @@ internal sealed class AppSettings
     public bool SimpleLook { get; set; } = true;
     public bool DetectWindows { get; set; } = true;
     public bool CaptureCursor { get; set; }
-    /// <summary>"Hide personal info": blur names, faces, emails, phone and card numbers and <see cref="RedactKeywords"/> on every capture.</summary>
+    /// <summary>"Hide personal info": blur names, faces, emails, phone and card numbers, IP addresses and <see cref="RedactKeywords"/> on every capture.</summary>
     public bool HidePersonalInfo { get; set; }
     /// <summary>The setting's old name (names only); still read so an earlier choice carries over, never written.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
@@ -78,7 +78,7 @@ internal sealed class AppSettings
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool? ExperimentalRecording { get => null; set { if (value is bool on) ScreenRecording = on; } }
     [JsonConverter(typeof(JsonStringEnumConverter))] public Keys HotkeyRecord { get; set; } = Keys.Control | Keys.Shift | Keys.PrintScreen;
-    /// <summary>Recordings blur names, emails, phone and card numbers and <see cref="RedactKeywords"/>.</summary>
+    /// <summary>Recordings blur names, emails, phone and card numbers, IP addresses and <see cref="RedactKeywords"/>.</summary>
     public bool RecordHidePersonalInfo { get; set; } = true;
     public bool RecordBlurFaces { get; set; } = true;
     public int RecordFps { get; set; } = 15;

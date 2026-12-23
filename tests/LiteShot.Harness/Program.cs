@@ -45,7 +45,7 @@ internal static class Program
             Bench.Run(args[benchArg + 1], args[benchArg + 2], benchArg + 3 < args.Length && int.TryParse(args[benchArg + 3], out int times) ? times : 1);
             return 0;
         }
-        if (args.Contains("--emails")) { EmailListCheck.Run(outDir, Check); return failures == 0 ? 0 : 1; }
+        if (args.Contains("--emails")) { PrivacyAndUpdates.PersonalDetails(Check); EmailListCheck.Run(outDir, Check); return failures == 0 ? 0 : 1; }
         if (args.Contains("--cut")) { RecordingCheck.CutOff(outDir, Check); return failures == 0 ? 0 : 1; }
         if (args.Contains("--names")) { PrivacyAndUpdates.NamesInTable(outDir, Check); PrivacyAndUpdates.NamesInFeed(outDir, Check); return failures == 0 ? 0 : 1; }
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);

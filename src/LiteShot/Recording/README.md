@@ -1,7 +1,7 @@
 # Screen recording
 
 Screen recording for the Windows app. It records an area, a window or a whole screen to MP4 (H.264), with the same
-privacy as screenshots applied to every frame: names, emails, phone and card numbers, the Keywords to hide, and faces
+privacy as screenshots applied to every frame: names, emails, phone and card numbers, IP addresses, the Keywords to hide, and faces
 (Shield blur). Everything runs on the PC: Windows' own OCR, the YuNet face detector already in the app, and Windows'
 own H.264 encoder through Media Foundation. Nothing is uploaded, and nothing third-party is downloaded or bundled.
 Unblurred frames only ever exist in memory; the file only gets finished, blurred frames.
@@ -23,8 +23,8 @@ It works like a screenshot: select first, then click **Record**.
    starts straight away.
 2. A small dark bar by the area shows the time, how many details are being hidden, two switches and Stop. A thin red
    line marks the area. Neither shows up in the video (or in screenshots). Drag the bar to move it.
-   - **Faces** turns face blurring off and on; **Text** does the same for names, emails, phone and card numbers and
-     the Keywords to hide. Lit with a tick is on. A switch counts from the moment it's clicked: what was already
+   - **Faces** turns face blurring off and on; **Text** does the same for names, emails, phone and card numbers, IP
+     addresses and the Keywords to hide. Lit with a tick is on. A switch counts from the moment it's clicked: what was already
      recorded keeps what it had (the unblurred picture is never kept, so blur can't be taken off afterwards, only
      added in review). They start as Settings says; switching here doesn't change Settings.
    - With both off nothing is blurred, not even what changed and hasn't been checked yet.

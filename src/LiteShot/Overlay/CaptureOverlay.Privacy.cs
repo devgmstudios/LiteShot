@@ -3,8 +3,8 @@ using LiteShot.Core;
 namespace LiteShot.Overlay;
 
 /// <summary>
-/// Privacy: "Hide personal info" (H, remembered between captures) blurs names, faces, emails, phone and card numbers
-/// and the user's keywords automatically; faces can also be blurred with one click (Shield blur by FacePrivacy.ai),
+/// Privacy: "Hide personal info" (H, remembered between captures) blurs names, faces, emails, phone and card numbers,
+/// IP addresses and the user's keywords automatically; faces can also be blurred with one click (Shield blur by FacePrivacy.ai),
 /// or painted over with the brush.
 /// </summary>
 internal sealed partial class CaptureOverlay

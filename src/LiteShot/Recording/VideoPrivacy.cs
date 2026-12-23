@@ -62,7 +62,7 @@ internal sealed class KeyFrame
     public bool FacesFailed { get; init; }
     /// <summary>Not scanned: the frame was the same as the keyframe before it, whose findings it shares.</summary>
     public bool Reused { get; init; }
-    /// <summary>Text to hide (names, emails, phone and card numbers, keywords), padded, in frame pixels.</summary>
+    /// <summary>Text to hide (names, emails, phone and card numbers, IP addresses, keywords), padded, in frame pixels.</summary>
     public List<Rectangle> Text { get; } = new();
     /// <summary>
     /// Lines cut off by an edge (<see cref="CutLines"/>), hidden like <see cref="Text"/> while text is: OCR can't vouch

@@ -157,8 +157,10 @@ internal sealed class SecondLook
     /// <summary>
     /// The unbroken run of characters around <paramref name="box"/> in its row: writing to its left and right with no gap
     /// as wide as a space between words. An address read in pieces, or only partly, is all one such run.
+    /// <paramref name="gap"/> is the widest gap inside the run, in text heights: an IP address in a fixed-width font has
+    /// wide margins around its dots and colons, still narrower than a space.
     /// </summary>
-    public RectangleF RunAround(RectangleF box)
+    public RectangleF RunAround(RectangleF box, float gap = 0.25f)
     {
         int r = RowOf(box);
         if (r < 0) return box;
@@ -168,7 +170,7 @@ internal sealed class SecondLook
         // over a short break.
         var ink = Ink(row.Top, row.Bottom, skipLines: true);
         var joins = Ink(row.Top, row.Bottom + row.Height * 0.35f);
-        int space = Math.Max(2, (int)MathF.Round(row.Height * 0.25f)), bridge = Math.Max(space, (int)MathF.Round(row.Height * 0.8f));
+        int space = Math.Max(2, (int)MathF.Round(row.Height * gap)), bridge = Math.Max(space, (int)MathF.Round(row.Height * 0.8f));
         // The last column with letters in it, going one way from a column: past gaps no wider than a space, or through a
         // stroke below them as long as a bridge (which may break off for a pixel or two, where an underline meets an
         // underscore or skips a descender).
@@ -234,16 +236,79 @@ internal sealed class SecondLook
     /// </summary>
     public async Task<List<(int Area, List<OcrWord> Words)>> ReadAgainAsync(IReadOnlyList<(int Row, Rectangle Area)> areas)
     {
+        if (areas.Count == 0) return new();
+        var pieces = (from size in ReadHeights
+                      from i in Enumerable.Range(0, areas.Count)
+                      select (Area: i, Piece: Clean(areas[i].Area, Rows[areas[i].Row].Height, size), Spread: (Func<float, float>?)null)).ToList();
+        var read = await ReadAsync(areas, pieces).ConfigureAwait(false);
+        // Windows OCR won't read a long run of hex groups between colons (an IPv6 address) at all, but reads the groups
+        // when they stand apart. An area no reading made anything of, with colons in it, is read once more with each
+        // colon cut out and a word's space opened in its place, and its colons are put back as words where they were.
+        var blank = Enumerable.Range(0, areas.Count).Where(i => read.Where(r => r.Area == i).All(r => r.Words.Count == 0)).ToList();
+        var split = new List<(int Area, (byte[] Gray, int Width, int Height, float Scale) Piece, Func<float, float>? Spread)>();
+        var colons = new List<(int Area, RectangleF Box)>();
+        foreach (int i in blank)
+        {
+            int size = ReadHeights[0];
+            var piece = Clean(areas[i].Area, Rows[areas[i].Row].Height, size);
+            var found = Colons(piece.Gray, piece.Width, piece.Height, size).OrderBy(c => c.X).ToList();
+            if (found.Count < 2) continue;
+            var area = areas[i].Area;
+            foreach (var c in found) colons.Add((i, new RectangleF(area.X + c.X / piece.Scale, area.Y, c.Width / piece.Scale, area.Height)));
+            var (gray, width, back) = Spread(piece.Gray, piece.Width, piece.Height, found, size);
+            split.Add((i, (gray, width, piece.Height, piece.Scale), back));
+        }
+        if (split.Count == 0) return read;
+        foreach (var (area, words) in await ReadAsync(areas, split).ConfigureAwait(false))
+        {
+            if (words.Count == 0) continue;
+            words.AddRange(colons.Where(c => c.Area == area).Select(c => new OcrWord(":", c.Box)));
+            read.Add((area, words.OrderBy(w => w.Bounds.X).ToList()));
+        }
+        return read;
+    }
+
+    /// <summary>
+    /// A piece with the columns of each colon in <paramref name="cuts"/> (left to right) taken out and a white gap
+    /// <paramref name="gap"/> wide put in, and the way back from its x to the piece's.
+    /// </summary>
+    static (byte[] Gray, int Width, Func<float, float> Back) Spread(byte[] gray, int w, int h, List<Rectangle> cuts, int gap)
+    {
+        // Kept stretches of columns: (where they start in the piece, where in the spread piece, how wide).
+        var kept = new List<(int From, int To, int Width)>();
+        int at = 0, to = 0;
+        foreach (var c in cuts)
+        {
+            int left = Math.Max(at, c.Left);
+            if (left > at) { kept.Add((at, to, left - at)); to += left - at; }
+            to += gap;
+            at = Math.Max(at, c.Right);
+        }
+        if (at < w) { kept.Add((at, to, w - at)); to += w - at; }
+        int width = to;
+        var spread = new byte[width * h];
+        Array.Fill(spread, (byte)255);
+        foreach (var (from, into, n) in kept)
+            for (int y = 0; y < h; y++) Buffer.BlockCopy(gray, y * w + from, spread, y * width + into, n);
+        float Back(float x)
+        {
+            foreach (var (from, into, n) in kept)
+                if (x < into + n) return x < into ? from : from + (x - into);
+            return w;
+        }
+        return (spread, width, Back);
+    }
+
+    /// <summary>The words OCR reads in cleaned pieces (one reading per piece), set on one page or a few, in capture pixels.</summary>
+    async Task<List<(int Area, List<OcrWord> Words)>> ReadAsync(IReadOnlyList<(int Row, Rectangle Area)> areas,
+        List<(int Area, (byte[] Gray, int Width, int Height, float Scale) Piece, Func<float, float>? Spread)> all)
+    {
         var read = new List<(int Area, List<OcrWord> Words)>();
-        if (areas.Count == 0) return read;
         int pad = ReadHeights.Max();
         int limit = (int)Windows.Media.Ocr.OcrEngine.MaxImageDimension;
         // Each reading gets a slot: its piece with a white margin all round. Pieces too wide for OCR are left out.
-        var pieces = (from size in ReadHeights
-                      from i in Enumerable.Range(0, areas.Count)
-                      select (Area: i, Piece: Clean(areas[i].Area, Rows[areas[i].Row].Height, size)))
-            .Where(p => p.Piece.Width + 2 * pad <= limit && p.Piece.Height + 2 * pad <= limit).ToList();
-        foreach (var (area, _) in pieces) read.Add((area, new List<OcrWord>()));
+        var pieces = all.Where(p => p.Piece.Width + 2 * pad <= limit && p.Piece.Height + 2 * pad <= limit).ToList();
+        foreach (var (area, _, _) in pieces) read.Add((area, new List<OcrWord>()));
         // One page, or a few if they'd be taller than OCR takes.
         for (int at = 0; at < pieces.Count;)
         {
@@ -273,12 +338,57 @@ internal sealed class SecondLook
                     var (i, top) = slots[s];
                     var p = pieces[i].Piece;
                     var area = areas[pieces[i].Area].Area;
+                    // Back to the piece's own columns first, if it was spread out.
+                    var back = pieces[i].Spread ?? (x => x);
+                    float left = back(w.Bounds.Left - pad), right = back(w.Bounds.Right - pad);
                     read[i].Words.Add(new OcrWord(w.Text, new RectangleF(
-                        area.X + (w.Bounds.X - pad) / p.Scale, area.Y + (w.Bounds.Y - top) / p.Scale,
-                        w.Bounds.Width / p.Scale, w.Bounds.Height / p.Scale)));
+                        area.X + left / p.Scale, area.Y + (w.Bounds.Y - top) / p.Scale,
+                        Math.Max(1, right - left) / p.Scale, w.Bounds.Height / p.Scale)));
                 }
         }
         return read;
+    }
+
+    /// <summary>
+    /// The colons in a cleaned piece (dark on white, letters <paramref name="size"/> pixels tall): two small round dots,
+    /// one above the other. Each as the box around its two dots.
+    /// </summary>
+    internal static List<Rectangle> Colons(byte[] gray, int w, int h, int size)
+    {
+        // Blobs of dark pixels, with their boxes.
+        var label = new int[w * h];
+        var blobs = new List<Rectangle>();
+        var stack = new Stack<int>();
+        for (int start = 0; start < w * h; start++)
+        {
+            if (gray[start] >= 128 || label[start] != 0) continue;
+            int x0 = int.MaxValue, y0 = int.MaxValue, x1 = -1, y1 = -1;
+            label[start] = blobs.Count + 1;
+            stack.Push(start);
+            while (stack.Count > 0)
+            {
+                int o = stack.Pop(), x = o % w, y = o / w;
+                x0 = Math.Min(x0, x); x1 = Math.Max(x1, x); y0 = Math.Min(y0, y); y1 = Math.Max(y1, y);
+                foreach (int n in new[] { o - 1, o + 1, o - w, o + w })
+                {
+                    if (n < 0 || n >= w * h || (n % w == 0 && o % w == w - 1) || (o % w == 0 && n % w == w - 1)) continue;
+                    if (gray[n] < 128 && label[n] == 0) { label[n] = blobs.Count + 1; stack.Push(n); }
+                }
+            }
+            blobs.Add(Rectangle.FromLTRB(x0, y0, x1 + 1, y1 + 1));
+        }
+        float most = 0.3f * size;
+        var dots = blobs.Where(b => b.Width <= most && b.Height <= most && b.Width * 2 >= b.Height && b.Height * 2 >= b.Width).ToList();
+        var colons = new List<Rectangle>();
+        foreach (var top in dots)
+            foreach (var bottom in dots)
+            {
+                if (bottom.Top <= top.Bottom) continue;
+                float apart = bottom.Top + bottom.Height / 2f - (top.Top + top.Height / 2f);
+                if (Math.Abs(bottom.Left + bottom.Width / 2f - (top.Left + top.Width / 2f)) > 0.15f * size || apart < 0.25f * size || apart > 0.75f * size) continue;
+                colons.Add(Rectangle.Intersect(Rectangle.Inflate(Rectangle.Union(top, bottom), 1, 1), new Rectangle(0, 0, w, h)));
+            }
+        return colons;
     }
 
     /// <summary>

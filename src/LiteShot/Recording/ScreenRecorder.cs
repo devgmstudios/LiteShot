@@ -8,7 +8,7 @@ namespace LiteShot.Recording;
 internal sealed class RecordingOptions
 {
     /// <summary>
-    /// Hide names, emails, phone and card numbers and <see cref="Keywords"/>, as "Hide personal info" does: at the
+    /// Hide names, emails, phone and card numbers, IP addresses and <see cref="Keywords"/>, as "Hide personal info" does: at the
     /// start. Either can be switched while recording (<see cref="ScreenRecorder.SetPrivacy"/>).
     /// </summary>
     public bool HideText { get; init; } = true;

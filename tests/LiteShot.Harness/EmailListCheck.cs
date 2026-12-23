@@ -6,8 +6,8 @@ using LiteShot;
 /// <summary>
 /// Email addresses as small underlined links in a dark activity list, the kind of admin page where Windows OCR drops
 /// some addresses, reads others in pieces, or garbles their @ (a user's capture of such a page left four readable).
-/// Every address must be blurred whole at 100 to 200%, and the dates, titles and countries around them must stay
-/// readable. All of it is made up; the IP addresses are from the ranges set aside for documentation.
+/// Every address, email and IP, must be blurred whole at 100 to 200%, and the dates, titles and countries around them
+/// must stay readable. All of it is made up; the IP addresses are from the ranges set aside for documentation.
 /// </summary>
 static class EmailListCheck
 {
@@ -31,7 +31,7 @@ static class EmailListCheck
     {
         foreach (float zoom in new[] { 1f, 1.25f, 1.5f, 2f })
         {
-            using var page = Draw(zoom, out var emails, out var keep);
+            using var page = Draw(zoom, out var emails, out var keep, out var ips);
             var found = Task.Run(() => PersonalInfo.FindAsync(page, Array.Empty<string>(), faces: false)).GetAwaiter().GetResult()
                 .Select(r => r.Area).ToList();
             // What OCR's own reading and the word rules hide, without the second look: shows the page is a hard one.
@@ -45,6 +45,8 @@ static class EmailListCheck
             int shown = emails.Sum(e => e.Value.Count), before = emails.Sum(e => e.Value.Count(b => Whole(firstLook, new() { b })));
             check(missed.Count == 0, $"{what}: all {shown} underlined addresses blurred whole (OCR's reading alone: {before})"
                 + (missed.Count > 0 ? $"; still readable: {string.Join(", ", missed)}" : ""));
+            var openIps = ips.Where(ip => !Whole(found, new() { ip.Value })).Select(ip => ip.Key).ToList();
+            check(openIps.Count == 0, $"{what}: all {ips.Count} IP addresses blurred whole" + (openIps.Count > 0 ? $"; still readable: {string.Join(", ", openIps)}" : ""));
             var hidden = keep.Where(k => found.Any(f => f.IntersectsWith(Rectangle.Round(k.Value)))).Select(k => k.Key).Distinct().ToList();
             check(hidden.Count == 0, $"{what}: titles, dates and countries stay readable" + (hidden.Count > 0 ? $" (blurred: {string.Join(", ", hidden)})" : ""));
 
@@ -125,8 +127,10 @@ static class EmailListCheck
     /// link underlined as browsers do it: on whole pixels, broken where letters hang below the line. <paramref name="emails"/> maps each
     /// row's address to its box (an address shown twice has two); <paramref name="keep"/> holds what must stay readable.
     /// </summary>
-    static Bitmap Draw(float zoom, out Dictionary<string, List<RectangleF>> emails, out List<KeyValuePair<string, RectangleF>> keep)
+    static Bitmap Draw(float zoom, out Dictionary<string, List<RectangleF>> emails, out List<KeyValuePair<string, RectangleF>> keep,
+        out List<KeyValuePair<string, RectangleF>> ips)
     {
+        ips = new List<KeyValuePair<string, RectangleF>>();
         float Z(float v) => v * zoom;
         int width = (int)Z(1100), rowHeight = (int)Z(86);
         var bmp = new Bitmap(width, (int)Z(24) + Rows.Length * rowHeight, PixelFormat.Format32bppArgb);
@@ -201,7 +205,12 @@ static class EmailListCheck
                 keep.Add(new(parts[0], new RectangleF(x, y, g.MeasureString(parts[0], metaFont, 1000, format).Width, Z(15))));
                 x += g.MeasureString(parts[0] + " · ", metaFont, 1000, format).Width;
                 g.DrawString("·", metaFont, grey, x - g.MeasureString("· ", metaFont, 1000, format).Width, y, format);
-                g.DrawString(parts[1], monoFont, grey, x, y + Z(1), format);
+                using (var ip = new GraphicsPath())
+                {
+                    ip.AddString(parts[1], monoFont.FontFamily, (int)FontStyle.Regular, monoFont.Size, new PointF(x, y + Z(1)), format);
+                    g.FillPath(grey, ip);
+                    ips.Add(new(parts[1], ip.GetBounds()));
+                }
                 x += g.MeasureString(parts[1] + " ", monoFont, 1000, format).Width;
             }
             else

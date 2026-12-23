@@ -422,7 +422,7 @@ internal static class PrivacyAndUpdates
         {
             var words = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             var found = LiteShot.PersonalInfo.FindInLine(words, keywords)
-                .Select(s => string.Join(" ", words.Skip(s.Start).Take(s.Count)).Trim(',', '.', ':', '?')).Distinct().ToList();
+                .Select(s => string.Join(" ", words.Skip(s.Start).Take(s.Count)).TrimEnd(',', '.', ':', '?')).Distinct().ToList();
             bool ok = wanted.All(w => found.Contains(w)) && found.Count == wanted.Length;
             check(ok, $"personal info in \"{line}\" → [{string.Join(" | ", found)}]");
         }
@@ -433,6 +433,17 @@ internal static class PrivacyAndUpdates
         Expect("SSN 123-45-6789 on file", none, "123-45-6789");
         Expect("Ticket for Project Falcon at Acme Corp", new[] { "project falcon", "Acme Corp" }, "Project Falcon", "Acme Corp");
         Expect("Meeting 10:42 AM on 2026-10-28, revenue up 24% to $4.2M", none);
+        // IP addresses (all from the ranges set aside for documentation), with ports and prefixes, and IPv6.
+        Expect("Login from 198.51.100.23 at 10:42", none, "198.51.100.23");
+        Expect("Server 203.0.113.9:8443 and subnet 192.0.2.0/24.", none, "203.0.113.9:8443", "192.0.2.0/24");
+        Expect("IP:192.0.2.77 blocked", none, "IP:192.0.2.77");
+        Expect("Address 2001:db8:4f2a:91::7c1e from NO", none, "2001:db8:4f2a:91::7c1e");
+        Expect("Link-local [fe80::1%12]:443 only, and ::1", none, "[fe80::1%12]:443", "::1");
+        Expect("Full 2001:0db8:0000:0000:0000:ff00:0042:8329/64 route", none, "2001:0db8:0000:0000:0000:ff00:0042:8329/64");
+        // …but not versions, times, timecodes or decimals.
+        Expect("Version 1.3.4.0 on build 10.0.19041.1, v2.0.1.7", none);
+        Expect("Clip 01:02:03:04 starts at 10:30:45, ratio 16:9:4", none);
+        Expect("Sections 1.2.3 and 4.5, pi is 3.14159", none);
     }
 
     static void PersonalOnScreen(string outDir, Action<bool, string> check)

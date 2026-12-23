@@ -8,7 +8,7 @@ namespace LiteShot.Recording;
 /// Screen recording turns it off; off, it adds no Record button, no menu items and no hotkey.
 ///
 /// Recording works like a screenshot: pick an area, a window or the screen with the capture overlay, and an MP4 with
-/// names, emails, phone and card numbers, the Keywords to hide and faces blurred is saved to the screenshots folder.
+/// names, emails, phone and card numbers, IP addresses, the Keywords to hide and faces blurred is saved to the screenshots folder.
 /// Everything happens on this PC (see <see cref="ScreenRecorder"/>).
 /// </summary>
 internal sealed class RecordingPlugin : IDisposable

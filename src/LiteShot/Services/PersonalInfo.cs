@@ -12,7 +12,7 @@ internal sealed record PrivacyScan(List<Redaction> Found, List<List<OcrWord>> Li
 
 /// <summary>
 /// Finds personal details in a capture, all on this PC: names (<see cref="NameFinder"/>, from the words and from the
-/// layout), email addresses, phone numbers, card and social security numbers, the user's own keywords — read with the
+/// layout), email addresses, phone numbers, card and social security numbers, IP addresses, the user's own keywords — read with the
 /// OCR built into Windows — and
 /// faces, found by <see cref="FaceFinder"/>.
 /// </summary>
@@ -31,6 +31,17 @@ internal static class PersonalInfo
     static readonly Regex Phone = new(@"(?<![\w-]|\d\s)(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)|\d{2,4})[\s.-]\d{3,4}[\s.-]\d{3,4}(?![\w-]|\s\d)", RegexOptions.Compiled);
     static readonly Regex Ssn = new(@"(?<!\d)\d{3}-\d{2}-\d{4}(?!\d)", RegexOptions.Compiled);
     static readonly Regex CardLike = new(@"(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)", RegexOptions.Compiled);
+    // An IPv4 address, with its port or prefix length if it has one. Not part of a longer dotted run: a version such as
+    // 10.0.19041.1 has a part over 255, and 1.2.3.4.5 has five.
+    static readonly Regex Ip4 = new(@"(?<![\w.])(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?::\d{1,5})?(?:/\d{1,2})?(?!\w|\.\d)", RegexOptions.Compiled);
+    /// <summary>The widest gap inside an IP address on screen, in text heights: a fixed-width font's dot or colon.</summary>
+    const float IpGap = 0.45f;
+    // The start of an IPv4 address that OCR read only partly ("198.51.100", "192.9.", a dot read as a comma): two whole
+    // parts (0 to 255, no leading zero: "0.00.0" is two "0.0" side by side), then maybe a third and the start of a fourth.
+    static readonly Regex Ip4Piece = new(@"^\(?(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)[.,]){2}(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:[.,]\d{0,3})?)?$", RegexOptions.Compiled);
+    // An IPv4 address with a character of its last part misread ("24.2.10.1?6"): three whole parts, then a digit among a
+    // few characters.
+    static readonly Regex Ip4Misread = new(@"^\(?(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?=[^\s.]{0,2}\d)[^\s.]{1,3}[),;]?$", RegexOptions.Compiled);
 
     public static async Task<List<Redaction>> FindAsync(Bitmap image, IReadOnlyList<string> keywords, bool faces) =>
         (await ScanAsync(image, keywords, faces).ConfigureAwait(false)).Found;
@@ -52,17 +63,20 @@ internal static class PersonalInfo
         {
             var cover = NameFinder.Cover(line, start, count, image.Size);
             if (cover.IsEmpty) return;
-            // An address is one unbroken run of characters: blur all of it, also where OCR read it in pieces or only partly.
-            if (IsAddress(line.Skip(start).Take(count).Select(w => w.Text)))
+            // An address (email or IP) is one unbroken run of characters: blur all of it, also where OCR read it in pieces or
+            // only partly.
+            var texts = line.Skip(start).Take(count).Select(w => w.Text).ToList();
+            bool ip = IsIp(texts);
+            if (ip || IsAddress(texts))
             {
                 var words = line.Skip(start).Take(count).Select(w => w.Bounds).Aggregate(RectangleF.Union);
-                cover = Rectangle.Union(cover, NameFinder.Cover(new[] { new OcrWord("", look.RunAround(words)) }, 0, 1, image.Size));
+                cover = Rectangle.Union(cover, NameFinder.Cover(new[] { new OcrWord("", look.RunAround(words, ip ? IpGap : 0.25f)) }, 0, 1, image.Size));
             }
             found.Add(new Redaction(cover, false));
         }
         void Check(IReadOnlyList<OcrWord> line, Func<int, int, bool> keep)
         {
-            foreach (var (start, count) in FindInLine(line.Select(w => w.Text).ToList(), keywords).Concat(SplitAddresses(line)))
+            foreach (var (start, count) in FindInLine(line.Select(w => w.Text).ToList(), keywords).Concat(SplitAddresses(line)).Concat(SplitIps(line)))
                 if (keep(start, count)) Add(line, start, count);
         }
         foreach (var line in lines) Check(line, (_, _) => true);
@@ -100,6 +114,24 @@ internal static class PersonalInfo
             Check(merged, (start, count) => isNew.Skip(start).Take(count).Any(n => n) && !LoneName(start, count));
             lines.Add(fresh);
         }
+        // IP addresses OCR read only the start of ("198.51.100" of 198.51.100.23, "db8:7a1:" of an IPv6 address): a piece
+        // of one whose characters go on past where OCR stopped, with no space between, is the address cut short. A version
+        // number ("1.3.4") ends where OCR's reading of it does.
+        foreach (var line in lines)
+            foreach (var (first, last) in IpRuns(line))
+                for (int a = first; a <= last; a++)
+                {
+                    // The longest stretch from this word that is a piece of an address.
+                    int b = last;
+                    while (b >= a && !IsIpPiece(string.Concat(line.Skip(a).Take(b - a + 1).Select(w => w.Text.Trim(',', ';'))))) b--;
+                    if (b < a || (a > 0 && IsVersionWord(line[a - 1].Text))) continue;
+                    var words = line.Skip(a).Take(b - a + 1).Select(w => w.Bounds).Aggregate(RectangleF.Union);
+                    var run = look.RunAround(words, IpGap);
+                    if (Math.Max(words.Left - run.Left, run.Right - words.Right) < 0.5f * words.Height) continue;
+                    var cover = NameFinder.Cover(new[] { new OcrWord("", RectangleF.Union(words, run)) }, 0, 1, image.Size);
+                    if (!cover.IsEmpty) found.Add(new Redaction(cover, false));
+                    a = b;
+                }
         if (faces)
         {
             try
@@ -138,6 +170,22 @@ internal static class PersonalInfo
         for (int i = 0; i < words.Count; i++) if (PartialEmail.IsMatch(words[i]) || MailService.IsMatch(Mangled(words[i]))) spans.Add((i, 1));
         foreach (Match m in Phone.Matches(line)) if (Digits(m.Value) is >= 7 and <= 15) Add(m.Index, m.Length);
         foreach (Match m in Ssn.Matches(line)) Add(m.Index, m.Length);
+        foreach (Match m in Ip4.Matches(line))
+        {
+            int first = WordAt(starts, m.Index);
+            if (first > 0 && IsVersionWord(words[first - 1])) continue;   // "Version 1.3.4.0"
+            Add(m.Index, m.Length);
+        }
+        for (int i = 0; i < words.Count; i++)
+        {
+            if (IsIp6(words[i])) { spans.Add((i, 1)); continue; }
+            // An IPv4 address with letters OCR took for digits (a fixed-width font's dotted 0 read as "e"), or with a
+            // character of its last part misread.
+            string digits = IpDigits(words[i]);
+            if (digits != words[i] && Ip4.Match(digits) is { Success: true } m && m.Index == 0 && m.Length == digits.Length
+                || Ip4Misread.IsMatch(digits) && !Ip4.IsMatch(words[i]))
+                if (!(i > 0 && IsVersionWord(words[i - 1]))) spans.Add((i, 1));
+        }
         foreach (Match m in CardLike.Matches(line)) if (Luhn(m.Value)) Add(m.Index, m.Length);
         foreach (var raw in keywords)
         {
@@ -163,6 +211,85 @@ internal static class PersonalInfo
     {
         string s = string.Concat(words);
         return s.Contains('@') && (Email.IsMatch(s) || PartialEmail.IsMatch(s)) || MailService.IsMatch(Mangled(s));
+    }
+
+    /// <summary>Whether these words hold an IP address, v4 or v6, also as pieces run together (<see cref="SplitIps"/>).</summary>
+    static bool IsIp(IReadOnlyList<string> words)
+    {
+        string together = string.Concat(words.Select(w => w.Trim(',', ';')));
+        return Ip4.IsMatch(string.Join(" ", words)) || Ip4.IsMatch(together) || words.Any(w => IsIp6(w)) || IsIp6(together);
+    }
+
+    /// <summary>A word that makes the dotted number after it a version, not an address.</summary>
+    static bool IsVersionWord(string word) => word.Trim(':', '.', ',').ToLowerInvariant() is "version" or "ver" or "v" or "build" or "release";
+
+    /// <summary>
+    /// An IPv6 address as one word ("2001:db8::7c1e", "[fe80::1%12]:443", "2001:db8:0:0:0:ff00:42:8329/64"), or with
+    /// <paramref name="piece"/> a part of one OCR read ("db8:7a1:"). Groups of up to four hex digits between colons, with
+    /// a digit somewhere and a "::", or a group of three or four or with a letter: so not a time (10:30:45) or a
+    /// timecode (01:02:03:04). A hardware (MAC) address with letters in it is hidden too.
+    /// </summary>
+    static bool IsIp6(string word, bool piece = false)
+    {
+        var w = word.Trim('(', ')', ',', ';', '"', '\'');
+        if (w.StartsWith('['))
+        {
+            int end = w.IndexOf(']');
+            if (end < 0) return false;
+            w = w[1..end];
+        }
+        int cut = w.IndexOfAny(new[] { '%', '/' });
+        if (cut >= 0) w = w[..cut];
+        w = w.TrimEnd('.');
+        if (w.Length < 3 || !w.All(c => c == ':' || Uri.IsHexDigit(c)) || !w.Any(char.IsDigit)) return false;
+        var groups = w.Split(':');
+        int colons = groups.Length - 1;
+        if (colons < (piece ? 1 : 2) || groups.Length > 9 || groups.Any(g => g.Length > 4)) return false;
+        bool wide = groups.Any(g => g.Length >= 3 || g.Any(char.IsLetter));
+        if (w.Contains("::")) return groups.Any(g => g.Length > 0);
+        // A piece needs a group of three or four with a hex letter in it ("5da1", "db8"): digits and colons alone are as
+        // likely a time run into the number beside it ("1" "10:44"), and a short word of hex letters is often just a
+        // word ("ce:00" in a jumble of symbols).
+        return piece ? groups.Any(g => g.Length >= 3 && g.Any(char.IsLetter)) : wide && colons >= 3;
+    }
+
+    /// <summary>A piece of an IP address, v4 or v6, as OCR read part of one ("198.51.100", "db8:7a1:", "551b:6176").</summary>
+    static bool IsIpPiece(string text) => Ip4Piece.IsMatch(IpDigits(text).TrimEnd(')', ',', ';')) || IsIp6(text, piece: true);
+
+    /// <summary>
+    /// A word that is a dotted number but for a few letters, with the letters OCR mistakes for digits put back (o and e
+    /// as 0, l and I as 1): a fixed-width font's dotted or slashed zero often reads as "e". Other words as they are.
+    /// </summary>
+    static string IpDigits(string word)
+    {
+        if (word.Count(c => c == '.') < 2 || word.Count(char.IsDigit) < 4) return word;
+        var mapped = word.Select(c => c switch { 'o' or 'O' or 'e' => '0', 'l' or 'I' or '|' => '1', _ => c }).ToArray();
+        return mapped.All(c => char.IsDigit(c) || c is '.' or ':' or '/' or '(' or ')' or ',' or ';') ? new string(mapped) : word;
+    }
+
+    /// <summary>A word made only of an IP address's characters, with a digit or hex letter, or only colons.</summary>
+    static bool IpPart(string text)
+    {
+        var t = text.Trim('(', ')', ',', ';');
+        return t.Length > 0 && t.All(c => Uri.IsHexDigit(c) || c is ':' or '.' or '[' or ']' or '%' or '/')
+            && (t.Any(Uri.IsHexDigit) || t.All(c => c == ':'));
+    }
+
+    /// <summary>Stretches of neighbouring <see cref="IpPart"/> words no more than a character's width apart (first, last).</summary>
+    static List<(int First, int Last)> IpRuns(IReadOnlyList<OcrWord> line)
+    {
+        var runs = new List<(int, int)>();
+        // The line's text height: a colon alone is a short word.
+        float height = line.Count == 0 ? 0 : line.Max(w => w.Bounds.Height);
+        for (int i = 0; i < line.Count;)
+        {
+            if (!IpPart(line[i].Text)) { i++; continue; }
+            int j = i;
+            while (j + 1 < line.Count && IpPart(line[j + 1].Text) && line[j + 1].Bounds.Left - line[j].Bounds.Right < 0.6f * height) j++;
+            runs.Add((i, j));
+            i = j + 1;
+        }
+        return runs;
     }
 
     /// <summary>A word as <see cref="MailService"/> reads it: lower case, with 0 and Q as o, 1 as l and j as i.</summary>
@@ -200,6 +327,31 @@ internal static class PersonalInfo
                 if (MailService.IsMatch(Mangled(s))) Add(0, s.Length);
             }
             i = j + 1;
+        }
+        return spans;
+    }
+
+    /// <summary>
+    /// IP addresses OCR read in pieces ("201" ":db8:7a1:" ":42", "2001" ":" ":" "7c1e"): neighbouring words made only of
+    /// an address's characters, no more than a character's width apart, run together; the longest stretch of them that
+    /// is a whole address, v4 or v6, counts. A lone dot or bullet between them (a separator) breaks the run.
+    /// </summary>
+    internal static List<(int Start, int Count)> SplitIps(IReadOnlyList<OcrWord> line)
+    {
+        static bool Whole(string s)
+        {
+            var m = Ip4.Match(s);
+            return m.Success && m.Index == 0 && m.Length == s.Length || IsIp6(s);
+        }
+        var spans = new List<(int, int)>();
+        foreach (var (i, j) in IpRuns(line))
+        {
+            // Pieces only: one word on its own is for FindInLine.
+            int start = i, end = -1;
+            for (int a = i; a < j && end < 0; a++)
+                for (int b = j; b > a; b--)
+                    if (Whole(string.Concat(line.Skip(a).Take(b - a + 1).Select(w => w.Text.Trim(',', ';'))))) { start = a; end = b; break; }
+            if (end >= 0) spans.Add((start, end - start + 1));
         }
         return spans;
     }
