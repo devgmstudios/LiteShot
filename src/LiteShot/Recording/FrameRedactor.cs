@@ -61,10 +61,10 @@ internal sealed class FrameRedactor
             }
             foreach (var face in plan.Faces)
                 if (face.Patch != null) Blend(face.Patch, face.Moved, face.Rows, pixels);
-            if (plan.Unsure.Count > 0)
+            if (plan.Unsure.Count > 0 || plan.Cut.Count > 0)
             {
                 using var g = Graphics.FromImage(frame);
-                foreach (var r in plan.Unsure) Cover(g, source, r, UnsureBlock);
+                foreach (var r in plan.Unsure.Concat(plan.Cut)) Cover(g, source, r, UnsureBlock);
             }
         }
         finally { pinOriginal.Free(); }
@@ -101,7 +101,9 @@ internal sealed class FrameRedactor
     {
         var r = Rectangle.Intersect(area, new Rectangle(Point.Empty, source.Size));
         if (r.Width < 2 || r.Height < 2) return;
-        float size = Math.Max(3, r.Height * 0.32f);
+        // Sized for the whole line, also when only part of it is in the frame: a sliver blurred for its own height keeps
+        // the shapes of its letters.
+        float size = Math.Max(3, area.Height * 0.32f);
         using var blurred = BlurShape.Build(source, r, Math.Max(2, (int)MathF.Round(size)));
         var state = g.Save();
         using (var outline = Ui.RoundRect(r, Math.Min(Math.Min(r.Width, r.Height) / 2f, Math.Max(3, size)))) g.SetClip(outline, CombineMode.Intersect);

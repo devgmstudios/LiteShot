@@ -175,7 +175,7 @@ internal static partial class RecordingCheck
                 if (boxes.Count > 0) Scene.FaceInPhoto = Rectangle.Inflate(boxes[0], -boxes[0].Width / 5, -boxes[0].Height / 5);
             }
 
-        (double Clear, int Checked, List<string> Leaks, int Frames, RecordingResult? Result) Run(bool follow, string file, double speed = 1, Size? size = null)
+        (double Clear, int Checked, List<string> Leaks, int Frames, RecordingResult? Result) Run(bool follow, string file, double speed = 1, Size? size = null, int slower = 0)
         {
             VideoPrivacy.FollowMoves = follow;
             try
@@ -192,19 +192,41 @@ internal static partial class RecordingCheck
                         judged[i] = $"before {K(before)}, after {K(after)}, held {string.Join(", ", held.Select(h => $"#{h.Index} ({Scroll(h.Index)})"))}; " +
                             $"blurred text at [{string.Join(" ", plan.Text.Select(r => $"{r.Y}-{r.Bottom}"))}], unsure {plan.Unsure.Count}, everything {plan.Everything}";
                 };
-                var recorder = new ScreenRecorder(source, path, new RecordingOptions { Fps = Fps });
+                // What the encoder was given, frame by frame (every 4th pixel, grey): what each decoded frame shows is the
+                // written frame it's closest to.
+                var viewSize = size ?? ClipSize;
+                var wrote = new List<(long Index, byte[] Grey)>();
+                ScreenRecorder.Wrote = (index, pixels) => { var g = Grey(pixels, viewSize.Width, viewSize); lock (wrote) wrote.Add((index, g)); };
+                var options = new RecordingOptions { Fps = Fps };
+                // A slow PC: every scan takes this much longer, so keyframes come further apart.
+                var detect = ScreenRecorder.DefaultDetector(options);
+                Detector? slow = slower == 0 ? null : async frame => { var found = await detect(frame).ConfigureAwait(false); await Task.Delay(slower).ConfigureAwait(false); return found; };
+                var recorder = new ScreenRecorder(source, path, options, slow);
                 recorder.Start();
                 Thread.Sleep(TimeSpan.FromSeconds(InboxScene.Length));
                 var result = recorder.StopAsync().GetAwaiter().GetResult();
                 var leaks = new List<string>();
-                int clear = 0, total = 0, n = 0;
+                int clear = 0, total = 0, n = 0, other = 0;
                 using var reader = new Mp4Reader(path);
                 var scenes = source.Scenes;
                 while (reader.Next(out _) is { } decoded)
                     using (decoded)
                     {
-                        int i = n++;
-                        if (i >= scenes.Count) break;
+                        int at = n++;
+                        if (at >= scenes.Count) break;
+                        // A busy encoder (the GPU's, under load) can skip a frame and show another one again, blurred for
+                        // its own scene: each decoded frame is measured against the scene of the written frame it shows.
+                        var grey = Grey(Pixels(decoded), decoded.Width, viewSize);
+                        int i = at;
+                        double best = double.MaxValue;
+                        lock (wrote)
+                            for (int k = Math.Max(0, at - 2); k <= Math.Min(wrote.Count - 1, at + 2); k++)
+                            {
+                                double diff = 0;
+                                for (int p = 0; p < grey.Length; p++) diff += Math.Abs(grey[p] - wrote[k].Grey[p]);
+                                if (diff < best) { best = diff; i = (int)wrote[k].Index; }
+                            }
+                        if (i != at) other++;
                         using var original = scenes[i].Draw(out var secrets, out var plain);
                         if (follow)
                         {
@@ -237,6 +259,9 @@ internal static partial class RecordingCheck
                         }
                         if (follow && speed == 1 && i % 10 == 5) decoded.Save(Path.Combine(outDir, $"52-scroll-frame-{i:000}.png"), ImageFormat.Png);
                     }
+                lock (wrote)
+                    if (other > 0 || wrote.Count != n)
+                        Console.WriteLine($"    {file}: {wrote.Count} frames written, {n} decoded; {other} decoded frames show another written frame (the encoder skipped some)");
                 return (total == 0 ? 0 : clear / (double)total, total, leaks, n, result);
             }
             catch (Exception ex)
@@ -244,9 +269,10 @@ internal static partial class RecordingCheck
                 check(false, $"recording: the scrolling clip records ({ex.GetType().Name}: {ex.Message})");
                 return (0, 0, new List<string>(), 0, null);
             }
-            finally { VideoPrivacy.FollowMoves = true; ScreenRecorder.Judged = null; }
+            finally { VideoPrivacy.FollowMoves = true; ScreenRecorder.Judged = null; ScreenRecorder.Wrote = null; }
         }
 
+        CutOff(face, check);
         var with = Run(follow: true, "50-scroll.mp4");
         if (with.Result is not { } r) return;
         Console.WriteLine($"    scrolling clip: {r.Frames} frames, {r.Keyframes} keyframes at {r.AverageScan.TotalMilliseconds:F0} ms, " +
@@ -264,11 +290,100 @@ internal static partial class RecordingCheck
         check(fast.Leaks.Count == 0, fast.Leaks.Count == 0
             ? $"recording: a full-HD screen scrolling three times as fast, no frame shows a name, email, card or phone number, or the face ({fast.Frames} frames)"
             : $"recording: scrolling fast, {fast.Leaks.Count} leaks, first: {string.Join("; ", fast.Leaks.Take(4))}");
+        // The same on a slow or busy PC: every scan 250 ms slower, so keyframes come half as often or less, and lines cut
+        // off under the header or at the bottom of the screen are often seen only cut (OCR can't read those).
+        var slowPc = Run(follow: true, "50-scroll-slow-pc.mp4", speed: 3, size: fullHd, slower: 250);
+        if (slowPc.Result is { } sp)
+        {
+            Console.WriteLine($"    slow PC: {sp.Frames} frames, {sp.Keyframes} keyframes at {sp.AverageScan.TotalMilliseconds:F0} ms, {sp.BlurredWhole} blurred whole, {sp.PartlyUnchecked} partly");
+            check(slowPc.Leaks.Count == 0, slowPc.Leaks.Count == 0
+                ? $"recording: …and on a slow PC (scans 250 ms slower, {sp.Keyframes} keyframes), still no frame shows any of them ({slowPc.Frames} frames)"
+                : $"recording: scrolling fast on a slow PC, {slowPc.Leaks.Count} leaks, first: {string.Join("; ", slowPc.Leaks.Take(4))}");
+        }
         var without = Run(follow: false, "51-scroll-not-followed.mp4", speed: 3, size: fullHd);
         Console.WriteLine($"    ordinary lines left sharp: {with.Clear:P0} of {with.Checked} scrolling at 750 px/s; full HD at 2250 px/s, " +
             $"{fast.Clear:P0} of {fast.Checked} following the scroll, {without.Clear:P0} of {without.Checked} without");
         check(fast.Clear >= without.Clear + 0.10,
             $"recording: scrolling fast, following the scroll leaves ordinary lines sharp more often ({fast.Clear:P0} against {without.Clear:P0})");
+    }
+
+    /// <summary>
+    /// The inbox in full HD, stopped at every scroll from 0 to 600 (3 px apart): each row whose letters are cut off under
+    /// the header or by the bottom of the screen is found as a cut line, all of its ink, and nothing in between is.
+    /// </summary>
+    /// <summary>On its own (harness --cut): with the inbox's photo.</summary>
+    internal static void CutOff(string outDir, Action<bool, string> check)
+    {
+        using var face = new Bitmap(Path.Combine(AppContext.BaseDirectory, "Faces", "site", "maya.jpg"));   // AI-generated
+        CutOff(face, check, outDir);
+    }
+
+    static void CutOff(Bitmap face, Action<bool, string> check, string? outDir = null)
+    {
+        const int Header = 64, Bottom = 1080;
+        var problems = new List<string>();
+        int cutRows = 0;
+        for (int scroll = 0; scroll <= 600; scroll += 3)
+        {
+            var scene = new InboxScene(1.6 * scroll / 1200, face, 1, new Size(1920, Bottom));
+            using var frame = scene.Draw(out _, out _);
+            var px = Pixels(frame);
+            bool Dark(int x, int y) { int i = (y * frame.Width + x) * 4; return (px[i] * 29 + px[i + 1] * 150 + px[i + 2] * 77) >> 8 < 160; }
+            var cut = CutLines.Find(frame).Select(c => c.Area).ToList();
+            // Rows start at 76 + 40 × row − scroll; their ink, label and value, is measured on the frame.
+            for (int row = 0; row < 40; row++)
+            {
+                int y0 = 76 + 40 * row - scroll, y1 = y0 + 26;
+                int from = Math.Max(y0, Header), to = Math.Min(y1, Bottom);
+                if (to - from < 2 || (y0 >= Header && y1 <= Bottom)) continue;
+                // Each piece (the label, the value; the photo from 584 is not text) on its own: columns with ink, apart by more than a few letters.
+                var inked = Enumerable.Range(20, 560).Where(x => Enumerable.Range(from, to - from).Any(y => Dark(x, y))).ToList();
+                var pieces = new List<(int Left, int Right)>();
+                foreach (int x in inked)
+                    if (pieces.Count > 0 && x - pieces[^1].Right <= 20) pieces[^1] = (pieces[^1].Left, x);
+                    else pieces.Add((x, x));
+                foreach (var (left, right) in pieces)
+                {
+                    var rowsInked = Enumerable.Range(from, to - from).Where(y => Enumerable.Range(left, right - left + 1).Any(x => Dark(x, y))).ToList();
+                    int top = rowsInked.Min(), bottom = rowsInked.Max();
+                    // Only letters the edge cuts (ink in the row next to it), with enough of them showing to read: 5 px of
+                    // them, more than the tip of one tall letter (16 px across).
+                    bool cutOff = y0 < Header ? top == Header : bottom == Bottom - 1;
+                    if (!cutOff || bottom - top + 1 < 5 || right - left + 1 < 16) continue;
+                    cutRows++;
+                    var ink = Rectangle.FromLTRB(left, top, right + 1, bottom + 1);
+                    // Covered when the cut lines found, together, take in all of its ink.
+                    var over = cut.Where(r => r.IntersectsWith(ink)).ToList();
+                    bool whole = Enumerable.Range(ink.Left, ink.Width).All(x => Enumerable.Range(ink.Top, ink.Height).All(y => !Dark(x, y) || over.Any(r => r.Contains(x, y))));
+                    if (!whole && problems.Count < 8)
+                    {
+                        problems.Add($"scroll {scroll}, row {row} ink {ink.Left}-{ink.Right} × {ink.Top}-{ink.Bottom}: found {string.Join(", ", cut.Select(r => $"{r.Left}-{r.Right} × {r.Top}-{r.Bottom}"))}");
+                        if (outDir != null) frame.Save(Path.Combine(outDir, $"54-cut-lines-missed-{scroll}.png"), ImageFormat.Png);
+                    }
+                }
+            }
+            var stray = cut.Where(r => r.Top > 120 && r.Bottom < 1020).ToList();
+            if (stray.Count > 0 && problems.Count < 4) problems.Add($"scroll {scroll}: found {string.Join(", ", stray.Select(r => $"{r.Left}-{r.Right} × {r.Top}-{r.Bottom}"))} mid-page");
+        }
+        check(problems.Count == 0 && cutRows > 0, $"recording: lines cut off under the header or by the bottom of the screen are found whole, at every scroll ({cutRows} cut rows), and nothing mid-page" +
+            (problems.Count > 0 ? $" ({string.Join("; ", problems)})" : ""));
+    }
+
+    /// <summary>
+    /// Every 4th pixel of the top left <paramref name="size"/> of BGRA pixels <paramref name="w"/> wide, in grey (a decoded
+    /// frame can be taller: 1088 rows for 1080).
+    /// </summary>
+    static byte[] Grey(byte[] px, int w, Size size)
+    {
+        int cols = Math.Min(w, size.Width) / 4, rows = Math.Min(px.Length / 4 / w, size.Height) / 4;
+        var g = new byte[(size.Width / 4) * (size.Height / 4)];
+        for (int y = 0; y < rows; y++)
+            for (int x = 0; x < cols; x++)
+            {
+                int o = y * (size.Width / 4) + x, i = ((y * 4) * w + x * 4) * 4;
+                g[o] = (byte)((px[i] * 29 + px[i + 1] * 150 + px[i + 2] * 77) >> 8);
+            }
+        return g;
     }
 
     /// <summary>A support inbox: fixed header, then 40 rows that scroll up and down 600 px, back and forth, until 4 s.</summary>

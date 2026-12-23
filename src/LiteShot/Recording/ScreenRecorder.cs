@@ -37,7 +37,8 @@ internal sealed class RecordingOptions
 }
 
 /// <summary>What the detectors found in one keyframe, in its pixels. <paramref name="FacesFailed"/>: the face detector couldn't run.</summary>
-internal sealed record Detection(List<Rectangle> Text, List<Rectangle> Faces, List<Rectangle> Lines, bool FacesFailed = false);
+/// <paramref name="Cut"/>: lines of text cut off by an edge (<see cref="CutLines"/>), blurred whatever they say.
+internal sealed record Detection(List<Rectangle> Text, List<Rectangle> Faces, List<Rectangle> Lines, bool FacesFailed = false, List<CutLine>? Cut = null);
 
 internal delegate Task<Detection> Detector(Bitmap frame);
 
@@ -259,6 +260,7 @@ internal sealed class ScreenRecorder
             {
                 var same = new KeyFrame { Index = newest.Index, Time = newest.Time, Hash = newest.Hash, Reused = true, FacesFailed = last.FacesFailed };
                 same.Text.AddRange(last.Text);
+                same.Cut.AddRange(last.Cut);
                 same.Faces.AddRange(last.Faces);
                 same.Lines.AddRange(last.Lines);
                 keyframes.Add(same);
@@ -293,6 +295,7 @@ internal sealed class ScreenRecorder
                     var padded = Rectangle.Intersect(Rectangle.Inflate(r, pad, pad), bounds);
                     if (padded.Width > 1 && padded.Height > 1) key.Text.Add(padded);
                 }
+                if (found.Cut != null) key.Cut.AddRange(found.Cut);
                 KeyFrame? previous;
                 lock (gate) previous = keyframes.LastOrDefault(k => !k.Failed);
                 foreach (var face in found.Faces)
@@ -363,7 +366,7 @@ internal sealed class ScreenRecorder
     /// The default detectors: the ones screenshots use. Both always run, whatever is switched on, so switching text or
     /// faces back on mid-recording is covered from that moment.
     /// </summary>
-    static Detector DefaultDetector(RecordingOptions o)
+    internal static Detector DefaultDetector(RecordingOptions o)
     {
         int logged = 0;
         return async frame =>
@@ -374,9 +377,10 @@ internal sealed class ScreenRecorder
         var scan = await PersonalInfo.ScanAsync(frame, o.Keywords, faces: true).ConfigureAwait(false);
         foreach (var r in scan.Found) (r.Face ? faces : text).Add(r.Area);
         foreach (var line in scan.Lines) if (Band(line, frame.Size) is { IsEmpty: false } band) lines.Add(band);
+        var cut = CutLines.Find(frame);
         // A face detector that fails mustn't pass for one that found nothing: noted, and counted while faces are blurred.
         if (scan.FaceError != null && Interlocked.Exchange(ref logged, 1) == 0) Program.Log(scan.FaceError);
-        return new Detection(text, faces, lines, FacesFailed: scan.FaceError != null);
+        return new Detection(text, faces, lines, FacesFailed: scan.FaceError != null, Cut: cut);
     };
     }
 
@@ -411,6 +415,7 @@ internal sealed class ScreenRecorder
                 {
                     redactor.Apply(frame.Pixels, plan, frame.Pointer);
                     mp4.Write(frame.Pixels, size.Width * 4, frame.Time, duration);
+                    Wrote?.Invoke(frame.Index, frame.Pixels);
                     written++;
                     lock (gate)
                     {
@@ -435,6 +440,9 @@ internal sealed class ScreenRecorder
             Complete();
         }
     }
+
+    /// <summary>Tests only: each frame written to the file, in order: its index and its pixels as the encoder got them.</summary>
+    internal static Action<long, byte[]>? Wrote;
 
     /// <summary>Tests only: each frame's index, the keyframes it was judged against, and what was blurred.</summary>
     internal static Action<long, KeyFrame?, KeyFrame?, List<KeyFrame>, RedactionPlan>? Judged;

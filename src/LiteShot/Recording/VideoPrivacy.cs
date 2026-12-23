@@ -64,6 +64,11 @@ internal sealed class KeyFrame
     public bool Reused { get; init; }
     /// <summary>Text to hide (names, emails, phone and card numbers, keywords), padded, in frame pixels.</summary>
     public List<Rectangle> Text { get; } = new();
+    /// <summary>
+    /// Lines cut off by an edge (<see cref="CutLines"/>), hidden like <see cref="Text"/> while text is: OCR can't vouch
+    /// for what's left of them. Not counted in <see cref="Hidden"/>, which says how many personal details were found.
+    /// </summary>
+    public List<CutLine> Cut { get; } = new();
     public List<FaceCover> Faces { get; } = new();
     /// <summary>
     /// Every line OCR read, widened to take in the words on either side. Whether a line is personal can depend on its
@@ -72,6 +77,8 @@ internal sealed class KeyFrame
     /// </summary>
     public List<Rectangle> Lines { get; } = new();
     public int Hidden => Text.Count + Faces.Count;
+    /// <summary>Anything to cover in the frames around it.</summary>
+    public bool Covers => Hidden > 0 || Cut.Count > 0;
 }
 
 /// <summary>What to cover in one frame before it's encoded.</summary>
@@ -82,9 +89,11 @@ internal sealed class RedactionPlan
     public List<FaceCover> Faces { get; } = new();
     /// <summary>Areas no detector has seen as they are in this frame: blurred hard, to be safe.</summary>
     public List<Rectangle> Unsure { get; } = new();
+    /// <summary>Lines cut off by an edge (<see cref="KeyFrame.Cut"/>): blurred as hard, as only a sliver may show.</summary>
+    public List<Rectangle> Cut { get; } = new();
     /// <summary>Blur the whole frame (nothing checked yet, or almost all of it changed).</summary>
     public bool Everything { get; set; }
-    public bool IsEmpty => !Everything && Text.Count == 0 && Faces.Count == 0 && Unsure.Count == 0;
+    public bool IsEmpty => !Everything && Text.Count == 0 && Faces.Count == 0 && Unsure.Count == 0 && Cut.Count == 0;
 }
 
 /// <summary>
@@ -340,9 +349,15 @@ internal sealed class VideoPrivacy
         void Take(Against m, bool textAlways, bool facesAlways)
         {
             if (text)
+            {
                 foreach (var r in m.Key.Text)
                     foreach (int dy in Place(m, r, textAlways))
                         if (seen.Add(Offset(r, dy))) plan.Text.Add(Offset(r, dy));
+                // A cut line stays on its side of the edge that cut it: a header that stays put isn't blurred.
+                foreach (var c in m.Key.Cut)
+                    foreach (int dy in Place(m, c.Area, textAlways))
+                        if (Rectangle.Intersect(Offset(c.Area, dy), c.Within) is { Width: > 0, Height: > 0 } at && seen.Add(at)) plan.Cut.Add(at);
+            }
             if (faces)
                 foreach (var f in m.Key.Faces)
                 {
@@ -363,9 +378,9 @@ internal sealed class VideoPrivacy
         // where a face used to be just adds a face-shaped smudge.
         var heldOnes = new HashSet<KeyFrame>(held.Where(k => Usable(k) && k != before && k != after));
         foreach (var k in heldOnes)
-            if (k.Hidden > 0) Take(new Against(this, now, k), textAlways: true, facesAlways: false);
+            if (k.Covers) Take(new Against(this, now, k), textAlways: true, facesAlways: false);
         foreach (var k in nearby)
-            if (k.Hidden > 0 && Usable(k) && k != before && k != after && !heldOnes.Contains(k))
+            if (k.Covers && Usable(k) && k != before && k != after && !heldOnes.Contains(k))
                 Take(new Against(this, now, k), textAlways: false, facesAlways: false);
         return plan;
     }

@@ -97,6 +97,12 @@ Running OCR and the face detector on every frame is far too slow (a scan of a 10
     something is a card number depends on its neighbours);
   - everything else is something no detector has seen, and gets a heavy blur (20 px blocks). When more than 55% of the
     frame is like that (switching windows, scrolling faster than the scans keep up), the whole frame is blurred.
+- **Cut-off lines** (`CutLines`): a line of text cut off by the top or bottom of the frame, or by a bar across it that
+  the page scrolls under (a fixed header or footer), is easy for a person to read but not for OCR, which drops the
+  letters whose tops are cut (the @ first). Each keyframe finds them from the pixels (ink in the row next to the edge,
+  ending within 64 rows), and they get the heavy blur whatever OCR made of them, followed as they scroll but never
+  over the bar that cut them. While a page scrolls fast every line is cut off for a moment somewhere; on a slow PC the
+  keyframes either side may only ever see it cut, which is how such lines used to leak.
 - **Faces.** YuNet (the face detector screenshots use) runs on every keyframe, a few times a second. A face found is
   covered with the Shield blur, made once from that keyframe: a face that hasn't changed, or has only scrolled, keeps
   the same blur in later keyframes, so a video never shows many different random blurs of one face that could be
@@ -105,8 +111,9 @@ Running OCR and the face detector on every frame is far too slow (a scan of a 10
   next keyframe finds it where it is now; one that appears gets the heavy blur until a keyframe sees it. A face that
   scrolls half under a header that stays put is too little for YuNet to find, so the blur from a keyframe that saw it
   whole (up to 8 s before or 1.5 s after) is drawn on the rows that still show it, and not over the header.
-- **Blur** (`FrameRedactor`): text gets the screenshot blur, faces their Shield blur (drawn as far down as they've
-  scrolled), unchecked areas the heavy blur. The pointer is drawn on top afterwards.
+- **Blur** (`FrameRedactor`): text gets the screenshot blur, as strong as for the whole line also when only part of it
+  is in the frame, faces their Shield blur (drawn as far down as they've scrolled), unchecked areas and cut-off lines
+  the heavy blur. The pointer is drawn on top afterwards.
 - **Switches**: the bar's Faces and Text switches are kept as a timeline; each frame uses what was on when it was
   captured, not when it's written (which is a second or two later).
 - **Encoding** (`Mp4Writer`): Media Foundation's sink writer, H.264 High profile, about 0.2 bit per pixel per frame;
@@ -132,9 +139,10 @@ Running OCR and the face detector on every frame is far too slow (a scan of a 10
   Following moves costs a few milliseconds a frame (looking rows up in each keyframe with findings near it).
 - **Same detection as screenshots, no better.** What a screenshot of a frame wouldn't hide, the video won't either
   (for example a card number OCR misreads). Text typed more slowly than 1.5 s ahead of being recognisable shows its
-  first letters before then. A Shield-blurred face keeps its outline and colours, as in screenshots. Something cut off
-  by the edge of the recorded area and never shown whole (half a card number on the last line, the top of a face) isn't
-  found, as in a screenshot of the same area; once it has been seen whole, its blur follows it out of view.
+  first letters before then. A Shield-blurred face keeps its outline and colours, as in screenshots. A line of text cut
+  off by an edge is blurred whatever it says (see Cut-off lines); a face cut off by the edge of the recorded area and
+  never shown whole (the top of a head) isn't found, as in a screenshot of the same area. Once it has been seen whole,
+  its blur follows it out of view.
 - **Context the checks can't see.** A tile is trusted when it matches a keyframe and nothing near it or in its line
   changed. A large face pieced together from two different moments (say, a window dragged across it) could in
   principle slip past both keyframes.
