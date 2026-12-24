@@ -81,7 +81,13 @@
 
     <section class="wrap changelog">
       <article class="glass release">
-        <header><h2>1.3.4</h2><span class="rel-tag">Latest</span><time datetime="2026-12-23">December 23, 2026</time></header>
+        <header><h2>1.3.5</h2><span class="rel-tag">Latest</span><time datetime="2026-12-24">December 24, 2026</time></header>
+        <ul>
+          <li><b>IP addresses are hidden.</b> Hide personal info now blurs IP addresses too, in screenshots and in screen recordings: IPv4, with or without a port or range (203.0.113.7:8080, 203.0.113.0/24), and IPv6. Times and version numbers like 1.3.5 stay readable. Very small IPv6 addresses can still be missed, because Windows' text reading can't make them out, so check those before you share. Hide personal info takes about a tenth longer than in 1.3.4.</li>
+        </ul>
+      </article>
+      <article class="glass release">
+        <header><h2>1.3.4</h2><time datetime="2026-12-23">December 23, 2026</time></header>
         <ul>
           <li><b>Email addresses in small underlined links are hidden.</b> On pages that list addresses as links, like an admin page or an activity log, Windows' text reading could skip some addresses, read others in pieces, or garble the @, and Hide personal info left them readable. It now reads again whatever the first reading passed over, and blurs every address from end to end. This takes Hide personal info about a fifth longer.</li>
           <li><b>Screen recordings blur lines cut off at the edge.</b> A line half hidden under a page's fixed header, or cut off by the bottom of the screen, is easy to read but hard for text reading. Scrolling fast on a busy or slow PC, such a line could stay readable for a frame or two. Lines cut off by an edge are now always blurred.</li>

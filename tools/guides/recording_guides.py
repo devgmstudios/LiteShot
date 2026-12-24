@@ -34,7 +34,7 @@ REC_BODY['blur-a-screen-recording'] = f'''
 
         <h2>What gets blurred</h2>
         <ul>
-          <li><b>Names, email addresses, phone and card numbers</b>, found the same way as in a screenshot, including an email address while it's still being typed.</li>
+          <li><b>Names, email addresses, phone and card numbers, and IP addresses</b>, found the same way as in a screenshot, including an email address while it's still being typed.</li>
           <li><b>Your keywords:</b> client names, project codes, anything you've added to <b>Keywords to hide</b> in Settings.</li>
           <li><b>Faces</b>, each covered with the same oval Shield blur as in screenshots, which follows the face as the page scrolls.</li>
         </ul>
